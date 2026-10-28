@@ -20,7 +20,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 - [ ] T05 CI no GitHub Actions — data: · commit:
 
 ## M1-advento
-- [ ] T10 core/random — data: · commit:
+- [x] T10 core/random — data: 2026-10-28 · commit: `T10: core/random` · notas: feita antes da T04 e da T05 (bloqueadas pelo Docker, D-002), com o aval da pessoa; a T10 depende só da T02. `cryptoRandom.int` agora lança `RangeError` acima de 2^32 (no código de referência, o laço nunca terminaria). Testes além da tabela de 08: rejeição do viés do módulo com `getRandomValues` falso, propriedade da permutação, `randomString`. Cobertura de `random.ts`: 100%. `src/core/.gitkeep` removido junto com `sanity.test.ts`.
 - [ ] T11 core/reveal/tokenize — data: · commit:
 - [ ] T12 core/reveal — data: · commit:
 - [ ] T13 core/calendar — data: · commit:
