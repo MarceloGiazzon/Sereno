@@ -24,15 +24,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (b). O plano prevê isso, a T14 continua possível e o ajuste fica concentrado em `openTargets` e nos testes.
 - **Status:** aberta
 
+## Decididas
+
 ### D-003 · Bilhete de uma palavra aparece inteiro durante a revelação
 - **Tarefa:** T12 (a decisão afeta T22 e T24)
 - **Contexto:** o motor limita `k` a `n − 2` para nunca completar o texto antes da hora. Com `n = 1` não há como embaralhar: `settledCount(1, p)` é 0, mas a única palavra já cai na única posição, que é a certa. `revealTokens` e `revealPayload` mostram o bilhete inteiro nas 24 h de revelação. O documento 07 só garante "nunca completo antes da hora" para bilhetes com 2 ou mais palavras. O código de `core/reveal` está como em 04; o furo está na regra de quem o chama.
 - **Dúvida:** o que fazer com bilhetes de 0 ou 1 palavra enquanto a faixa está em `revealing`.
 - **Opções:** (a) exigir pelo menos 2 palavras ao salvar o bilhete (erro de validação na T22); (b) a `toListenerView` não envia `RevealPayload` quando `n < 2` e só mostra o bilhete na liberação, sem restringir o criador; (c) aceitar como está.
 - **Minha sugestão:** (b), na T24, com um aviso no editor (T35) de que bilhetes de uma palavra só aparecem na hora. Garante o anti-spoiler por construção e deixa o criador escrever "Saudade.".
-- **Status:** aberta
-
-## Decididas
+- **Status:** decidida em 2026-10-28, **provisoriamente e pela IA, à espera de revisão humana** (a T24 pede revisão): opção (b), mas ampliada de "menos de 2" para "menos de 3 palavras". Com 2 palavras o motor, que nunca mostra a ordem certa, entrega a certa por eliminação (a outra), como um teste novo mostra em 50 sementes; então embaralhar 1 ou 2 palavras não esconde nada. `core/reveal` ganhou `MIN_SCRAMBLE_WORDS = 3` e `canScramble(n)`; `toListenerView` manda `reveal: null` para bilhetes mais curtos, que só aparecem na liberação, e o criador não é restringido. Falta na T35 o aviso no editor de que bilhetes de 1 ou 2 palavras só aparecem na hora. Para reverter, basta mudar `MIN_SCRAMBLE_WORDS`.
 
 ### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
 - **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)

@@ -10,6 +10,17 @@ export function revealProgress(now: Date, revealStart: Date, releaseAt: Date): n
   return Math.min(1, Math.max(0, (now.getTime() - revealStart.getTime()) / total));
 }
 
+/**
+ * Menos palavras que isso não dá para embaralhar sem entregar o bilhete: com 1 palavra não há
+ * o que trocar, e com 2 a garantia de "nunca na ordem certa" revela a ordem certa por eliminação.
+ * Quem monta o que o ouvinte recebe só envia o `RevealPayload` se `canScramble(n)`.
+ */
+export const MIN_SCRAMBLE_WORDS = 3;
+
+export function canScramble(n: number): boolean {
+  return n >= MIN_SCRAMBLE_WORDS;
+}
+
 /** Quantas palavras estão assentadas. Antes de p = 1, nunca passa de n − 2. */
 export function settledCount(n: number, progress: number): number {
   if (progress >= 1) return n;

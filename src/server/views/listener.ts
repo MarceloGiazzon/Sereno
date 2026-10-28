@@ -1,0 +1,166 @@
+// A ÚNICA porta de saída dos dados do ouvinte (07-seguranca-anti-spoiler.md).
+// Cada objeto é montado campo a campo, de propósito: copiar o objeto do banco inteiro é a
+// forma mais comum de vazar um campo novo sem perceber. Por isso este arquivo não tem
+// nenhum operador de espalhamento, e o critério de aceite da T24 é um grep por ele.
+
+import { timeline, type CalendarConfig } from "../../core/calendar";
+import { canScramble, revealPayload, type RevealPayload } from "../../core/reveal";
+import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
+
+export type ListenerLinks = {
+  youtube?: { id: string; start: number; music: boolean };
+  spotify?: { id: string };
+};
+
+export type ListenerTrack =
+  | { position: number; phase: "locked"; releaseAt: string }
+  | { position: number; phase: "revealing"; releaseAt: string; reveal: RevealPayload | null }
+  | {
+      position: number;
+      phase: "released";
+      releaseAt: string;
+      title: string;
+      artist: string;
+      coverUrl: string | null;
+      links: ListenerLinks;
+      note: string | null; // texto original
+      lyrics: { lang: string; body: string } | null;
+      translation: { lang: string; body: string } | null;
+      chords: { body: string } | null;
+    };
+
+export interface PublicPlaylist {
+  slug: string;
+  title: string;
+  description: string | null;
+  creatorName: string | null;
+  trackCount: number;
+  releasedCount: number;
+  calendarMode: "fixed" | "per_listener";
+  timezone: string;
+  releaseTime: string;
+  finished: boolean; // todas liberadas
+}
+
+export type ListenerView =
+  | { kind: "needs-start"; playlist: PublicPlaylist; serverNow: string }
+  | { kind: "ready"; playlist: PublicPlaylist; tracks: ListenerTrack[]; serverNow: string };
+
+export interface ListenerInput {
+  playlist: Playlist;
+  tracks: Track[]; // qualquer ordem: a view ordena por position
+  notes: Map<string, TrackNote>; // por trackId
+  texts: Map<string, TrackText[]>; // por trackId
+  listenerStartedAt: Date | null;
+  now: Date;
+}
+
+export function calendarConfigOf(playlist: Playlist): CalendarConfig {
+  return {
+    startDate: playlist.startDate,
+    releaseTime: playlist.releaseTime,
+    timezone: playlist.timezone,
+    mode: playlist.calendarMode,
+    dayLengthSeconds: playlist.dayLengthSeconds,
+  };
+}
+
+/** O que qualquer visitante pode saber da playlist: nunca nada de faixa. Serve também ao OG e às meta tags. */
+export function toPublicPlaylist(
+  playlist: Playlist,
+  trackCount: number,
+  releasedCount: number,
+): PublicPlaylist {
+  return {
+    slug: playlist.slug,
+    title: playlist.title,
+    description: playlist.description,
+    creatorName: playlist.creatorName,
+    trackCount,
+    releasedCount,
+    calendarMode: playlist.calendarMode,
+    timezone: playlist.timezone,
+    releaseTime: playlist.releaseTime,
+    finished: trackCount > 0 && releasedCount === trackCount,
+  };
+}
+
+function linksOf(track: Track): ListenerLinks {
+  const links: ListenerLinks = {};
+  if (track.youtubeId) {
+    links.youtube = { id: track.youtubeId, start: track.youtubeStart, music: track.youtubeMusic };
+  }
+  if (track.spotifyId) links.spotify = { id: track.spotifyId };
+  return links;
+}
+
+export function toListenerView(input: ListenerInput): ListenerView {
+  const { playlist, notes, texts, listenerStartedAt, now } = input;
+  const tracks = input.tracks.slice().sort((a, b) => a.position - b.position);
+  const serverNow = now.toISOString();
+
+  // Modo presente sem início: nenhuma faixa, nem o calendário.
+  if (playlist.calendarMode === "per_listener" && !listenerStartedAt) {
+    return {
+      kind: "needs-start",
+      playlist: toPublicPlaylist(playlist, tracks.length, 0),
+      serverNow,
+    };
+  }
+
+  const entries = timeline(
+    calendarConfigOf(playlist),
+    tracks.length,
+    now,
+    listenerStartedAt ?? undefined,
+  );
+
+  const out: ListenerTrack[] = tracks.map((track, i) => {
+    const entry = entries[i]!;
+    const releaseAt = entry.releaseAt.toISOString();
+
+    if (entry.phase === "locked") {
+      return { position: entry.position, phase: "locked", releaseAt };
+    }
+
+    const note = notes.get(track.id);
+
+    if (entry.phase === "revealing") {
+      // Bilhete curto demais para embaralhar não sai agora: só aparece na liberação.
+      const scrambled = note && canScramble(note.tokens.length);
+      return {
+        position: entry.position,
+        phase: "revealing",
+        releaseAt,
+        reveal: scrambled ? revealPayload(note, now, entry.revealStartAt, entry.releaseAt) : null,
+      };
+    }
+
+    const textOf = (kind: TrackText["kind"]) =>
+      texts.get(track.id)?.find((text) => text.kind === kind) ?? null;
+    const lyrics = textOf("lyrics");
+    const translation = textOf("translation");
+    const chords = textOf("chords");
+    return {
+      position: entry.position,
+      phase: "released",
+      releaseAt,
+      title: track.title,
+      artist: track.artist,
+      coverUrl: track.coverUrl,
+      links: linksOf(track),
+      note: note ? note.body : null,
+      lyrics: lyrics ? { lang: lyrics.lang, body: lyrics.body } : null,
+      translation: translation ? { lang: translation.lang, body: translation.body } : null,
+      chords: chords ? { body: chords.body } : null,
+    };
+  });
+
+  const releasedCount = out.filter((track) => track.phase === "released").length;
+  return {
+    kind: "ready",
+    playlist: toPublicPlaylist(playlist, tracks.length, releasedCount),
+    tracks: out,
+    serverNow,
+  };
+}

@@ -2,7 +2,15 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../random";
 import { prepareNote, type PreparedNote } from "./prepare";
-import { nextChangeAt, revealPayload, revealProgress, revealTokens, settledCount } from "./state";
+import {
+  MIN_SCRAMBLE_WORDS,
+  canScramble,
+  nextChangeAt,
+  revealPayload,
+  revealProgress,
+  revealTokens,
+  settledCount,
+} from "./state";
 
 const HOUR = 3_600_000;
 const REVEAL_START = new Date("2026-12-01T00:00:00.000Z");
@@ -54,6 +62,21 @@ describe("settledCount", () => {
     [10, -0.5, 0],
   ])("settledCount(%d, %d) = %d", (n, progress, expected) => {
     expect(settledCount(n, progress)).toBe(expected);
+  });
+});
+
+describe("canScramble", () => {
+  it("só embaralha a partir de 3 palavras", () => {
+    expect(MIN_SCRAMBLE_WORDS).toBe(3);
+    expect([0, 1, 2, 3, 4, 60].map(canScramble)).toEqual([false, false, false, true, true, true]);
+  });
+
+  it("com 2 palavras, a ordem mostrada entrega a certa: é sempre a invertida", () => {
+    // É a razão do limite: o motor nunca mostra a ordem certa, e só há uma outra com 2 palavras.
+    for (let seed = 1; seed <= 50; seed++) {
+      const note = prepareNote("um dois", seededRandom(seed));
+      expect(displayedIndices(note, 0)).toEqual([1, 0]);
+    }
   });
 });
 
