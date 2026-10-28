@@ -12,7 +12,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 | M4 · Extras | ⬜ |
 
 ## M0 · Fundação
-- [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas:
+- [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas: parte 🤖 feita (`spikes/links.html` criado em 2026-10-28); passos 🧑 pendentes, ver D-001
 - [ ] T01 Criar o projeto Next.js — data: · commit:
 - [ ] T02 Qualidade: ESLint, Prettier, Vitest — data: · commit:
 - [ ] T03 Banco local e variáveis de ambiente — data: · commit:

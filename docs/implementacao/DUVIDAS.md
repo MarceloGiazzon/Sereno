@@ -16,7 +16,21 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Abertas
 
-_(nenhuma)_
+### D-001 · Spike de links pendente (aparelhos reais)
+- **Tarefa:** T00
+- **Contexto:** `spikes/links.html` foi criado como em 11. Os passos 🧑 (publicar em HTTPS, testar nos aparelhos, preencher a tabela e testar o Brave em segundo plano) precisam de uma pessoa.
+- **Dúvida:** qual variante de link abre o app ou o navegador certo em cada ambiente.
+- **Opções:** (a) uma pessoa faz o spike agora; (b) seguir com as hipóteses de `openTargets` em 04 e fazer o spike antes da T33.
+- **Minha sugestão:** (b). O plano prevê isso, a T14 continua possível e o ajuste fica concentrado em `openTargets` e nos testes.
+- **Status:** aberta
+
+### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
+- **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)
+- **Contexto:** a máquina tem Node v18.19.1 e npm 9.2.0. Não há `pnpm`, `docker`, `psql`, gerenciador de versões do Node (nvm, fnm, volta) nem `sudo` sem senha. O plano exige Node 24 (`.nvmrc`), pnpm 10 e PostgreSQL 17 via Docker. O Next.js 16 não roda no Node 18 (pede 20.9 ou mais).
+- **Dúvida:** como obter as ferramentas sem mexer no sistema por conta própria.
+- **Opções:** (a) a pessoa instala Node 24 e pnpm 10 (e o Docker, para T03) e reabre a sessão; (b) a IA instala o `fnm` e o Node 24 só no diretório do usuário, e o pnpm via `corepack`; (c) avançar só nas tarefas de `src/core` (T10 a T16) com o Node 18, o que a T02 ainda impede, pois depende do Vitest e do ESLint do projeto.
+- **Minha sugestão:** (a) ou (b), à escolha da pessoa. O Docker pede `sudo`, então fica com ela.
+- **Status:** aberta
 
 ## Decididas
 
