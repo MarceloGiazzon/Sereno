@@ -11,3 +11,9 @@ if (env().NODE_ENV !== "production") globalForDb.sql = sqlClient;
 
 export const db = drizzle(sqlClient, { schema });
 export type Db = typeof db;
+
+/** Fecha as conexões. Os scripts de linha de comando chamam no fim, senão o processo não termina. */
+export async function closeDb() {
+  await sqlClient.end();
+  globalForDb.sql = undefined;
+}

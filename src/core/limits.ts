@@ -19,3 +19,9 @@ export const MAX_TRACK_ARTIST = 120;
 export const MAX_TRACK_TEXT = 10_000;
 /** URL colada: até 500. */
 export const MAX_URL = 500;
+
+/**
+ * O Postgres não guarda o caractere nulo (U+0000) em texto: o INSERT falha com o erro 22021 e
+ * a pessoa veria um erro interno. Todo texto digitado passa por aqui antes de ir ao banco.
+ */
+export const containsNul = (value: string) => value.includes(String.fromCharCode(0));

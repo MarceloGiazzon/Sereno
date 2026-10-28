@@ -1,0 +1,40 @@
+{
+  "title": "Doze canções para atravessar dezembro",
+  "description": "Uma música por dia, sempre às 8h. Exemplo do seed por JSON.",
+  "creatorName": "Ana",
+  "timezone": "America/Sao_Paulo",
+  "releaseTime": "08:00",
+  "startDate": "2026-12-01",
+  "calendarMode": "fixed",
+  "dayLengthSeconds": 86400,
+  "publish": true,
+  "tracks": [
+    {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+      "altUrl": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Primeiro café",
+      "artist": "Banda Norte",
+      "note": "Comecei esta playlist num domingo de manhã, com o café ainda quente e a janela aberta para o frio chegar.",
+      "lyrics": {
+        "lang": "pt-BR",
+        "body": "Acordo devagar\ne o dia ainda não sabe meu nome.\nDeixo a água ferver\nenquanto a casa se lembra de mim."
+      },
+      "translation": {
+        "lang": "es",
+        "body": "Despierto despacio\ny el día todavía no sabe mi nombre.\nDejo hervir el agua\nmientras la casa se acuerda de mí."
+      }
+    },
+    {
+      "url": "https://youtu.be/dQw4w9WgXcQ?t=43",
+      "title": "Rua sem pressa",
+      "artist": "Coletivo Marés",
+      "note": "Para ouvir caminhando, sem destino e sem olhar o relógio nem uma vez."
+    },
+    {
+      "url": "https://music.youtube.com/watch?v=9bZkp7q19f0",
+      "title": "Último trem",
+      "artist": "Lua de Julho",
+      "note": "Esta fecha o primeiro fim de semana: guarde o volume para a parte final."
+    }
+  ]
+}
