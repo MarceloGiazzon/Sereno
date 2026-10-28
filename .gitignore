@@ -36,3 +36,7 @@ yarn-error.log*
 # misc
 .DS_Store
 *.pem
+
+# Claude Code: hooks e permissões são por máquina; só os comandos do projeto (/close, /prep, /hist) vão para o git
+.claude/*
+!.claude/commands/
