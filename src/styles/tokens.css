@@ -1,0 +1,112 @@
+/*
+ * Sereno — design tokens
+ * Única fonte de cores, tipografia, espaçamento e movimento.
+ * Tema: segue o sistema; [data-theme="light|dark"] no <html> força um tema.
+ */
+
+:root {
+  /* Tipografia */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-xs: 0.75rem;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-display: clamp(1.75rem, 6.5vw, 2.25rem);
+
+  --leading-tight: 1.2;
+  --leading: 1.55;
+  --leading-loose: 1.75;
+
+  /* Cores — claro */
+  --c-bg: #f7f6f2;
+  --c-surface: #ffffff;
+  --c-surface-2: #efede7;
+  --c-ink: #1d1c21;
+  --c-ink-2: #56535d;
+  --c-ink-3: #8b8892;
+  --c-line: #e3e0d9;
+  --c-accent: #2f6f8f;
+  --c-accent-ink: #ffffff;
+  --c-accent-soft: #e2edf2;
+  --c-warn: #93650f;
+  --c-warn-soft: #f6eedb;
+  --c-focus: #2f6f8f;
+
+  /* Espaçamento (escala de 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Forma */
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 18px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgb(20 20 30 / 0.05), 0 1px 1px rgb(20 20 30 / 0.03);
+  --shadow-2: 0 10px 30px rgb(20 20 30 / 0.08);
+
+  /* Movimento */
+  --dur-fast: 150ms;
+  --dur: 240ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-reveal: cubic-bezier(0.45, 0, 0.2, 1);
+  /* Produção: 45 s (06, "Porte do CSS"). O protótipo usa 1400ms só para demonstrar. */
+  --reveal-duration: 45000ms;
+
+  /* Layout */
+  --content-max: 640px;
+  --tap-min: 48px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #111216;
+    --c-surface: #191b21;
+    --c-surface-2: #22252c;
+    --c-ink: #ecebe6;
+    --c-ink-2: #b5b2bb;
+    --c-ink-3: #85828c;
+    --c-line: #2b2e36;
+    --c-accent: #8cc3d9;
+    --c-accent-ink: #0c1a20;
+    --c-accent-soft: #1b2d35;
+    --c-warn: #e2b55c;
+    --c-warn-soft: #2c2616;
+    --c-focus: #8cc3d9;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-2: 0 10px 30px rgb(0 0 0 / 0.35);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --c-bg: #111216;
+  --c-surface: #191b21;
+  --c-surface-2: #22252c;
+  --c-ink: #ecebe6;
+  --c-ink-2: #b5b2bb;
+  --c-ink-3: #85828c;
+  --c-line: #2b2e36;
+  --c-accent: #8cc3d9;
+  --c-accent-ink: #0c1a20;
+  --c-accent-soft: #1b2d35;
+  --c-warn: #e2b55c;
+  --c-warn-soft: #2c2616;
+  --c-focus: #8cc3d9;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 10px 30px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}

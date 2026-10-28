@@ -1,14 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { IconSprite } from "@/components/icons/IconSprite";
+import { THEME_INIT_SCRIPT } from "@/components/layout/theme";
+import { createT, getLocale } from "@/i18n";
+import "@/styles/tokens.css";
+import "@/styles/base.css";
+import "@/styles/components.css";
 
-export const metadata: Metadata = {
-  title: "Sereno",
-  description: "Uma música por dia.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = createT(getLocale(await headers()));
+  return { title: t("app.name"), description: t("app.tagline") };
+}
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+// `cover` é o que faz o `env(safe-area-inset-bottom)` da barra de ações valer em iPhones com notch.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = getLocale(await headers());
+
   return (
-    <html lang="pt-BR">
-      <body>{children}</body>
+    // O script do tema muda `data-theme` no <html> antes da hidratação; sem isto o React reclamaria.
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body>
+        <IconSprite />
+        {children}
+      </body>
     </html>
   );
 }
