@@ -7,6 +7,12 @@ export {
   type ParsedLink,
 } from "./parse";
 export {
+  guessFromYouTube,
+  parseSpotifyOgDescription,
+  readMetaTags,
+  type GuessedMeta,
+} from "./metadata";
+export {
   detectOS,
   isInAppBrowser,
   openTargets,
