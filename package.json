@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:int": "vitest run -c vitest.int.config.ts",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",

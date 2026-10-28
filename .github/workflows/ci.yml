@@ -26,3 +26,4 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      - run: pnpm test:int
