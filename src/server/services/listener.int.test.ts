@@ -2,71 +2,12 @@ import { describe, expect, it } from "vitest";
 import { seededRandom } from "../../core/random";
 import { prepareNote } from "../../core/reveal";
 import { db } from "../db/client";
-import type { Playlist } from "../db/schema";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
-import * as playlistsRepo from "../repos/playlists";
-import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { hashToken, newToken } from "../security/tokens";
+import { DAY, T0, at, isReleased, noteBody, secrets, seedPlaylist as seed } from "../test/fixtures";
 import { getListenerPage, getNoteState, startListener } from "./listener";
-
-const DAY = 86_400_000;
-const T0 = Date.UTC(2026, 11, 1); // a faixa 1 é liberada em 2026-12-01T00:00Z (UTC, 00:00)
-const at = (ms: number) => new Date(ms);
-
-const NOTE = (n: number) => `SEGREDO_BILHETE_${n} alfa beta gama delta epsilon`;
-const secrets = (n: number) => [
-  `SEGREDO_TITULO_${n}`,
-  `SEGREDO_ARTISTA_${n}`,
-  `https://img.example/SEGREDO_CAPA_${n}.jpg`,
-  `yt${n}_AAAAAAA`,
-  `SEGREDO_SPOTIFY_${n}`,
-  NOTE(n),
-  `SEGREDO_LETRA_${n}`,
-  `SEGREDO_TRADUCAO_${n}`,
-  `SEGREDO_CIFRA_${n}`,
-];
-const isReleased = (n: number, now: Date) => now.getTime() >= T0 + (n - 1) * DAY;
-
-let counter = 0;
-
-async function seed(
-  over: Partial<playlistsRepo.NewPlaylist> = {},
-  trackCount = 5,
-): Promise<Playlist> {
-  counter += 1;
-  const playlist = await playlistsRepo.insert(db, {
-    slug: `lista-${counter}`,
-    editTokenHash: `hash-${counter}`,
-    title: "Doze canções",
-    description: "Uma música por dia",
-    creatorName: "Ana",
-    timezone: "UTC",
-    releaseTime: "00:00",
-    startDate: "2026-12-01",
-    status: "published",
-    publishedAt: at(T0 - 10 * DAY),
-    ...over,
-  });
-  for (let n = 1; n <= trackCount; n++) {
-    const track = await tracksRepo.insertAtEnd(db, playlist.id, {
-      title: `SEGREDO_TITULO_${n}`,
-      artist: `SEGREDO_ARTISTA_${n}`,
-      coverUrl: `https://img.example/SEGREDO_CAPA_${n}.jpg`,
-      youtubeId: `yt${n}_AAAAAAA`,
-      spotifyId: `SEGREDO_SPOTIFY_${n}`,
-    });
-    await notesRepo.upsert(db, track.id, {
-      body: NOTE(n),
-      ...prepareNote(NOTE(n), seededRandom(n)),
-    });
-    await textsRepo.upsert(db, track.id, "lyrics", "pt-BR", `SEGREDO_LETRA_${n}`);
-    await textsRepo.upsert(db, track.id, "translation", "es", `SEGREDO_TRADUCAO_${n}`);
-    await textsRepo.upsert(db, track.id, "chords", "pt-BR", `SEGREDO_CIFRA_${n}`);
-  }
-  return playlist;
-}
 
 const present = { calendarMode: "per_listener" } as const;
 
@@ -135,7 +76,7 @@ describe("getListenerPage", () => {
     const view = await getListenerPage(playlist.slug, at(T0 + 20 * DAY));
     if (view.kind !== "ready") throw new Error("esperava ready");
     expect(view.tracks[2]).toMatchObject({
-      note: NOTE(3),
+      note: noteBody(3),
       lyrics: { lang: "pt-BR", body: "SEGREDO_LETRA_3" },
       translation: { lang: "es", body: "SEGREDO_TRADUCAO_3" },
       chords: { body: "SEGREDO_CIFRA_3" },
@@ -291,7 +232,7 @@ describe("getNoteState", () => {
     }
     const { reveal } = result.state;
     expect(reveal.total).toBe(6);
-    expect(reveal.tokens.map((t) => t.t)).not.toEqual(NOTE(3).split(" "));
+    expect(reveal.tokens.map((t) => t.t)).not.toEqual(noteBody(3).split(" "));
     const json = JSON.stringify(result);
     for (const value of secrets(3)) expect(json).not.toContain(value);
     expect(reveal.nextChangeAt).toBe(new Date(T0 + 2 * DAY).toISOString());
