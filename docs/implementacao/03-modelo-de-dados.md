@@ -1,0 +1,268 @@
+# 03 · Modelo de dados
+
+Banco: **PostgreSQL 17**. ORM: **Drizzle**. Migrations geradas por `drizzle-kit generate` e commitadas em `drizzle/`.
+
+## Diagrama
+
+```
+playlists 1───* tracks 1───1 track_notes
+    │              └───* track_texts   (lyrics | translation | chords, um de cada por faixa)
+    ├───* listeners       (modo presente)
+    ├───* push_subscriptions ───? listeners
+    └───* reports
+instance_settings          (chave-valor: chaves VAPID)
+```
+
+## Schema completo (`src/server/db/schema.ts`)
+
+Copie este arquivo. Ele é a fonte de verdade: se algo aqui divergir de outro documento, **vale este**.
+
+```ts
+import { sql } from "drizzle-orm";
+import {
+  boolean, check, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid, index,
+} from "drizzle-orm/pg-core";
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+export const calendarMode = pgEnum("calendar_mode", ["fixed", "per_listener"]);
+export const playlistStatus = pgEnum("playlist_status", ["draft", "published", "removed"]);
+export const linkStatus = pgEnum("link_status", ["unknown", "ok", "broken"]);
+export const textKind = pgEnum("text_kind", ["lyrics", "translation", "chords"]);
+export const reportReason = pgEnum("report_reason", ["copyright", "offensive", "spam", "other"]);
+
+export const playlists = pgTable("playlists", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  editTokenHash: text("edit_token_hash").notNull().unique(),     // sha256 hex do token de edição
+  title: text("title").notNull().default(""),
+  description: text("description"),
+  creatorName: text("creator_name"),
+  timezone: text("timezone").notNull().default("America/Sao_Paulo"), // IANA
+  releaseTime: text("release_time").notNull().default("08:00"),      // "HH:mm" no fuso acima
+  startDate: date("start_date", { mode: "string" }).notNull(),       // "YYYY-MM-DD"
+  calendarMode: calendarMode("calendar_mode").notNull().default("fixed"),
+  dayLengthSeconds: integer("day_length_seconds").notNull().default(86400),
+  status: playlistStatus("status").notNull().default("draft"),
+  publishedAt: ts("published_at"),
+  removedAt: ts("removed_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [
+  check("playlists_day_length", sql`${t.dayLengthSeconds} between 60 and 86400`),
+  check("playlists_release_time", sql`${t.releaseTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+]);
+
+export const tracks = pgTable("tracks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  playlistId: uuid("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),                 // 1..N, contíguo
+  title: text("title").notNull().default(""),
+  artist: text("artist").notNull().default(""),
+  coverUrl: text("cover_url"),
+  youtubeId: text("youtube_id"),
+  youtubeStart: integer("youtube_start").notNull().default(0),  // segundos
+  youtubeMusic: boolean("youtube_music").notNull().default(false),
+  spotifyId: text("spotify_id"),
+  linkStatus: linkStatus("link_status").notNull().default("unknown"),
+  linkCheckedAt: ts("link_checked_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("tracks_playlist_position_uq").on(t.playlistId, t.position),
+  check("tracks_has_link", sql`${t.youtubeId} is not null or ${t.spotifyId} is not null`),
+  check("tracks_position_positive", sql`${t.position} >= 1`),
+]);
+
+/** Bilhete. A permutação NUNCA vai ao cliente; só o resultado de revealTokens(). */
+export const trackNotes = pgTable("track_notes", {
+  trackId: uuid("track_id").primaryKey().references(() => tracks.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  tokens: jsonb("tokens").$type<string[]>().notNull(),
+  initialOrder: jsonb("initial_order").$type<number[]>().notNull(),
+  settleOrder: jsonb("settle_order").$type<number[]>().notNull(),
+  tokenIds: jsonb("token_ids").$type<string[]>().notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const trackTexts = pgTable("track_texts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  trackId: uuid("track_id").notNull().references(() => tracks.id, { onDelete: "cascade" }),
+  kind: textKind("kind").notNull(),
+  lang: text("lang").notNull(),          // BCP 47: "pt-BR", "es", "en"…
+  body: text("body").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("track_texts_track_kind_uq").on(t.trackId, t.kind)]);
+
+/** Ouvinte anônimo do modo presente. O token fica em cookie; aqui só o hash. */
+export const listeners = pgTable("listeners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  playlistId: uuid("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  startedAt: ts("started_at").notNull().defaultNow(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [index("listeners_playlist_idx").on(t.playlistId)]);
+
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  playlistId: uuid("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
+  listenerId: uuid("listener_id").references(() => listeners.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  lastNotifiedPosition: integer("last_notified_position").notNull().default(0),
+  failedCount: integer("failed_count").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [index("push_playlist_idx").on(t.playlistId)]);
+
+export const reports = pgTable("reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  playlistId: uuid("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
+  reason: reportReason("reason").notNull(),
+  details: text("details"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  resolvedAt: ts("resolved_at"),
+});
+
+export const instanceSettings = pgTable("instance_settings", {
+  key: text("key").primaryKey(),               // ex.: "vapid"
+  value: jsonb("value").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export type Playlist = typeof playlists.$inferSelect;
+export type Track = typeof tracks.$inferSelect;
+export type TrackNote = typeof trackNotes.$inferSelect;
+export type TrackText = typeof trackTexts.$inferSelect;
+export type Listener = typeof listeners.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+```
+
+## Cliente do banco (`src/server/db/client.ts`)
+
+```ts
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { env } from "../env";
+import * as schema from "./schema";
+
+const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
+
+// Reaproveita a conexão entre recarregamentos no `next dev`.
+const sqlClient = globalForDb.sql ?? postgres(env().DATABASE_URL, { max: 10, prepare: false });
+if (env().NODE_ENV !== "production") globalForDb.sql = sqlClient;
+
+export const db = drizzle(sqlClient, { schema });
+export type Db = typeof db;
+```
+
+`prepare: false` mantém a compatibilidade com poolers (Neon, PgBouncer).
+
+`scripts/migrate.ts` (usado por `pnpm db:migrate` e no build da Vercel):
+
+```ts
+import { runMigrations } from "../src/server/db/migrate";
+
+runMigrations()
+  .then(() => console.log("Migrations aplicadas."))
+  .catch((err) => { console.error(err); process.exit(1); });
+```
+
+O `tsconfig` precisa resolver `@/` também nos scripts. O `tsx` lê o `paths` do `tsconfig.json` sem configuração extra.
+
+## Migrations (`src/server/db/migrate.ts`)
+
+```ts
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import postgres from "postgres";
+import path from "node:path";
+import { env } from "../env";
+
+export async function runMigrations() {
+  const client = postgres(env().DATABASE_URL, { max: 1 });
+  try {
+    await migrate(drizzle(client), { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  } finally {
+    await client.end();
+  }
+}
+```
+
+`drizzle.config.ts`:
+
+```ts
+import { defineConfig } from "drizzle-kit";
+
+// O drizzle-kit não carrega o .env sozinho (Node 24 tem process.loadEnvFile).
+try { process.loadEnvFile(".env"); } catch { /* sem .env: usa o ambiente */ }
+
+export default defineConfig({
+  schema: "./src/server/db/schema.ts",
+  out: "./drizzle",
+  dialect: "postgresql",
+  dbCredentials: { url: process.env.DATABASE_URL! },
+});
+```
+
+Scripts do `package.json`:
+
+```json
+"db:up": "docker compose up -d db",
+"db:generate": "drizzle-kit generate",
+"db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+"db:studio": "drizzle-kit studio"
+```
+
+## Regras de integridade que o código precisa garantir
+
+O banco não verifica estas regras, então os serviços precisam verificar.
+
+1. **Posições contíguas** de 1 a N em cada playlist, sem buracos. Depois de remover ou reordenar, renumere.
+2. **Reordenar com índice único:** faça em transação, em duas fases, para não violar `tracks_playlist_position_uq`:
+
+   ```ts
+   await db.transaction(async (tx) => {
+     // fase 1: tira todos do caminho
+     await tx.update(tracks).set({ position: sql`${tracks.position} + 1000` }).where(eq(tracks.playlistId, playlistId));
+     // fase 2: grava as posições finais
+     for (const [i, id] of orderedIds.entries()) {
+       await tx.update(tracks).set({ position: i + 1, updatedAt: new Date() }).where(eq(tracks.id, id));
+     }
+   });
+   ```
+3. **`track_notes` só existe se o bilhete não for vazio.** Bilhete vazio significa remover a linha.
+4. **Sempre que `body` mudar, recalcule tudo** com `prepareNote()`: `tokens`, `initialOrder`, `settleOrder` e `tokenIds`.
+5. **`updated_at`:** atualize manualmente em cada `update` (`updatedAt: new Date()`).
+6. **Playlist `removed`:** responde 410 ao ouvinte e não aparece em nada. Só o `/admin` reverte.
+
+## Dados de exemplo (seed de desenvolvimento)
+
+`scripts/seed-json.ts` lê um JSON neste formato (usado na rota do advento e nos testes E2E):
+
+```json
+{
+  "title": "Doze canções para atravessar dezembro",
+  "description": "Uma música por dia, sempre às 8h.",
+  "creatorName": "Ana",
+  "timezone": "America/Sao_Paulo",
+  "releaseTime": "08:00",
+  "startDate": "2026-12-01",
+  "calendarMode": "fixed",
+  "dayLengthSeconds": 86400,
+  "publish": true,
+  "tracks": [
+    {
+      "url": "https://www.youtube.com/watch?v=XXXXXXXXXXX",
+      "altUrl": "https://open.spotify.com/track/XXXXXXXXXXXXXXXXXXXXXX",
+      "title": "Primeiro café",
+      "artist": "Banda Norte",
+      "note": "Comecei esta playlist num domingo de manhã…",
+      "lyrics": { "lang": "pt-BR", "body": "…" },
+      "translation": { "lang": "es", "body": "…" }
+    }
+  ]
+}
+```
+
+Se `title` ou `artist` forem omitidos, o script busca os metadados como o editor faz. Ao terminar, imprime `Link público: <PUBLIC_URL>/p/<slug>` e `Link de edição: <PUBLIC_URL>/e/<token>`.

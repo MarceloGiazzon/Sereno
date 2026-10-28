@@ -1,0 +1,306 @@
+# 05 · API
+
+Todas as rotas ficam em `src/app/api/**/route.ts` (Route Handlers), com `export const dynamic = "force-dynamic"` e `export const runtime = "nodejs"`.
+
+## Convenções
+
+- **Entrada:** JSON, validado com Zod. Esquemas em `src/server/http/schemas.ts`, com os limites de `src/core/limits.ts`.
+- **Saída de sucesso:** JSON com o recurso.
+- **Erro:** sempre no formato abaixo, gerado por `src/server/http/errors.ts`.
+
+```json
+{ "error": { "code": "VALIDATION", "message": "Texto legível em pt-BR", "details": { } } }
+```
+
+| `code` | HTTP | Quando |
+|---|---|---|
+| `VALIDATION` | 400 | Corpo ou parâmetros inválidos (`details` = `zodError.flatten()`) |
+| `INVITE_REQUIRED` | 403 | A instância exige código de convite e ele faltou ou está errado |
+| `NOT_FOUND` | 404 | Token, slug ou faixa inexistente (inclusive token de edição errado; **não** diferencie) |
+| `GONE` | 410 | Playlist removida pela moderação |
+| `LOCKED` | 409 | Regra de edição violada (faixa liberada, calendário travado) |
+| `LIMIT` | 409 | Limite atingido (60 faixas, etc.) |
+| `LINK_UNSUPPORTED` | 422 | O link não é de faixa do YouTube nem do Spotify |
+| `LINK_UNREACHABLE` | 502 | O oEmbed não respondeu ou respondeu com erro (vídeo privado ou removido) |
+| `RATE_LIMITED` | 429 | Limite por IP (`Retry-After` em segundos) |
+| `INTERNAL` | 500 | Erro inesperado (registre o log; não exponha o stack trace) |
+
+```ts
+// src/server/http/errors.ts — referência
+export class HttpError extends Error {
+  constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); }
+}
+export const notFound = () => new HttpError(404, "NOT_FOUND", "Não encontrado.");
+export const locked = (m: string) => new HttpError(409, "LOCKED", m);
+
+export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response>) {
+  return async (...args: T): Promise<Response> => {
+    try {
+      return await fn(...args);
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return Response.json({ error: { code: err.code, message: err.message, details: err.details } }, {
+          status: err.status, headers: { "Cache-Control": "no-store" },
+        });
+      }
+      console.error(err);
+      return Response.json({ error: { code: "INTERNAL", message: "Erro interno." } }, { status: 500 });
+    }
+  };
+}
+```
+
+- **Cache:** respostas de edição usam `Cache-Control: private, no-store`. Respostas do ouvinte também usam `private, no-store`, exceto o bilhete em revelação, que usa `private, max-age=<s>` (ver abaixo). **Nunca use `public`**, para nenhuma CDN guardar estado.
+- **IP do cliente** (para limites): primeiro valor de `x-forwarded-for`; na falta, `x-real-ip`; na falta, `"unknown"`.
+- **Token de edição:** vem na URL. O servidor calcula `sha256(token)` e busca por `edit_token_hash`. Compare em tempo constante quando aplicável e **nunca registre o token em log**.
+
+## Limites por IP (em memória, por processo)
+
+| Ação | Limite |
+|---|---|
+| `POST /api/playlists` | 10 por hora |
+| `POST /api/links/resolve` e adicionar faixa | 60 por hora |
+| `POST /api/reports` | 5 por hora |
+| `POST /api/p/:slug/start` | 30 por hora |
+| `POST /api/p/:slug/push` | 20 por hora |
+
+Implementação: janela deslizante simples num `Map<string, number[]>` (timestamps), limpo a cada 10 minutos. Documente que, com várias réplicas, o limite é por réplica.
+
+---
+
+## Criador
+
+### `POST /api/playlists`: cria um rascunho
+
+Entrada: `{ "inviteCode"?: string }`
+
+- Se `CREATOR_INVITE_CODE` estiver definido e o código não bater, responde **403 `INVITE_REQUIRED`**.
+- Cria a playlist com:
+  - `status = draft`;
+  - `startDate` = amanhã no fuso padrão;
+  - `releaseTime = "08:00"`;
+  - `timezone` = o enviado pelo cliente em `timezone` (opcional, validado), senão `America/Sao_Paulo`;
+  - `slug = rascunho-xxxxxxxx`.
+- Gera o token de edição: 24 caracteres base62 de `cryptoRandom`; guarda só o hash.
+
+Saída **201**:
+
+```json
+{ "editToken": "k7Qx9mPz2LwRa1B2c3D4e5F6", "editUrl": "https://…/e/k7Qx9mPz2LwRa1B2c3D4e5F6" }
+```
+
+A entrada aceita também `{ "timezone"?: string }`.
+
+### `GET /api/edit/:token` → `EditorView`
+
+```ts
+type EditorView = {
+  playlist: {
+    id: string; slug: string; status: "draft" | "published" | "removed";
+    title: string; description: string | null; creatorName: string | null;
+    timezone: string; releaseTime: string; startDate: string;
+    calendarMode: "fixed" | "per_listener"; dayLengthSeconds: number;
+    publicUrl: string | null;           // null enquanto rascunho
+    calendarEditable: boolean;
+    listenerCount: number;
+  };
+  tracks: Array<{
+    id: string; position: number;
+    title: string; artist: string; coverUrl: string | null;
+    youtube: { id: string; start: number; music: boolean; url: string } | null;
+    spotify: { id: string; url: string } | null;
+    linkStatus: "unknown" | "ok" | "broken";
+    note: string;                       // "" se não houver
+    lyrics: { lang: string; body: string } | null;
+    translation: { lang: string; body: string } | null;
+    chords: { body: string } | null;
+    releaseAt: string;                  // ISO; no modo presente, como se o ouvinte começasse "agora"
+    phase: "locked" | "revealing" | "released";   // para um ouvinte hipotético que começou no primeiro dia
+    editable: boolean;                  // link, bilhete, título, artista, mover e remover
+  }>;
+  limits: { maxTracks: number; maxNote: number };
+  allowShortDays: boolean;
+};
+```
+
+### `PATCH /api/edit/:token`: altera a playlist
+
+Entrada (todos os campos opcionais):
+
+```ts
+z.object({
+  title: z.string().max(80),
+  description: z.string().max(300).nullable(),
+  creatorName: z.string().max(40).nullable(),
+  timezone: z.string().refine(isValidTimezone),
+  releaseTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  calendarMode: z.enum(["fixed", "per_listener"]),
+  dayLengthSeconds: z.number().int(),   // 86400, ou 60..86400 se ALLOW_SHORT_DAYS
+}).partial().strict()
+```
+
+- Campos de calendário com `calendarEditable === false` → **409 `LOCKED`**.
+- Saída: `EditorView`.
+
+### `POST /api/edit/:token/tracks`: adiciona uma faixa no fim
+
+Entrada: `{ "url": string, "altUrl"?: string }`
+
+Passos do serviço:
+1. Interprete `url` com `parseMusicLink`; se for `null`, responde 422.
+2. Se for `spotify.link`, resolva o redirecionamento (ver serviço de links).
+3. Busque os metadados (ver abaixo).
+4. Se `altUrl` vier, interprete-o: precisa ser da **outra** plataforma, senão 422.
+5. Insira na posição `N + 1`. Se já houver 60 faixas, responde 409 `LIMIT`.
+
+Saída **201**: `EditorView`.
+
+### `PATCH /api/edit/:token/tracks/:trackId`
+
+Entrada (opcionais):
+
+```ts
+z.object({
+  title: z.string().max(120),
+  artist: z.string().max(120),
+  youtubeUrl: z.string().max(500).nullable(),   // null remove (só se houver spotify)
+  spotifyUrl: z.string().max(500).nullable(),   // null remove (só se houver youtube)
+  note: z.string().max(600),                    // "" remove o bilhete
+  lyrics: z.object({ lang: z.string().min(2).max(10), body: z.string().max(10000) }).nullable(),
+  translation: z.object({ lang: z.string().min(2).max(10), body: z.string().max(10000) }).nullable(),
+  chords: z.object({ body: z.string().max(10000) }).nullable(),
+}).partial().strict()
+```
+
+- Se a faixa **não é editável** (`editable === false`), só `lyrics`, `translation` e `chords` são aceitos; os demais campos → 409.
+- Mudou o link: rebusque os metadados **apenas** se `title` e `artist` não vierem no mesmo pedido.
+- Mudou `note`: chame `prepareNote()` e grave tudo em `track_notes`.
+
+Saída: `EditorView`.
+
+### `DELETE /api/edit/:token/tracks/:trackId`
+
+- Só para faixas editáveis; renumera as posições. Saída: `EditorView`.
+
+### `PUT /api/edit/:token/tracks/order`
+
+Entrada: `{ "trackIds": string[] }`, com **somente as faixas editáveis**, na nova ordem.
+
+- As faixas não editáveis ficam onde estão (sempre as primeiras posições). As editáveis ocupam as seguintes, na ordem enviada.
+- Os IDs precisam ser exatamente o conjunto das editáveis, senão 400.
+- Use a transação em duas fases de [03](03-modelo-de-dados.md#regras-de-integridade-que-o-código-precisa-garantir).
+
+Saída: `EditorView`.
+
+### `POST /api/edit/:token/publish`
+
+- Exige título não vazio e pelo menos 1 faixa; senão 400 com uma mensagem específica.
+- Gera o slug definitivo com `makeSlug(title)`, define `status = published` e `publishedAt = now`.
+- Republicar uma playlist já publicada não faz nada (idempotente).
+
+Saída: `EditorView` (com `publicUrl`).
+
+### `DELETE /api/edit/:token`
+
+- Apaga a playlist e tudo em cascata. Saída: **204**.
+
+### `POST /api/links/resolve`: pré-visualização do link no editor
+
+Entrada: `{ "url": string }`. Saída:
+
+```json
+{ "platform": "youtube", "id": "dQw4w9WgXcQ", "start": 42, "music": false,
+  "canonicalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42",
+  "title": "Never Gonna Give You Up", "artist": "Rick Astley", "coverUrl": "https://i.ytimg.com/…" }
+```
+
+### Serviço de links (`src/server/services/links.ts`)
+
+| Passo | Como |
+|---|---|
+| oEmbed do YouTube | `GET https://www.youtube.com/oembed?url=<canonical>&format=json` → `title`, `author_name`, `thumbnail_url`. Aplique `guessFromYouTube(title, author_name)`. |
+| oEmbed do Spotify | `GET https://open.spotify.com/oembed?url=<canonical>` → `title`, `thumbnail_url`. |
+| Artista no Spotify | Se `SPOTIFY_OG_METADATA` estiver ligado: `GET <canonical>` com `User-Agent: Mozilla/5.0 (compatible; SerenoBot/1.0)` → `readMetaTags(html, ["og:description", "music:musician_description"])` → artista. Em falha, artista vazio (o criador digita). |
+| `spotify.link` | `fetch(shortUrl, { redirect: "manual" })` → cabeçalho `location` → `parseMusicLink`. No máximo 3 saltos. |
+| Tempo limite | `AbortSignal.timeout(5000)` em toda chamada externa |
+| Falha do oEmbed | 401, 403 ou 404 → `LINK_UNREACHABLE`. Na revalidação periódica, marque `link_status = broken`. |
+| Segurança | Só faça `fetch` para os hosts fixos acima. Nunca para uma URL arbitrária vinda do usuário (SSRF). |
+
+---
+
+## Ouvinte
+
+### `GET /api/p/:slug` → `ListenerView`
+
+A mesma estrutura que a página usa ([07](07-seguranca-anti-spoiler.md#listenerview)). Lê o cookie do ouvinte (modo presente). `Cache-Control: private, no-store`.
+
+### `GET /api/p/:slug/tracks/:position/note`
+
+Usado pelo componente do bilhete para buscar o próximo estado.
+
+| Fase da faixa | Resposta |
+|---|---|
+| `locked` | `{ "phase": "locked", "revealStartAt": "<ISO>" }` |
+| `revealing` | `{ "phase": "revealing", "reveal": RevealPayload }`, com `Cache-Control: private, max-age=<segundos até nextChangeAt, entre 1 e 300>` |
+| `released` | `{ "phase": "released" }`. O cliente faz `router.refresh()` para receber a faixa completa pela página. |
+
+Este endpoint **nunca** devolve o texto original nem dados da música.
+
+### `POST /api/p/:slug/start`: modo presente
+
+- Se a playlist não for `per_listener`, responde 400.
+- Se já houver um cookie válido, não faz nada.
+- Senão, cria o ouvinte (`token` de 24 caracteres base62; guarda o hash) e grava o cookie:
+  - nome: `sereno_l_<slug>`;
+  - atributos: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=31536000` e `Secure` quando `PUBLIC_URL` começa com `https`.
+- Saída: `{ "ok": true }`. O cliente faz `router.refresh()`.
+
+### `GET /p/:slug/calendario.ics`
+
+- Gera com `buildIcs()`. Os eventos são as faixas **ainda não liberadas** para este ouvinte.
+  - `summary`: `t("ics.summary", { n, title })`, por exemplo "Sereno · faixa 5 de “Doze canções…”".
+  - `description`: "Uma nova música chegou." mais a URL.
+- Cabeçalhos: `Content-Type: text/calendar; charset=utf-8` e `Content-Disposition: attachment; filename="sereno-<slug>.ics"`.
+- No modo presente, só funciona com o cookie (sem ele, devolve o calendário vazio com o nome).
+
+### `GET /api/push/key` → `{ "publicKey": "<VAPID público>" }`
+
+Gera o par VAPID na primeira chamada e guarda em `instance_settings` com `INSERT … ON CONFLICT DO NOTHING`; depois relê.
+
+### `POST /api/p/:slug/push`
+
+Entrada: `PushSubscription.toJSON()`, ou seja, `{ endpoint, keys: { p256dh, auth } }`.
+
+- Faz *upsert* por `endpoint` e associa o ouvinte, se houver cookie.
+- `lastNotifiedPosition` = posições já liberadas agora (para não notificar o passado).
+
+Saída **201** `{ "ok": true }`.
+
+### `DELETE /api/p/:slug/push`
+
+Entrada: `{ endpoint }`. Saída 204.
+
+### `POST /api/reports`
+
+Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "other", "details"?: string(≤500) }`. Saída 201.
+
+---
+
+## Sistema
+
+### `GET /api/health`
+
+`{ "ok": true, "db": true, "version": "<package.json version>" }`. Faz `select 1`.
+
+### `GET /api/cron/notify` e `GET /api/cron/revalidate-links`
+
+- Exigem `Authorization: Bearer <CRON_SECRET>`. Sem `CRON_SECRET` configurado, respondem 404.
+- Chamam os mesmos serviços do agendador interno.
+- Saída: `{ "sent": n }` ou `{ "checked": n }`.
+
+### Moderação: `GET /admin?token=…` (página) e `POST /api/admin/playlists/:id`
+
+- Só existem se `ADMIN_TOKEN` estiver definido. Comparação em tempo constante (`crypto.timingSafeEqual`).
+- A página lista as denúncias abertas com o link da playlist.
+- Ações: `{ "action": "remove" | "restore" | "resolve-report", "reportId"?: string }`.

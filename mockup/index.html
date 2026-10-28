@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sereno · Protótipo</title>
+  <meta name="description" content="Telas do protótipo do Sereno: quem cria e quem ouve.">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="app-header app-header--wide">
+    <div class="app-header__inner">
+      <span class="brand"><span class="brand__mark" aria-hidden="true"></span>sereno</span>
+      <span class="badge">Protótipo</span>
+    </div>
+  </header>
+
+  <main class="page page--wide stack" style="--stack-gap: var(--space-7)">
+    <section class="stack" style="--stack-gap: var(--space-3); max-width: 640px">
+      <h1 class="display">Uma música por dia, com um bilhete que se monta sozinho.</h1>
+      <p class="muted">As duas telas principais, em tamanho de celular. Os arquivos de CSS e JavaScript são os mesmos que o app vai usar.</p>
+    </section>
+
+    <div class="devices">
+      <figure class="device stack" style="--stack-gap: var(--space-3)">
+        <div class="device__frame"><iframe src="criador.html" title="Tela de quem cria a playlist" loading="lazy"></iframe></div>
+        <figcaption class="cluster" style="justify-content: space-between">
+          <span><strong>Quem cria</strong> <span class="subtle text-s">· cola links, escreve bilhetes</span></span>
+          <a class="text-s" href="criador.html">Abrir</a>
+        </figcaption>
+      </figure>
+
+      <figure class="device stack" style="--stack-gap: var(--space-3)">
+        <div class="device__frame"><iframe src="ouvinte.html" title="Tela de quem ouve a playlist" loading="lazy"></iframe></div>
+        <figcaption class="cluster" style="justify-content: space-between">
+          <span><strong>Quem ouve</strong> <span class="subtle text-s">· faixa do dia e bilhete em revelação</span></span>
+          <a class="text-s" href="ouvinte.html">Abrir</a>
+        </figcaption>
+      </figure>
+    </div>
+
+    <section class="stack" style="--stack-gap: var(--space-3); max-width: 640px">
+      <h2 class="section-title">Estados para testar</h2>
+      <ul class="stack text-s muted" style="--stack-gap: var(--space-2); padding-left: 1.2em">
+        <li><a href="ouvinte.html?inapp=1">Ouvinte dentro do navegador do Instagram</a>: aviso para abrir no navegador.</li>
+        <li><a href="ouvinte.html?brave=1">Ouvinte no Brave</a>: dica de reprodução em segundo plano e sem o botão "Abrir no Brave".</li>
+        <li>Na tela do ouvinte, use "Acelerar 24 h" para ver o bilhete se organizar palavra por palavra.</li>
+        <li>No editor, cole um link do YouTube ou do Spotify no campo "Adicionar".</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="app-footer" style="max-width: 1120px">
+    <span>Sereno · código aberto</span>
+    <button class="btn btn--ghost btn--sm" type="button" data-theme-toggle>
+      <svg class="icon"><use href="#i-contrast"/></svg><span data-theme-label>Tema automático</span>
+    </button>
+  </footer>
+
+  <script src="assets/js/ui.js"></script>
+</body>
+</html>

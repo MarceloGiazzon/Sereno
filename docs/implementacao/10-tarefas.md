@@ -1,0 +1,455 @@
+# 10 · Tarefas
+
+Siga **na ordem**. Cada tarefa é pequena (de 1 a 6 horas), tem os arquivos que podem ser tocados e critérios de aceite verificáveis. Não comece uma tarefa sem que as listadas em **Depende de** estejam marcadas em [PROGRESSO.md](PROGRESSO.md).
+
+**Definição de pronto (vale para todas):**
+1. `pnpm verify` passa (lint, typecheck e testes unitários).
+2. Os testes novos pedidos na tarefa existem e passam.
+3. Nenhuma regra do [AGENTS.md](../../AGENTS.md) foi quebrada.
+4. `PROGRESSO.md` está atualizado.
+5. Há **um commit** com a mensagem `Txx: <título>`.
+
+Legenda: 🧑 = exige uma pessoa (aparelho real ou decisão); 🤖 = a IA faz sozinha.
+
+---
+
+## M0 · Fundação
+
+### T00 🧑🤖 Spike de abertura de links
+- **Depende de:** —
+- **Ler antes:** [11-spike-links.md](11-spike-links.md)
+- **Objetivo:** descobrir, em aparelhos reais, qual formato de link abre o app ou o navegador certo.
+- **Arquivos:** `spikes/links.html` (criar, copiando o código de 11), `docs/implementacao/11-spike-links.md` (preencher os resultados).
+- **Passos:**
+  1. 🤖 Crie `spikes/links.html` exatamente como em 11.
+  2. 🧑 Publique a página num endereço HTTPS: GitHub Pages, ou `npx serve spikes` com um túnel (`cloudflared tunnel --url http://localhost:3000`).
+  3. 🧑 Teste cada variante nos aparelhos e navegadores listados e preencha a tabela de resultados.
+  4. 🧑 Teste a reprodução em segundo plano no Brave (Android e iOS) e anote.
+- **Aceite:** a tabela de resultados de 11 está preenchida. As linhas "Decisão" dizem qual variante usar em cada botão.
+- **Se não houver aparelhos disponíveis:** siga com as hipóteses de `openTargets` em [04](04-nucleo-de-dominio.md) e registre em `DUVIDAS.md` que o spike está pendente. A T14 continua possível.
+
+### T01 🤖 Criar o projeto Next.js
+- **Depende de:** —
+- **Ler antes:** [02-arquitetura.md](02-arquitetura.md) (árvore, dependências, versões)
+- **Arquivos:** raiz do repositório (`package.json`, `tsconfig.json`, `next.config.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `.nvmrc`, `.gitignore`, `README.md`).
+- **Passos:**
+  1. `pnpm create next-app@latest . --ts --eslint --app --src-dir --no-tailwind --import-alias "@/*" --use-pnpm`. Se pedir para sobrescrever `README.md`, recuse e mescle depois.
+  2. **Não apague** `mockup/`, `docs/`, `AnaliseInicial/` nem `AGENTS.md`.
+  3. Crie `.nvmrc` com `24` e adicione `"packageManager"` e `"engines": { "node": ">=24" }` ao `package.json`.
+  4. Em `tsconfig.json`, ative `strict`, `noUncheckedIndexedAccess` e `noImplicitOverride`.
+  5. Em `next.config.ts`: `output: "standalone"`, `poweredByHeader: false` e os `headers()` de [02](02-arquitetura.md#cabeçalhos-http-em-nextconfigts).
+  6. Substitua `src/app/page.tsx` por uma página mínima com o texto "Sereno". Apague os estilos e ativos de exemplo do create-next-app.
+  7. Garanta que `.gitignore` tenha `.env`, `.next`, `node_modules`, `playwright-report`, `test-results` e `coverage`.
+- **Aceite:** `pnpm dev` abre em `http://127.0.0.1:3000` mostrando "Sereno"; `pnpm build` passa.
+
+### T02 🤖 Qualidade: ESLint, Prettier, Vitest e `pnpm verify`
+- **Depende de:** T01
+- **Ler antes:** [02 · Fronteiras](02-arquitetura.md#fronteiras-garantidas-pelo-eslint), [08 · Configuração](08-testes.md#configuração)
+- **Arquivos:** `eslint.config.mjs`, `prettier.config.mjs`, `vitest.config.ts`, `package.json` (scripts), `src/core/.gitkeep`, `src/core/sanity.test.ts`.
+- **Passos:**
+  1. Instale `vitest`, `@vitest/coverage-v8`, `fast-check` e `prettier` (dev).
+  2. Configure o ESLint com `eslint-config-next`, `typescript-eslint` e as regras de fronteira de 02.
+  3. Adicione os scripts `lint`, `typecheck`, `test`, `test:watch` e `verify`.
+  4. Crie `src/core/sanity.test.ts` com `expect(1 + 1).toBe(2)` (apague-o na T10).
+  5. Prove que a regra de fronteira funciona: crie temporariamente `src/core/x.ts` com `import "next/server"`, rode `pnpm lint`, confirme o erro e **apague** o arquivo.
+- **Aceite:** `pnpm verify` passa. A regra de fronteira bloqueia `next` dentro de `src/core`.
+
+### T03 🤖 Banco local e variáveis de ambiente
+- **Depende de:** T01
+- **Ler antes:** [09 · Desenvolvimento local](09-infra-e-deploy.md#desenvolvimento-local), [02 · Variáveis](02-arquitetura.md#variáveis-de-ambiente)
+- **Arquivos:** `docker-compose.yml`, `deploy/initdb/01-test-db.sql`, `.env.example`, `src/server/env.ts`, `src/server/env.test.ts`, `src/server/clock.ts`, `src/server/clock.test.ts`.
+- **Passos:**
+  1. Crie os arquivos de 09 e o `env.ts` e o `clock.ts` de 02.
+  2. Adicione o script `db:up`.
+  3. Exporte uma função `resetEnvForTests()` que zera o cache de `env()` (usada só em testes).
+  4. Teste: sem `DATABASE_URL`, `env()` lança erro; `PUBLIC_URL` cai no padrão; `internalScheduler` é falso com `VERCEL=1`; o relógio de teste é ignorado em produção.
+- **Aceite:** `pnpm db:up` sobe o Postgres com os bancos `sereno` e `sereno_test`; os testes passam.
+
+### T04 🤖 Drizzle: schema e primeira migration
+- **Depende de:** T03
+- **Ler antes:** [03-modelo-de-dados.md](03-modelo-de-dados.md) inteiro
+- **Arquivos:** `src/server/db/schema.ts`, `src/server/db/client.ts`, `src/server/db/migrate.ts`, `scripts/migrate.ts`, `drizzle.config.ts`, `drizzle/*` (gerado), `package.json` (scripts e dependências).
+- **Passos:**
+  1. Instale `drizzle-orm`, `postgres`, `zod` e `luxon` (prod) e `drizzle-kit`, `tsx` e `@types/luxon` (dev).
+  2. Copie o schema de 03 **sem alterações**.
+  3. `pnpm db:generate` e confira o SQL gerado: os enums, os `check` e os índices únicos precisam estar lá.
+  4. `pnpm db:migrate`.
+- **Aceite:** `psql postgres://sereno:sereno@127.0.0.1:5432/sereno -c '\dt'` lista as 8 tabelas; a migration está commitada.
+- **Revisão humana recomendada.**
+
+### T05 🤖 CI no GitHub Actions
+- **Depende de:** T02, T04
+- **Ler antes:** [09 · CI](09-infra-e-deploy.md#ci-githubworkflowsciyml)
+- **Arquivos:** `.github/workflows/ci.yml`.
+- **Passos:** crie apenas o job `verify` por enquanto (sem o passo `test:int` e sem o job `e2e`; eles entram na T20 e na T52).
+- **Aceite:** o push na `main` dispara a CI e ela fica verde.
+
+---
+
+## M1-advento · Núcleo de domínio
+
+### T10 🤖 `core/random`
+- **Depende de:** T02
+- **Ler antes:** [04 · 4.1](04-nucleo-de-dominio.md#41-aleatoriedade-srccorerandomts)
+- **Arquivos:** `src/core/random.ts`, `src/core/random.test.ts` (apague `sanity.test.ts`).
+- **Aceite:** os casos de `random.test.ts` de [08](08-testes.md#randomtestts) passam.
+
+### T11 🤖 `core/reveal/tokenize`
+- **Depende de:** T10
+- **Ler antes:** [04 · 4.2](04-nucleo-de-dominio.md#42-revelação-do-bilhete-srccorereveal)
+- **Arquivos:** `src/core/reveal/tokenize.ts`, `src/core/reveal/tokenize.test.ts`.
+- **Aceite:** a tabela de `tokenize` e a propriedade de [08](08-testes.md#tokenizetestts) passam.
+
+### T12 🤖 `core/reveal`: preparar, estado e próximo instante
+- **Depende de:** T11
+- **Ler antes:** [04 · 4.2](04-nucleo-de-dominio.md#42-revelação-do-bilhete-srccorereveal)
+- **Arquivos:** `src/core/reveal/prepare.ts`, `state.ts`, `index.ts`, `reveal.test.ts`.
+- **Aceite:** a tabela e as **6 propriedades** de [08](08-testes.md#revealtestts) passam, com `numRuns: 300` nas propriedades.
+- **Revisão humana recomendada.**
+
+### T13 🤖 `core/calendar`
+- **Depende de:** T10
+- **Ler antes:** [04 · 4.3](04-nucleo-de-dominio.md#43-calendário-srccorecalendarcalendarts)
+- **Arquivos:** `src/core/calendar/calendar.ts`, `index.ts`, `calendar.test.ts`.
+- **Aceite:** todos os casos e a propriedade de [08](08-testes.md#calendartestts) passam.
+
+### T14 🤖 `core/links`: interpretação e destinos
+- **Depende de:** T10; T00, se já tiver sido feita
+- **Ler antes:** [04 · 4.4](04-nucleo-de-dominio.md#44-links-srccorelinks), [11 · Resultados](11-spike-links.md#resultados)
+- **Arquivos:** `src/core/links/parse.ts`, `targets.ts`, `index.ts`, `links.test.ts`.
+- **Passos:** implemente como em 04 e **ajuste `openTargets`** conforme as decisões do spike (se houver). Atualize os testes para refletir as decisões.
+- **Aceite:** as tabelas de `parseMusicLink` e `openTargets` de [08](08-testes.md#linkstestts) passam.
+
+### T15 🤖 `core/links/metadata`
+- **Depende de:** T14
+- **Arquivos:** `src/core/links/metadata.ts`, `metadata.test.ts`.
+- **Aceite:** as tabelas de `guessFromYouTube` e `parseSpotifyOgDescription` passam. `readMetaTags` tem testes com o HTML de exemplo:
+  `<meta property="og:description" content="Rick Astley · Whenever You Need Somebody · Song · 1987"/>`.
+
+### T16 🤖 `core/ics`, `core/slug` e `core/limits`
+- **Depende de:** T10
+- **Ler antes:** [04 · 4.5 e 4.6](04-nucleo-de-dominio.md#45-calendário-ics-srccoreicsicsts)
+- **Arquivos:** `src/core/ics/ics.ts`, `ics.test.ts`, `src/core/slug.ts`, `slug.test.ts`, `src/core/limits.ts`.
+- **Aceite:**
+  - os casos de `ics.test.ts` passam;
+  - `slugify("Doze Canções p/ Dezembro!")` devolve `doze-cancoes-p-dezembro`;
+  - `makeSlug` termina com 8 caracteres do alfabeto sem ambiguidade (sem `l`, `o`, `0` ou `1`).
+
+---
+
+## M1-advento · Servidor
+
+### T20 🤖 Repositórios e testes de integração
+- **Depende de:** T04, T12
+- **Ler antes:** [03](03-modelo-de-dados.md), [08 · Integração](08-testes.md#casos-obrigatórios-integração-inttestts)
+- **Arquivos:** `src/server/repos/*.ts`, `src/server/test/setup-db.ts`, `vitest.int.config.ts`, `src/server/repos/repos.int.test.ts`, `package.json` (`test:int`), `.github/workflows/ci.yml` (passo `test:int`).
+- **Passos:**
+  1. Um arquivo por tabela, com funções pequenas e **tipadas**. Por exemplo:
+     - `playlists.ts`: `findByEditTokenHash`, `findBySlug`, `insert`, `update`, `remove`;
+     - `tracks.ts`: `listByPlaylist` (ordenado por `position`), `insertAtEnd`, `update`, `delete`, `renumber`, `reorder` (duas fases);
+     - `notes.ts`: `getMany(trackIds)`, `upsert`, `delete`;
+     - `texts.ts`: `getMany`, `upsert(trackId, kind, lang, body)`, `delete(trackId, kind)`;
+     - `listeners.ts`: `findByTokenHash`, `insert`, `listStarts(playlistId)`, `count`.
+  2. As funções recebem `db` (ou `tx`) como primeiro parâmetro, para funcionar em transações.
+  3. **Não coloque regra de negócio nos repositórios.**
+- **Aceite:** `pnpm test:int` cobre o CRUD básico e o `reorder` (incluindo o caso que violaria o índice único sem as duas fases).
+
+### T21 🤖 Tokens, hashing e limite por IP
+- **Depende de:** T10, T03
+- **Arquivos:** `src/server/security/tokens.ts`, `rate-limit.ts`, `invite.ts` e testes.
+- **Passos:**
+  1. `tokens.ts`:
+     - `newToken()`: 24 caracteres base62 de `cryptoRandom`;
+     - `hashToken(t)`: SHA-256 em hex, via `node:crypto`;
+     - `safeEqual(a, b)`: com `timingSafeEqual`, cuidando de tamanhos diferentes.
+  2. `rate-limit.ts`: `createRateLimiter({ limit, windowMs, now = () => Date.now() })`, que devolve `check(key) → { ok, retryAfterSec }`.
+  3. `invite.ts`: `checkInvite(code?)`. Se `CREATOR_INVITE_CODE` estiver vazio, sempre `true`; senão, `safeEqual`.
+  4. `clientIp(headers)` em `src/server/http/ip.ts`.
+- **Aceite:** os testes de [08](08-testes.md#casos-obrigatórios-servidor) para tokens e limite passam.
+
+### T24 🤖 View do ouvinte e serviço da página
+- **Depende de:** T13, T12, T20
+- **Ler antes:** [07-seguranca-anti-spoiler.md](07-seguranca-anti-spoiler.md) **inteiro**
+- **Arquivos:** `src/server/views/listener.ts`, `listener.test.ts`, `src/server/services/listener.ts`, `listener.int.test.ts`.
+- **Passos:**
+  1. Copie os tipos e o `toListenerView` de 07.
+  2. `services/listener.ts`:
+     - `getListenerPage(slug, now, listenerToken?)`: carrega tudo, aplica as regras (404, 410, `needs-start`) e chama `toListenerView`;
+     - `getNoteState(slug, position, now, listenerToken?)`: devolve a resposta do endpoint de bilhete de 05;
+     - `startListener(slug, now)`: devolve o token e cria o ouvinte.
+  3. Os testes de vazamento de 07.
+- **Aceite:** todos os testes de vazamento passam. `grep -n "\.\.\." src/server/views/listener.ts` não mostra espalhamento de objetos do banco.
+- **Revisão humana recomendada.**
+
+### T26 🤖 Rotas da API do ouvinte
+- **Depende de:** T24, T21
+- **Ler antes:** [05 · Ouvinte](05-api.md#ouvinte), [05 · Convenções](05-api.md#convenções)
+- **Arquivos:** `src/server/http/errors.ts`, `src/server/http/respond.ts`, `src/app/api/p/[slug]/route.ts`, `src/app/api/p/[slug]/tracks/[position]/note/route.ts`, `src/app/api/p/[slug]/start/route.ts`, `src/app/api/health/route.ts`.
+- **Passos:**
+  1. Implemente `handle()` e as respostas de 05.
+  2. O cookie do ouvinte: o nome `sereno_l_<slug>` e os atributos de 05.
+  3. `Cache-Control` exatamente como em 05.
+- **Aceite:**
+  - `curl -i http://127.0.0.1:3000/api/health` dá 200;
+  - para uma playlist semeada (use o seed da T39 se já existir, ou um teste de integração), `curl /api/p/<slug>` não contém dados de faixas futuras;
+  - `curl -H "x-sereno-now: …"` só altera o tempo com `SERENO_TEST_CLOCK=1`.
+
+### T39 🤖 Seed por JSON (rota do advento)
+- **Depende de:** T20, T15, T16
+- **Ler antes:** [03 · Dados de exemplo](03-modelo-de-dados.md#dados-de-exemplo-seed-de-desenvolvimento)
+- **Arquivos:** `scripts/seed-json.ts`, `scripts/examples/advento.json` (um exemplo com 3 faixas fictícias e IDs de vídeos reais e estáveis), `package.json` (`"seed:json": "tsx --env-file-if-exists=.env scripts/seed-json.ts"`).
+- **Passos:**
+  1. Leia o JSON e valide com Zod, usando os limites de `core/limits`.
+  2. Crie a playlist, as faixas, os bilhetes (`prepareNote`) e os textos numa transação, usando os repositórios.
+  3. Se faltar `title` ou `artist`, busque os metadados via `services/links.ts`. Se a T23 ainda não existir, exija os dois campos.
+  4. Se `publish: true`, publique (gera o slug).
+  5. Imprima os links público e de edição.
+- **Aceite:** `pnpm seed:json scripts/examples/advento.json` cria a playlist e imprime os links; rodar duas vezes cria duas playlists diferentes.
+
+---
+
+## M1-advento · Interface do ouvinte
+
+### T30 🤖 Estilos, layout, ícones e i18n base
+- **Depende de:** T01
+- **Ler antes:** [06 · Porte do CSS, Ícones, i18n](06-telas-e-componentes.md)
+- **Arquivos:** `src/styles/*.css`, `src/app/layout.tsx`, `src/components/icons/*`, `src/components/layout/AppHeader.tsx`, `AppFooter.tsx`, `ThemeToggle.tsx`, `src/i18n/index.ts`, `pt-BR.ts`, `es.ts`, `en.ts`.
+- **Passos:**
+  1. Faça o porte do CSS como em 06.
+  2. O `layout` define `<html lang>` pelo locale, importa os CSS, renderiza o `IconSprite` e aplica o tema salvo **antes da hidratação**, com um script inline mínimo: `try { const t = localStorage.getItem("sereno-theme"); if (t) document.documentElement.dataset.theme = t } catch {}`.
+  3. As chaves de i18n de 06 vão em `pt-BR.ts`. `es.ts` e `en.ts` reexportam o pt-BR por enquanto.
+- **Aceite:** a página inicial mínima usa `AppHeader` e `AppFooter` com a mesma aparência do protótipo; o tema alterna entre automático, claro e escuro e persiste ao recarregar.
+
+### T31 🤖 Página do ouvinte (parte estática)
+- **Depende de:** T24, T30
+- **Ler antes:** [06 · Tela do ouvinte](06-telas-e-componentes.md#tela-do-ouvinte-pslug), `mockup/ouvinte.html`
+- **Arquivos:** `src/app/p/[slug]/page.tsx`, `src/app/p/[slug]/not-found.tsx`, `src/components/listener/PlaylistHero.tsx`, `TodayCard.tsx`, `NextCard.tsx`, `DayList.tsx`, `CoverImage.tsx`, `StartButton.tsx`.
+- **Passos:**
+  1. `page.tsx`:
+     - `export const dynamic = "force-dynamic"`;
+     - `const { slug } = await params`;
+     - `now = getNow(await headers())`;
+     - token do cookie via `(await cookies()).get("sereno_l_" + slug)`;
+     - `getListenerPage(...)`.
+  2. Renderize os estados da tabela de 06. Componentes ainda **sem** interatividade: botões de abrir como links `https` simples, contagem regressiva estática e bilhete embaralhado estático (as palavras na ordem recebida).
+  3. Formate datas e horas com `Intl.DateTimeFormat` no fuso da playlist.
+- **Aceite:** com o seed e o relógio de teste, a página fica visualmente igual a `mockup/ouvinte.html` (compare lado a lado em 390 px); nenhum dado de faixa futura aparece no código-fonte da página.
+
+### T32 🤖 `ScrambleNote` (animação e atualização)
+- **Depende de:** T31, T26
+- **Ler antes:** [06 · ScrambleNote](06-telas-e-componentes.md#scramblenote-comportamento-exato)
+- **Arquivos:** `src/components/listener/ScrambleNote.tsx` e a troca no `NextCard`.
+- **Aceite:**
+  - com `ALLOW_SHORT_DAYS=1` e uma playlist de dia de 300 s, as palavras deslizam sozinhas ao longo de 5 minutos e o cartão vira "Hoje" na liberação, sem recarregar;
+  - com movimento reduzido no sistema, não há deslocamento.
+
+### T33 🤖 `OpenButtons`, `Countdown`, `LyricsTabs`, `InAppNotice` e `CopyButton`
+- **Depende de:** T31, T14
+- **Ler antes:** [06 · OpenButtons e Countdown](06-telas-e-componentes.md#openbuttons-comportamento-exato)
+- **Arquivos:** `src/components/listener/OpenButtons.tsx`, `src/components/shared/Countdown.tsx`, `CopyButton.tsx`, `src/components/listener/LyricsTabs.tsx`, `InAppNotice.tsx`, `HeardMarker.tsx`.
+- **Aceite:**
+  - simulando um Android nas DevTools, o 1º botão tem `href` `intent://…`;
+  - simulando um iPhone, `youtube://…`;
+  - a preferência sobe para o topo depois de um clique e de recarregar;
+  - o "Copiar link" copia e mostra "Copiado";
+  - a contagem regressiva chega a zero e a página se atualiza;
+  - as abas de letra funcionam pelo teclado (setas).
+
+### T36 🤖 Metadados, imagem OG e manifest
+- **Depende de:** T31
+- **Arquivos:** `src/app/p/[slug]/page.tsx` (`generateMetadata`), `src/app/p/[slug]/opengraph-image.tsx`, `src/app/manifest.ts`, `public/icons/*`.
+- **Passos:**
+  1. `generateMetadata`: título, descrição e `robots: { index: false }`. Use **somente** `PublicPlaylist`.
+  2. `opengraph-image.tsx` com `ImageResponse` (1200×630): fundo `#f7f6f2`, título da playlist em serifa, "Uma playlist de <nome>" e "Uma música por dia". **Nada** de faixa.
+  3. O manifest e os ícones de 09.
+- **Aceite:** o card do WhatsApp ou do Telegram (teste com um túnel) mostra a playlist sem a música; o Lighthouse de PWA reconhece o manifest.
+
+### T38 🤖 Deploy (Docker e Vercel)
+- **Depende de:** T31, T04
+- **Ler antes:** [09](09-infra-e-deploy.md) inteiro
+- **Arquivos:** `Dockerfile`, `.dockerignore`, `deploy/docker-compose.prod.yml`, `deploy/Caddyfile`, `vercel.json`, `src/instrumentation.ts`, `package.json` (`vercel-build`).
+- **Passos:**
+  1. `instrumentation.ts` como em 02. Por enquanto, sem agendador: `startScheduler` vazio, que só registra "agendador iniciado" no log.
+  2. Faça o build local da imagem e suba o compose de produção com `DOMAIN=localhost` (o Caddy serve com certificado local).
+- **Aceite:** `docker compose -f deploy/docker-compose.prod.yml up --build` sobe tudo; as migrations rodam no boot; `/api/health` responde pelo Caddy.
+- **🧑 Depois:** publique numa VPS ou na Vercel e rode o seed do advento apontando para o banco de produção.
+
+**🎯 M1-advento concluído:** a playlist do advento está no ar, criada por JSON.
+
+---
+
+## M1 · Criador
+
+### T23 🤖 Serviço de links (rede)
+- **Depende de:** T15, T21
+- **Ler antes:** [05 · Serviço de links](05-api.md#serviço-de-links-srcserverserviceslinksts)
+- **Arquivos:** `src/server/services/links.ts`, `links.test.ts`.
+- **Passos:**
+  1. Implemente `resolveLink(url)`: `parseMusicLink`, depois `spotify.link` e depois os metadados.
+  2. Use `AbortSignal.timeout(5000)` e a lista fixa de hosts.
+  3. Implemente o modo `SERENO_FAKE_OEMBED=1` (só fora de produção).
+- **Aceite:** os testes com `fetch` falso de [08](08-testes.md#casos-obrigatórios-servidor) passam.
+
+### T22 🤖 Serviço do editor
+- **Depende de:** T20, T21, T23, T13
+- **Ler antes:** [01 · Regras de edição](01-escopo-e-decisoes.md#regras-de-edição-depois-de-publicar), [05 · Criador](05-api.md#criador)
+- **Arquivos:** `src/server/services/editor.ts`, `src/server/views/editor.ts`, `src/server/http/schemas.ts`, `editor.int.test.ts`.
+- **Passos:**
+  1. As funções:
+     - `createPlaylist({ inviteCode, timezone }, now)`;
+     - `getEditor(token, now)`;
+     - `updatePlaylist(token, patch, now)`;
+     - `addTrack(token, { url, altUrl }, now)`;
+     - `updateTrack(token, trackId, patch, now)`;
+     - `deleteTrack(token, trackId, now)`;
+     - `reorderTracks(token, ids, now)`;
+     - `publish(token, now)`;
+     - `deletePlaylist(token)`.
+  2. Toda mutação: carrega pelo hash do token (404 se não houver), checa as regras (`editable`, `calendarEditable`, limites), grava numa transação e devolve `toEditorView(...)`.
+  3. `editable(track)`: a posição é maior que `maxReachedPosition(...)`, ou a playlist é rascunho.
+- **Aceite:** os casos de integração do editor de [08](08-testes.md#casos-obrigatórios-integração-inttestts) passam.
+
+### T25 🤖 Rotas da API do editor
+- **Depende de:** T22, T26 (por causa de `handle`)
+- **Arquivos:** `src/app/api/playlists/route.ts`, `src/app/api/edit/[token]/route.ts`, `…/tracks/route.ts`, `…/tracks/[trackId]/route.ts`, `…/tracks/order/route.ts`, `…/publish/route.ts`, `src/app/api/links/resolve/route.ts`.
+- **Passos:** as rotas são finas: validam com Zod, chamam o serviço e respondem. Aplique os limites por IP de 05.
+- **Aceite:** é possível criar, editar e publicar uma playlist inteira só com `curl` (escreva o roteiro em `docs/implementacao/exemplos-curl.md`).
+
+### T27 🤖 Endurecimento
+- **Depende de:** T25
+- **Arquivos:** `next.config.ts` (confirmar os cabeçalhos), `src/app/nova/page.tsx`, `src/server/security/*`.
+- **Passos:** confira o `Referrer-Policy` em `/e/**`, o `noindex`, a resposta 403 com convite errado, o 429 com `Retry-After` e a ausência do token nos logs.
+- **Aceite:** um teste de integração (ou E2E leve) verifica os cabeçalhos de `/e/x` e `/p/x`.
+
+### T34 🤖 Página inicial e "Minhas playlists"
+- **Depende de:** T30
+- **Ler antes:** [06 · Tela inicial](06-telas-e-componentes.md#tela-inicial-)
+- **Arquivos:** `src/app/page.tsx`, `src/components/home/MyPlaylists.tsx`, `src/components/editor/myPlaylistsStore.ts`, `src/app/nova/page.tsx`, `src/components/home/CreateButton.tsx`.
+- **Aceite:** "Criar playlist" leva ao editor de um rascunho novo; com `CREATOR_INVITE_CODE`, o código é pedido; "Minhas playlists" lista o que está no `localStorage`.
+
+### T35 🤖 Editor
+- **Depende de:** T25, T34
+- **Ler antes:** [06 · Tela do criador](06-telas-e-componentes.md#tela-do-criador-etoken), `mockup/criador.html`
+- **Arquivos:** `src/app/e/[token]/page.tsx`, `src/components/editor/Editor.tsx`, `PlaylistForm.tsx`, `TrackEditor.tsx`, `TrackRow.tsx`, `AddTrack.tsx`, `SharePanel.tsx`, `ActionBar.tsx`, `useSaveQueue.ts`.
+- **Passos:**
+  1. Construa as partes na ordem: `PlaylistForm`, `AddTrack`, `TrackRow` e `TrackEditor` (reordenação com os botões ↑ e ↓), `ActionBar` com a publicação, e por fim `SharePanel`.
+  2. Implemente a fila de salvamento como em 06.
+  3. Os campos desabilitados mostram o motivo.
+- **Aceite:** um fluxo completo, em 390 px, igual ao protótipo: criar → título → 3 faixas (YouTube, Spotify, YouTube + Spotify) → bilhetes → reordenar → publicar → copiar os links → abrir o link público noutra aba.
+- **Revisão humana recomendada.**
+
+**🎯 M1 concluído.**
+
+---
+
+## M2 · Retenção e conteúdo
+
+### T40 🤖 `.ics`
+- **Depende de:** T24, T16
+- **Arquivos:** `src/app/p/[slug]/calendario.ics/route.ts` e o botão no `PlaylistHero` (`<a download>`).
+- **Aceite:** o arquivo importa no Google Agenda e no Calendário do iPhone, com o alarme no horário e **sem o nome da música**.
+
+### T41 🤖 Modo presente completo
+- **Depende de:** T26, T31
+- **Arquivos:** `StartButton.tsx`, `PlaylistForm` (o seletor de modo já existe), `services/listener.ts`.
+- **Aceite:** o E2E `per-listener.spec.ts` (pode ser escrito agora) passa.
+
+### T42 🤖 Push
+- **Depende de:** T24, T38
+- **Ler antes:** [05 · push](05-api.md#get-apipushkey--publickey-vapid-público-), [09 · Service worker](09-infra-e-deploy.md#service-worker-publicswjs)
+- **Arquivos:** `public/sw.js`, `src/server/repos/push.ts`, `settings.ts`, `src/server/services/push.ts`, `src/server/jobs/scheduler.ts`, `notify-releases.ts`, `src/app/api/push/key/route.ts`, `src/app/api/p/[slug]/push/route.ts`, `src/app/api/cron/notify/route.ts`, `src/components/listener/NotifyButton.tsx`.
+- **Passos:**
+  1. Instale `web-push`.
+  2. Gere as chaves VAPID sob demanda (`webpush.generateVAPIDKeys()`), com o `subject` igual a `PUBLIC_URL`.
+  3. `notifyReleases(now)`: para cada inscrição de playlist publicada, calcule as posições liberadas para ela (fixo, ou pelo `startedAt` do ouvinte). Se o resultado for maior que `lastNotifiedPosition`, envie **uma** notificação (`push.title` / `push.body`, `url` da playlist, `tag` = slug) e atualize o campo. Erros 404 e 410 removem a inscrição; outros erros incrementam `failedCount` (remova com 5 ou mais).
+  4. `NotifyButton`:
+     - só aparece se `"serviceWorker" in navigator && "PushManager" in window`;
+     - registra `/sw.js`, pede a permissão **só no clique**, assina com a chave e faz o POST.
+     - No iOS fora da PWA instalada, mostra a dica "Adicione à tela de início para receber avisos".
+  5. O agendador roda a cada 5 minutos, com uma trava em memória.
+- **Aceite:** os testes de integração com `web-push` falso passam; manualmente, no Chrome do computador, a notificação chega no horário de uma faixa de teste (`ALLOW_SHORT_DAYS`).
+
+### T43 🤖 Letra e tradução
+- **Depende de:** T35, T33
+- **Arquivos:** `TrackEditor.tsx` (a seção de letra), `LyricsTabs.tsx`, e o `updateTrack` (já aceita).
+- **Aceite:**
+  - o criador salva a letra e a tradução, com os idiomas;
+  - o ouvinte vê as abas "Original · ES" e "Tradução · PT" (rótulos de idioma com `Intl.DisplayNames`);
+  - a letra pode ser editada mesmo depois da liberação.
+
+### T44 🤖 Denúncia e moderação
+- **Depende de:** T26
+- **Arquivos:** `src/app/api/reports/route.ts`, `src/components/listener/ReportLink.tsx`, `src/app/admin/page.tsx`, `src/app/api/admin/playlists/[id]/route.ts`, `services/reports.ts`.
+- **Aceite:** é possível denunciar com um motivo; com `ADMIN_TOKEN`, o `/admin?token=…` lista as denúncias e permite remover e restaurar; sem `ADMIN_TOKEN`, `/admin` responde 404.
+
+### T45 🤖 Revalidação de links
+- **Depende de:** T23, T42 (agendador)
+- **Arquivos:** `src/server/jobs/revalidate-links.ts`, `src/app/api/cron/revalidate-links/route.ts`, o aviso no `TrackRow` e no `TrackEditor` ("Link indisponível").
+- **Passos:** a cada 6 horas, verifique até 100 faixas (`linkCheckedAt` mais antigo primeiro) **de faixas ainda não liberadas** via oEmbed e marque `ok` ou `broken`.
+- **Aceite:** um teste com `fetch` falso marca `broken`; o editor mostra o selo `.badge--warn`.
+
+### T46 🤖 Prévia do criador
+- **Depende de:** T35, T31
+- **Arquivos:** `src/app/e/[token]/previa/page.tsx` e um controle de tempo (componente cliente com controle deslizante: "dia 1 … dia N").
+- **Passos:** a página aceita `?dia=N` e renderiza a mesma árvore do ouvinte com `now = revealStart(N) + 60%` da janela. Valida o token.
+- **Aceite:** o criador vê como fica cada dia, inclusive o bilhete em revelação, sem publicar.
+
+**🎯 M2 concluído.**
+
+---
+
+## M3 · Qualidade e lançamento
+
+### T50 🤖 i18n: espanhol e inglês
+- **Depende de:** M2
+- **Arquivos:** `src/i18n/es.ts`, `en.ts`, `src/components/layout/LocaleSwitcher.tsx` (no rodapé).
+- **Passos:** traduza todas as chaves. O locale vem do cookie `sereno_locale` ou do `Accept-Language`. Adicione um teste que falha se `es` ou `en` tiverem chaves faltando ou sobrando.
+- **Aceite:** a interface inteira em espanhol e em inglês; as datas formatadas no idioma.
+
+### T51 🤖 Acessibilidade
+- **Depende de:** M2
+- **Ler antes:** [06 · Acessibilidade](06-telas-e-componentes.md#acessibilidade-verifique-em-cada-tela)
+- **Aceite:** o checklist de 06 está verificado e anotado em `PROGRESSO.md`; navegação completa só pelo teclado em todas as telas; o Lighthouse de acessibilidade dá 95 ou mais.
+
+### T52 🤖 E2E com Playwright
+- **Depende de:** M2
+- **Ler antes:** [08 · E2E](08-testes.md#e2e-playwright), [07 · E2E](07-seguranca-anti-spoiler.md#e2e-e2eanti-spoilerspects)
+- **Arquivos:** `playwright.config.ts`, `e2e/*.spec.ts`, `e2e/helpers.ts` (seed via serviço e relógio), e o job `e2e` na CI.
+- **Aceite:** todas as specs da tabela de 08 passam na CI. **`anti-spoiler.spec.ts` é obrigatória.**
+- **Revisão humana recomendada.**
+
+### T53 🤖 Desempenho
+- **Depende de:** T52
+- **Passos:** Lighthouse CI na página do ouvinte (mobile) com orçamento: desempenho ≥ 90, acessibilidade ≥ 95, boas práticas ≥ 95, JS inicial ≤ 120 kB comprimido. Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes.
+- **Aceite:** a CI falha se o orçamento for violado.
+
+### T54 🤖 Documentação de instância, README e demo
+- **Depende de:** T38, T52
+- **Arquivos:** `README.md`, `docs/self-hosting.md`, `docs/media/sereno.gif` (🧑 gravar), `scripts/examples/demo.json`.
+- **Passos:**
+  1. README: o que é, o GIF do bilhete se organizando, botão de deploy, `docker compose`, desenvolvimento, arquitetura em 10 linhas, links para os ADRs, licença.
+  2. `self-hosting.md`: os caminhos A e B de 09, as variáveis, backup e atualização.
+  3. **Demo:** `demo.json` com modo presente e `dayLengthSeconds: 300` (exige `ALLOW_SHORT_DAYS=1`). Quem abre vê uma faixa nova a cada 5 minutos.
+- **Aceite:** 🧑 uma pessoa que nunca viu o projeto sobe uma instância seguindo só o `self-hosting.md` em até 30 minutos.
+
+### T55 🤖 Revisão de segurança
+- **Depende de:** T52
+- **Ler antes:** [07 · Checklist](07-seguranca-anti-spoiler.md#checklist-de-revisão-de-segurança-t55)
+- **Aceite:** todos os itens do checklist estão marcados, com a evidência (comando e saída) colada em `PROGRESSO.md`.
+
+**🎯 M3 concluído: lançamento público.**
+
+---
+
+## M4 · Extras
+
+### T60 🤖 Cifras
+- **Depende de:** M3
+- **Arquivos:** `TrackEditor.tsx` (campo ChordPro), `src/components/listener/ChordsView.tsx`, `LyricsTabs.tsx` (aba "Cifra").
+- **Passos:** instale `chordsheetjs`. Faça o parse com `ChordProParser` e renderize **como elementos React** (não use o `HtmlFormatter` com `innerHTML`). Botões de transpor de −6 a +6 semitons.
+- **Aceite:** um exemplo ChordPro aparece com os acordes sobre as sílabas; a transposição funciona; um ChordPro inválido mostra o texto puro.
+
+### T61 🤖 Reordenar arrastando
+- **Depende de:** T35
+- **Passos:** use a API nativa de *drag and drop* com *pointer events* (sem biblioteca), mantendo os botões ↑ e ↓ como alternativa acessível.
+- **Aceite:** arrastar funciona no celular e no computador; os botões continuam funcionando.

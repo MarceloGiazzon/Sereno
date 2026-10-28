@@ -1,0 +1,192 @@
+# 07 · Segurança e anti-spoiler
+
+O produto depende de uma promessa: **ninguém descobre a música antes da hora.** Este documento define o modelo de ameaça, a estrutura única de dados que o ouvinte recebe e os testes que provam que nada vaza.
+
+## Modelo de ameaça
+
+| Quem | Capacidade | O que não pode conseguir |
+|---|---|---|
+| Ouvinte curioso | DevTools, "ver código-fonte", aba de rede, leitura do código aberto do Sereno | Título, artista, capa, links ou IDs de faixa futura; texto do bilhete antes de R; ordem final das palavras antes de R |
+| Ouvinte com o link | Altera a URL (`/p/slug?…`), cabeçalhos e cookies | Adiantar o calendário; ver outra playlist sem o slug |
+| Terceiro | Tenta adivinhar slugs e tokens | Editar playlists; achar playlists não listadas |
+| Pré-visualizador de links (WhatsApp, Telegram) | Lê as meta tags e a imagem OG | Ver a faixa do dia seguinte |
+
+## Regras
+
+1. **Uma única porta de saída.** Todo dado do ouvinte sai de `toListenerView()` (`src/server/views/listener.ts`). Páginas, APIs, OG, `.ics` e push usam essa função ou os mesmos critérios.
+2. **Faixa `locked`** expõe só `position`, `phase` e `releaseAt`.
+3. **Faixa `revealing`** expõe `position`, `phase`, `releaseAt` e o `RevealPayload`: as palavras na ordem atual, com IDs opacos. **Nada** da música.
+4. **Faixa `released`** expõe tudo: título, artista, capa, links, bilhete original, letra e tradução.
+5. **Modo presente:** as fases são calculadas com o `startedAt` do ouvinte do cookie. Sem cookie, a página mostra a tela "Começar" e **nenhuma** faixa.
+6. **Rascunho:** responde 404 ao ouvinte. A prévia do criador (`/e/<token>/previa`) é a única exceção.
+7. **Ninguém adianta o relógio:** `getNow()` só aceita `x-sereno-now` com `SERENO_TEST_CLOCK=1` **e** fora de produção.
+8. **Tokens:** edição e ouvinte têm 24 caracteres base62 de `cryptoRandom` (cerca de 143 bits). No banco fica só o SHA-256. O slug tem sufixo aleatório de 8 caracteres.
+9. **O token de edição não vaza por `Referer`:** as páginas `/e/**` usam `Referrer-Policy: no-referrer`. Links externos no editor usam `rel="noreferrer"`.
+10. **Imagem OG e meta tags** da playlist mostram título, descrição e nome de quem criou, **nunca** a faixa do dia.
+11. **Push:** o texto é neutro ("Uma nova música chegou em *Título*"). É enviado só **depois** da liberação.
+12. **O service worker não guarda HTML nem API em cache.**
+13. **SSRF:** o servidor só faz `fetch` para `www.youtube.com/oembed`, `open.spotify.com` e `spotify.link`, montando a URL a partir de IDs validados.
+14. **HTML do usuário:** todo texto (bilhete, letra, títulos) é renderizado como texto pelo React. **Nunca** use `dangerouslySetInnerHTML`.
+
+## `ListenerView`
+
+`src/server/views/listener.ts` define os tipos abaixo, que os componentes importam com `import type`.
+
+```ts
+import type { RevealPayload } from "@/core/reveal";
+
+export type ListenerTrack =
+  | { position: number; phase: "locked"; releaseAt: string }
+  | { position: number; phase: "revealing"; releaseAt: string; reveal: RevealPayload | null }
+  | {
+      position: number; phase: "released"; releaseAt: string;
+      title: string; artist: string; coverUrl: string | null;
+      links: { youtube?: { id: string; start: number; music: boolean }; spotify?: { id: string } };
+      note: string | null;                                  // texto original
+      lyrics: { lang: string; body: string } | null;
+      translation: { lang: string; body: string } | null;
+      chords: { body: string } | null;
+    };
+
+export type ListenerView =
+  | { kind: "needs-start"; playlist: PublicPlaylist; serverNow: string }
+  | { kind: "ready"; playlist: PublicPlaylist; tracks: ListenerTrack[]; serverNow: string };
+
+export interface PublicPlaylist {
+  slug: string;
+  title: string;
+  description: string | null;
+  creatorName: string | null;
+  trackCount: number;
+  releasedCount: number;
+  calendarMode: "fixed" | "per_listener";
+  timezone: string;
+  releaseTime: string;
+  finished: boolean;          // todas liberadas
+}
+```
+
+### `toListenerView` (referência)
+
+```ts
+import { timeline } from "@/core/calendar";
+import { revealPayload } from "@/core/reveal";
+import type { Playlist, Track, TrackNote, TrackText } from "@/server/db/schema";
+
+export interface ListenerInput {
+  playlist: Playlist;
+  tracks: Track[];                        // ordenadas por position
+  notes: Map<string, TrackNote>;          // por trackId
+  texts: Map<string, TrackText[]>;        // por trackId
+  listenerStartedAt: Date | null;
+  now: Date;
+}
+
+export function toListenerView(input: ListenerInput): ListenerView {
+  const { playlist: p, tracks, notes, texts, listenerStartedAt, now } = input;
+  const cfg = {
+    startDate: p.startDate, releaseTime: p.releaseTime, timezone: p.timezone,
+    mode: p.calendarMode, dayLengthSeconds: p.dayLengthSeconds,
+  };
+
+  const base = {
+    slug: p.slug, title: p.title, description: p.description, creatorName: p.creatorName,
+    trackCount: tracks.length, calendarMode: p.calendarMode, timezone: p.timezone, releaseTime: p.releaseTime,
+  };
+
+  if (p.calendarMode === "per_listener" && !listenerStartedAt) {
+    return { kind: "needs-start", playlist: { ...base, releasedCount: 0, finished: false }, serverNow: now.toISOString() };
+  }
+
+  const tl = timeline(cfg, tracks.length, now, listenerStartedAt ?? undefined);
+
+  const out: ListenerTrack[] = tracks.map((track, i) => {
+    const e = tl[i]!;
+    const releaseAt = e.releaseAt.toISOString();
+
+    if (e.phase === "locked") return { position: e.position, phase: "locked", releaseAt };
+
+    const note = notes.get(track.id);
+    if (e.phase === "revealing") {
+      return {
+        position: e.position, phase: "revealing", releaseAt,
+        reveal: note ? revealPayload(note, now, e.revealStartAt, e.releaseAt) : null,
+      };
+    }
+
+    const byKind = (k: TrackText["kind"]) => texts.get(track.id)?.find((x) => x.kind === k) ?? null;
+    const lyrics = byKind("lyrics");
+    const translation = byKind("translation");
+    const chords = byKind("chords");
+    return {
+      position: e.position, phase: "released", releaseAt,
+      title: track.title, artist: track.artist, coverUrl: track.coverUrl,
+      links: {
+        ...(track.youtubeId ? { youtube: { id: track.youtubeId, start: track.youtubeStart, music: track.youtubeMusic } } : {}),
+        ...(track.spotifyId ? { spotify: { id: track.spotifyId } } : {}),
+      },
+      note: note?.body ?? null,
+      lyrics: lyrics ? { lang: lyrics.lang, body: lyrics.body } : null,
+      translation: translation ? { lang: translation.lang, body: translation.body } : null,
+      chords: chords ? { body: chords.body } : null,
+    };
+  });
+
+  const releasedCount = out.filter((t) => t.phase === "released").length;
+  return {
+    kind: "ready",
+    playlist: { ...base, releasedCount, finished: releasedCount === tracks.length && tracks.length > 0 },
+    tracks: out,
+    serverNow: now.toISOString(),
+  };
+}
+```
+
+**Importante:** monte cada objeto campo a campo, como acima. **Nunca** faça `...track` nem `...note`: espalhar o objeto do banco é a forma mais comum de vazar um campo novo sem perceber.
+
+## Testes obrigatórios de vazamento
+
+### Unitários (`src/server/views/listener.test.ts`)
+
+Monte uma playlist em memória com 5 faixas, cada uma com um título, um ID e um bilhete **únicos e fáceis de procurar** (por exemplo, `SEGREDO_TITULO_3`, `yt3_AAAAAAA`, `SEGREDO_BILHETE_3`). Para vários instantes (antes do início, no meio da revelação da faixa 3, um milissegundo antes da liberação da 3, na liberação da 3, no fim):
+
+```ts
+const json = JSON.stringify(toListenerView(input));
+for (const future of tracksNotReleasedAt(now)) {
+  expect(json).not.toContain(future.title);
+  expect(json).not.toContain(future.youtubeId);
+  expect(json).not.toContain(future.spotifyId);
+  expect(json).not.toContain(future.noteBody);
+  expect(json).not.toContain(future.coverUrl);
+}
+```
+
+Também:
+- **IDs opacos:** para a faixa em revelação, ordenar os tokens por `id` não reproduz o texto original (rode com 50 sementes; deve falhar em pelo menos 49).
+- **Nunca completo antes da hora:** um milissegundo antes da liberação, a sequência de índices exibida **não** é a identidade (para bilhetes com 2 ou mais palavras).
+- **Modo presente sem cookie:** `kind === "needs-start"` e nenhuma faixa no JSON.
+
+### E2E (`e2e/anti-spoiler.spec.ts`)
+
+1. Crie a playlist pelo seed, com o relógio de teste.
+2. Com `x-sereno-now` antes da liberação da faixa 2, baixe:
+   - o **HTML bruto** de `/p/<slug>` (`request.get`, não o DOM);
+   - `/api/p/<slug>`;
+   - `/api/p/<slug>/tracks/2/note`;
+   - `/p/<slug>/calendario.ics`;
+   - `/p/<slug>/opengraph-image`.
+3. Em nenhum deles podem aparecer o título, os IDs, a capa ou o bilhete original da faixa 2. **O HTML bruto inclui o payload RSC**, que é onde o vazamento costuma acontecer.
+4. Com o relógio depois da liberação, os mesmos dados **devem** aparecer na página.
+
+## Checklist de revisão de segurança (T55)
+
+- [ ] `grep -rn "dangerouslySetInnerHTML" src` não acha nada.
+- [ ] `grep -rn "\.\.\.track\|\.\.\.note\|\.\.\.playlist" src/server/views` não acha nada.
+- [ ] Nenhum Client Component importa de `@/server` (exceto `import type` de `@/server/views`).
+- [ ] Todas as rotas da API usam `handle()` e Zod.
+- [ ] `/e/**` envia `Referrer-Policy: no-referrer`.
+- [ ] `SERENO_TEST_CLOCK` é ignorado com `NODE_ENV=production` (há teste).
+- [ ] Tokens e slugs usam `cryptoRandom` (`grep -rn "Math.random" src` só acha testes).
+- [ ] Os `fetch` do servidor só vão para os hosts permitidos.
+- [ ] O service worker não tem handler de `fetch`.
+- [ ] Os testes E2E de vazamento passam.

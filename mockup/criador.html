@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sereno · Criar playlist</title>
+  <meta name="description" content="Protótipo da página de quem cria uma playlist do Sereno.">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H7a2 2 0 0 0-2 2v8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="app-header">
+    <div class="app-header__inner">
+      <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true"></span>sereno</a>
+      <span class="save-state" role="status"><span class="save-state__dot" aria-hidden="true"></span>Rascunho salvo</span>
+    </div>
+  </header>
+
+  <main class="page stack" style="--stack-gap: var(--space-6)">
+
+    <section class="stack" style="--stack-gap: var(--space-2)">
+      <p class="eyebrow">Criar playlist</p>
+      <h1 class="display">Uma música por dia, do seu jeito</h1>
+      <p class="muted">Cole links do YouTube ou do Spotify. Sem conta, sem cadastro.</p>
+    </section>
+
+    <!-- 1. Sobre a playlist -->
+    <section class="card stack" aria-labelledby="about-title">
+      <h2 class="section-title" id="about-title">Sobre a playlist</h2>
+
+      <div class="field">
+        <label class="field__label" for="pl-title">Título</label>
+        <input class="input" id="pl-title" type="text" value="Doze canções para atravessar dezembro" maxlength="80">
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="pl-desc">Descrição <small>(opcional)</small></label>
+        <textarea class="textarea" id="pl-desc" rows="2" style="min-height: 72px">Uma música por dia, sempre às 8h. Cada uma chega com um bilhete.</textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field__label" for="pl-start">Primeira faixa</label>
+          <input class="input" id="pl-start" type="date" value="2026-12-01">
+        </div>
+        <div class="field">
+          <label class="field__label" for="pl-time">Horário</label>
+          <input class="input" id="pl-time" type="time" value="08:00">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="pl-tz">Fuso horário</label>
+        <select class="select" id="pl-tz">
+          <option value="America/Sao_Paulo" selected>Brasília (America/Sao_Paulo)</option>
+          <option value="America/Montevideo">Montevidéu (America/Montevideo)</option>
+          <option value="America/Argentina/Buenos_Aires">Buenos Aires (America/Argentina/Buenos_Aires)</option>
+          <option value="Europe/Lisbon">Lisboa (Europe/Lisbon)</option>
+        </select>
+      </div>
+
+      <fieldset class="field" style="border:0; padding:0; margin:0">
+        <legend class="field__label" style="margin-bottom: var(--space-2)">Calendário</legend>
+        <div class="segmented">
+          <input type="radio" name="mode" id="mode-fixed" value="fixed" checked>
+          <label for="mode-fixed">Todos juntos<small>Mesma faixa no mesmo dia</small></label>
+          <input type="radio" name="mode" id="mode-listener" value="per_listener">
+          <label for="mode-listener">No ritmo de cada um<small>Dia 1 é quando a pessoa abre</small></label>
+        </div>
+        <p class="field__hint">Para presentes, "no ritmo de cada um" funciona melhor: ninguém perde o começo.</p>
+      </fieldset>
+    </section>
+
+    <!-- 2. Faixas -->
+    <section class="stack" aria-labelledby="tracks-title">
+      <div class="section-head">
+        <h2 class="section-title" id="tracks-title">Faixas</h2>
+        <span class="text-s subtle">3 faixas · até 3 dez</span>
+      </div>
+
+      <!-- Faixa aberta para edição -->
+      <article class="card track-editor" aria-labelledby="t1-label">
+        <div class="track-editor__head">
+          <svg class="icon track-editor__handle" role="img" aria-label="Arrastar para reordenar"><use href="#i-grip"/></svg>
+          <div>
+            <div class="track-editor__day" id="t1-label">Dia 1</div>
+            <div class="track-editor__date">ter, 1 dez · 8h</div>
+          </div>
+          <div class="track-editor__actions">
+            <button class="icon-btn" type="button" aria-label="Mover para baixo"><svg class="icon" style="transform: rotate(180deg)"><use href="#i-up"/></svg></button>
+            <button class="icon-btn" type="button" aria-label="Remover faixa"><svg class="icon"><use href="#i-trash"/></svg></button>
+          </div>
+        </div>
+
+        <div class="track-editor__body stack">
+          <div class="link-preview">
+            <div class="cover" style="--cover-a:#a7b8a1; --cover-b:#e2d4b7" aria-hidden="true">Pc</div>
+            <div style="min-width:0">
+              <span class="badge badge--accent">YouTube</span>
+              <div class="link-preview__url" style="margin-top: var(--space-1)">youtube.com/watch?v=XXXXXXXXXXX</div>
+            </div>
+            <button class="btn btn--ghost btn--sm" type="button">Trocar</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field__label" for="t1-title">Música</label>
+              <input class="input" id="t1-title" type="text" value="Primeiro café">
+            </div>
+            <div class="field">
+              <label class="field__label" for="t1-artist">Artista</label>
+              <input class="input" id="t1-artist" type="text" value="Banda Norte">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="t1-alt">Link do Spotify <small>(opcional)</small></label>
+            <input class="input input--mono" id="t1-alt" type="url" inputmode="url" placeholder="https://open.spotify.com/track/…" data-link-input="t1-alt-result">
+            <p class="field-result" id="t1-alt-result" aria-live="polite"></p>
+            <p class="field__hint">Com os dois links, quem ouve escolhe onde tocar.</p>
+          </div>
+
+          <div class="field">
+            <div class="field__row">
+              <label class="field__label" for="t1-note">Bilhete</label>
+              <span class="text-xs subtle" data-count-for="t1-note" data-max="600"></span>
+            </div>
+            <textarea class="textarea textarea--serif" id="t1-note" maxlength="600">Comecei esta playlist num domingo de manhã, com o café esfriando ao lado. Esta é a música que estava tocando. Que dezembro comece devagar para você também.</textarea>
+            <p class="field__hint">Aparece embaralhado 24 h antes da faixa e se organiza até a hora em que ela chega.</p>
+          </div>
+
+          <details class="disclosure disclosure--field">
+            <summary><span>Letra e tradução <small class="subtle" style="font-weight:400">(opcional)</small></span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+            <div class="disclosure__body stack" style="--stack-gap: var(--space-3)">
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field__label" for="t1-lang">Idioma original</label>
+                  <select class="select" id="t1-lang"><option>Português</option><option>Espanhol</option><option>Inglês</option></select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="t1-lang2">Tradução para</label>
+                  <select class="select" id="t1-lang2"><option>Nenhuma</option><option>Espanhol</option><option>Inglês</option></select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="t1-lyrics">Letra</label>
+                <textarea class="textarea" id="t1-lyrics" placeholder="Cole a letra aqui"></textarea>
+              </div>
+              <p class="field__hint">Publique só letras que você tem direito de compartilhar. Playlists são não listadas: só quem tem o link vê.</p>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- Faixas recolhidas -->
+      <article class="card track-editor track-editor--collapsed">
+        <div class="track-editor__head">
+          <svg class="icon track-editor__handle" role="img" aria-label="Arrastar para reordenar"><use href="#i-grip"/></svg>
+          <span class="cover day__thumb" style="--cover-a:#7f9cc0; --cover-b:#c9d6e3" aria-hidden="true">Ca</span>
+          <div class="track-editor__summary">
+            <span class="day__title">Dia 2 · Casa azul</span>
+            <span class="day__meta">Lia Moraes · Spotify · bilhete pronto</span>
+          </div>
+          <div class="track-editor__actions">
+            <button class="icon-btn" type="button" aria-label="Editar dia 2"><svg class="icon"><use href="#i-chevron"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card track-editor track-editor--collapsed">
+        <div class="track-editor__head">
+          <svg class="icon track-editor__handle" role="img" aria-label="Arrastar para reordenar"><use href="#i-grip"/></svg>
+          <span class="cover day__thumb" style="--cover-a:#b49ac2; --cover-b:#e6dbe9" aria-hidden="true">Rv</span>
+          <div class="track-editor__summary">
+            <span class="day__title">Dia 3 · Ruas de vidro</span>
+            <span class="day__meta">Os Satélites · YouTube + Spotify</span>
+          </div>
+          <span class="badge badge--warn">Sem bilhete</span>
+          <div class="track-editor__actions">
+            <button class="icon-btn" type="button" aria-label="Editar dia 3"><svg class="icon"><use href="#i-chevron"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Adicionar faixa -->
+      <div class="card card--quiet stack" style="--stack-gap: var(--space-3)">
+        <div class="field">
+          <label class="field__label" for="new-link">Adicionar o dia 4</label>
+          <div class="copy-field">
+            <input class="input input--mono" id="new-link" type="url" inputmode="url" placeholder="Cole um link do YouTube ou do Spotify" data-link-input="new-link-result">
+            <button class="btn btn--primary" type="button" aria-label="Adicionar faixa"><svg class="icon"><use href="#i-plus"/></svg></button>
+          </div>
+          <p class="field-result" id="new-link-result" aria-live="polite"></p>
+          <p class="field__hint">Aceita youtube.com, youtu.be, music.youtube.com e open.spotify.com/track. Experimente colar um link.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Compartilhar -->
+    <section class="card stack" aria-labelledby="share-title">
+      <h2 class="section-title" id="share-title">Compartilhar</h2>
+
+      <div class="field">
+        <label class="field__label" for="public-link">Link para quem vai ouvir</label>
+        <div class="copy-field">
+          <input class="input input--mono" id="public-link" type="text" readonly value="https://sereno.exemplo/p/doze-cancoes">
+          <button class="btn" type="button" data-copy="#public-link"><svg class="icon"><use href="#i-copy"/></svg><span data-copy-label>Copiar</span></button>
+        </div>
+        <p class="field__hint">A prévia no WhatsApp mostra a playlist, nunca a próxima música.</p>
+      </div>
+
+      <div class="callout callout--warn" role="note">
+        <svg class="icon"><use href="#i-key"/></svg>
+        <span><strong>Guarde o link de edição.</strong> Sem conta, ele é a única forma de alterar esta playlist. Não compartilhe com quem vai ouvir.</span>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="edit-link">Link de edição (secreto)</label>
+        <div class="copy-field">
+          <input class="input input--mono" id="edit-link" type="text" readonly value="https://sereno.exemplo/e/k7Qx9mPz2LwR">
+          <button class="btn" type="button" data-copy="#edit-link"><svg class="icon"><use href="#i-copy"/></svg><span data-copy-label>Copiar</span></button>
+        </div>
+        <div class="cluster">
+          <button class="btn btn--sm" type="button" data-share="#edit-link"><svg class="icon"><use href="#i-send"/></svg><span data-copy-label>Enviar para mim</span></button>
+          <span class="text-xs subtle">Também fica salvo neste aparelho, em "Minhas playlists".</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="action-bar">
+    <div class="action-bar__inner">
+      <a class="btn" href="ouvinte.html">Pré-visualizar</a>
+      <button class="btn btn--primary" type="button">Publicar</button>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span>Sereno · código aberto</span>
+    <button class="btn btn--ghost btn--sm" type="button" data-theme-toggle>
+      <svg class="icon"><use href="#i-contrast"/></svg><span data-theme-label>Tema automático</span>
+    </button>
+  </footer>
+
+  <script src="assets/js/links.js"></script>
+  <script src="assets/js/ui.js"></script>
+</body>
+</html>

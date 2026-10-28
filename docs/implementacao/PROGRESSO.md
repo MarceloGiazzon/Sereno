@@ -1,0 +1,69 @@
+# Progresso
+
+Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas são bem-vindas: o que ficou diferente do plano e por quê.
+
+| Marco | Status |
+|---|---|
+| M0 · Fundação | ⬜ |
+| M1-advento | ⬜ |
+| M1 · MVP | ⬜ |
+| M2 · Retenção e conteúdo | ⬜ |
+| M3 · Qualidade e lançamento | ⬜ |
+| M4 · Extras | ⬜ |
+
+## M0 · Fundação
+- [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas:
+- [ ] T01 Criar o projeto Next.js — data: · commit:
+- [ ] T02 Qualidade: ESLint, Prettier, Vitest — data: · commit:
+- [ ] T03 Banco local e variáveis de ambiente — data: · commit:
+- [ ] T04 Drizzle: schema e migration — data: · commit:
+- [ ] T05 CI no GitHub Actions — data: · commit:
+
+## M1-advento
+- [ ] T10 core/random — data: · commit:
+- [ ] T11 core/reveal/tokenize — data: · commit:
+- [ ] T12 core/reveal — data: · commit:
+- [ ] T13 core/calendar — data: · commit:
+- [ ] T14 core/links — data: · commit:
+- [ ] T15 core/links/metadata — data: · commit:
+- [ ] T16 core/ics, slug e limits — data: · commit:
+- [ ] T20 Repositórios e integração — data: · commit:
+- [ ] T21 Tokens e limite por IP — data: · commit:
+- [ ] T24 View do ouvinte — data: · commit:
+- [ ] T26 API do ouvinte — data: · commit:
+- [ ] T39 Seed por JSON — data: · commit:
+- [ ] T30 Estilos, layout, ícones, i18n — data: · commit:
+- [ ] T31 Página do ouvinte (estática) — data: · commit:
+- [ ] T32 ScrambleNote — data: · commit:
+- [ ] T33 OpenButtons e companhia — data: · commit:
+- [ ] T36 Metadados, OG e manifest — data: · commit:
+- [ ] T38 Deploy — data: · commit:
+
+## M1 · MVP
+- [ ] T23 Serviço de links — data: · commit:
+- [ ] T22 Serviço do editor — data: · commit:
+- [ ] T25 API do editor — data: · commit:
+- [ ] T27 Endurecimento — data: · commit:
+- [ ] T34 Página inicial — data: · commit:
+- [ ] T35 Editor — data: · commit:
+
+## M2 · Retenção e conteúdo
+- [ ] T40 .ics — data: · commit:
+- [ ] T41 Modo presente — data: · commit:
+- [ ] T42 Push — data: · commit:
+- [ ] T43 Letra e tradução — data: · commit:
+- [ ] T44 Denúncia e moderação — data: · commit:
+- [ ] T45 Revalidação de links — data: · commit:
+- [ ] T46 Prévia do criador — data: · commit:
+
+## M3 · Qualidade e lançamento
+- [ ] T50 i18n es/en — data: · commit:
+- [ ] T51 Acessibilidade — data: · commit: · checklist:
+- [ ] T52 E2E — data: · commit:
+- [ ] T53 Desempenho — data: · commit:
+- [ ] T54 Documentação e demo — data: · commit:
+- [ ] T55 Revisão de segurança — data: · commit: · evidências:
+
+## M4 · Extras
+- [ ] T60 Cifras — data: · commit:
+- [ ] T61 Reordenar arrastando — data: · commit:

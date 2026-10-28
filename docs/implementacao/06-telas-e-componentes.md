@@ -1,0 +1,307 @@
+# 06 · Telas e componentes
+
+**A fonte de verdade visual é o [`mockup/`](../../mockup/).** Abra `mockup/index.html` no navegador antes de qualquer tarefa de interface. O app precisa ficar **igual** ao protótipo. Onde houver diferença, vale o protótipo, a não ser que este documento diga o contrário.
+
+## Porte do CSS (T30)
+
+1. Copie `mockup/assets/css/tokens.css`, `base.css` e `components.css` para `src/styles/`, **sem alterar** as classes.
+2. Importe os três, nessa ordem, em `src/app/layout.tsx`.
+3. Remova de `components.css` as seções "Somente demonstração" (`.demo`) e "Galeria de telas" (`.devices`, `.device`).
+4. Em produção, `--reveal-duration` vale **45000ms**. Defina em `tokens.css`: `--reveal-duration: 45000ms;`. O protótipo usa 1400ms só para demonstração.
+5. CSS novo vai **no fim** de `components.css`, seguindo a convenção bloco/elemento/variante e usando apenas tokens.
+
+## Ícones
+
+`src/components/icons/IconSprite.tsx` renderiza **uma vez**, no `layout`, o `<svg>` com todos os `<symbol>` do protótipo:
+- `ouvinte.html`: `i-play`, `i-globe`, `i-copy`, `i-calendar`, `i-lock`, `i-chevron`, `i-check`, `i-info`, `i-arrow`, `i-contrast`;
+- `criador.html`: `i-grip`, `i-up`, `i-trash`, `i-plus`, `i-send`, `i-key`;
+- novo: `i-bell` (`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>`).
+
+```tsx
+// src/components/icons/Icon.tsx
+export type IconName = "play" | "globe" | "copy" | "calendar" | "lock" | "chevron" | "check" | "info" | "arrow"
+  | "contrast" | "grip" | "up" | "trash" | "plus" | "send" | "key" | "bell";
+
+export function Icon({ name, label, className }: { name: IconName; label?: string; className?: string }) {
+  return (
+    <svg className={`icon${className ? ` ${className}` : ""}`} role={label ? "img" : undefined}
+         aria-label={label} aria-hidden={label ? undefined : true}>
+      <use href={`#i-${name}`} />
+    </svg>
+  );
+}
+```
+
+## i18n
+
+- `src/i18n/pt-BR.ts` exporta um objeto `messages` com **todas** as strings. `es.ts` e `en.ts` têm as mesmas chaves (preenchidas na T50; até lá, copiam o pt-BR).
+- `src/i18n/index.ts` exporta `getLocale(headers)` (cookie `sereno_locale` ou `Accept-Language`; padrão `pt-BR`) e `createT(locale)`, que devolve `t(key, vars?)`.
+- **Interpolação:** `"Dia {n} de {total}"` com `t("day.of", { n: 5, total: 12 })`.
+- **Datas e horas:** sempre `Intl.DateTimeFormat(locale, { timeZone: playlist.timezone, … })`.
+- Em Client Components, receba `t` pronto não dá (funções não serializam). Passe as **strings já traduzidas** como props, ou use um `I18nProvider` cliente que recebe o dicionário do locale.
+
+Chaves mínimas (nomes sugeridos; mantenha o padrão):
+
+```ts
+export const messages = {
+  "app.name": "Sereno",
+  "app.footer": "Sereno · código aberto",
+  "theme.auto": "Tema automático", "theme.light": "Tema claro", "theme.dark": "Tema escuro",
+  "home.title": "Uma música por dia, com um bilhete que se monta sozinho.",
+  "home.cta": "Criar playlist",
+  "home.mine": "Minhas playlists neste aparelho",
+  "listener.by": "Uma playlist de {name}",
+  "listener.dayOf": "Dia {n} de {total}",
+  "listener.today": "Hoje · faixa {n}",
+  "listener.latest": "Última faixa · faixa {n}",
+  "listener.releasedAt": "Liberada às {time}",
+  "listener.tomorrow": "Amanhã · faixa {n}",
+  "listener.next": "Próxima · faixa {n}",
+  "listener.arrivesIn": "Chega em",
+  "listener.noteRevealing": "O bilhete de {name} está se organizando. Quando a música chegar, ele estará inteiro.",
+  "listener.noteSoon": "O bilhete aparece 24 h antes da música.",
+  "listener.allTracks": "Todas as faixas",
+  "listener.releasedOf": "{n} de {total} liberadas",
+  "listener.locked": "Fechada",
+  "listener.trackN": "Faixa {n}",
+  "listener.finished": "Playlist completa. Todas as músicas chegaram.",
+  "listener.start.title": "Esta playlist começa quando você quiser.",
+  "listener.start.body": "Uma música por dia, a partir de agora.",
+  "listener.start.cta": "Começar hoje",
+  "listener.playingOutside": "Tocando lá fora. Volte aqui para ler a letra.",
+  "listener.lockScreenHint": "No app do Spotify a música continua com a tela bloqueada. No YouTube, isso depende do Premium ou de navegadores como o Brave.",
+  "listener.braveTip": "Você está no Brave. Para ouvir com a tela bloqueada, ative Reprodução em segundo plano em Configurações → Mídia.",
+  "listener.inApp": "Você está dentro do navegador de outro app. Para abrir as músicas no app certo, toque em ⋯ e escolha Abrir no navegador.",
+  "listener.calendar": "Adicionar ao calendário",
+  "listener.calendarHint": "Avisa na hora de cada faixa, sem revelar a música.",
+  "listener.notify": "Avisar quando chegar",
+  "listener.report": "Denunciar",
+  "open.youtubeApp": "Abrir no app do YouTube",
+  "open.ytMusicApp": "Abrir no YouTube Music",
+  "open.browser": "Abrir no navegador",
+  "open.spotifyApp": "Abrir no Spotify",
+  "open.brave": "Abrir no Brave",
+  "open.copy": "Copiar link",
+  "open.copied": "Copiado",
+  "open.more": "Outras opções",
+  "lyrics.original": "Original · {lang}",
+  "lyrics.translation": "Tradução · {lang}",
+  "editor.create": "Criar playlist",
+  "editor.saved": "Rascunho salvo", "editor.saving": "Salvando…", "editor.error": "Não foi possível salvar",
+  "editor.publish": "Publicar", "editor.preview": "Pré-visualizar",
+  "editor.addDay": "Adicionar o dia {n}",
+  "editor.pastePlaceholder": "Cole um link do YouTube ou do Spotify",
+  "editor.note": "Bilhete",
+  "editor.noteHint": "Aparece embaralhado 24 h antes da faixa e se organiza até a hora em que ela chega.",
+  "editor.editLinkWarning": "Guarde o link de edição. Sem conta, ele é a única forma de alterar esta playlist. Não compartilhe com quem vai ouvir.",
+  "ics.summary": "Sereno · faixa {n} de “{title}”",
+  "ics.description": "Uma nova música chegou.",
+  "push.title": "Uma nova música chegou",
+  "push.body": "Faixa {n} de “{title}”",
+} as const;
+```
+
+---
+
+## Tela do ouvinte: `/p/[slug]`
+
+Arquivo: `src/app/p/[slug]/page.tsx` (Server Component, `force-dynamic`). Referência visual: `mockup/ouvinte.html`.
+
+### Estados da página
+
+| Estado | Condição | O que mostrar |
+|---|---|---|
+| Não encontrada | Slug inexistente ou rascunho | `notFound()` |
+| Removida | `status = removed` | Mensagem "Esta playlist foi removida." (HTTP 410 via `not-found` customizado ou página simples) |
+| Começar | `kind = "needs-start"` | `PlaylistHero` + cartão com `listener.start.*` e o botão "Começar hoje" (`StartButton`, cliente: `POST /start` e depois `router.refresh()`) |
+| Antes da primeira faixa | Nenhuma `released` | `PlaylistHero` + `NextCard` (faixa 1) + `DayList` |
+| Normal | Pelo menos uma `released` e pelo menos uma futura | `PlaylistHero` + `TodayCard` (a última liberada) + `NextCard` (a primeira não liberada) + `DayList` |
+| Completa | `finished` | `PlaylistHero` + aviso `listener.finished` + `TodayCard` (a última) + `DayList` |
+
+O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de `dayLengthSeconds`; senão, "Última faixa · faixa N". O do `NextCard` é "Amanhã · faixa N" se faltar menos de 24 h e a data local for o dia seguinte; senão, "Próxima · faixa N".
+
+### Componentes
+
+| Componente | Servidor ou cliente | Props | Classes do protótipo |
+|---|---|---|---|
+| `AppHeader` | servidor | `right?: ReactNode` | `.app-header`, `.brand` |
+| `AppFooter` | servidor (com `ThemeToggle` cliente) | — | `.app-footer` |
+| `ThemeToggle` | **cliente** | rótulos | `.btn--ghost .btn--sm` + `data-theme` no `<html>` (`localStorage` `sereno-theme`, com `try/catch`) |
+| `InAppNotice` | **cliente** | texto | `.callout--warn`; aparece se `isInAppBrowser(navigator.userAgent)` |
+| `PlaylistHero` | servidor | `playlist`, `t` | `.eyebrow`, `.display`, `.meter`, botões `.btn--sm` (calendário e notificar) |
+| `TodayCard` | servidor | `track: released`, `labels` | `.card`, `.track`, `.cover`, `.note`, `.note__by` |
+| `OpenButtons` | **cliente** | `links`, `labels` | `.btn--primary .btn--block`, `.btn--block`, `.disclosure`, `.banner`, `.callout` |
+| `LyricsTabs` | **cliente** | `lyrics`, `translation` | `.tabs`, `.lyrics` |
+| `NextCard` | servidor | `track: locked \| revealing`, `labels` | `.card--quiet`, `.next-head`, `.cover--locked`, `.countdown` |
+| `Countdown` | **cliente** | `targetIso`, `serverNowIso` | `.countdown`; chama `router.refresh()` ao zerar |
+| `ScrambleNote` | **cliente** | `slug`, `position`, `initial: RevealPayload` | `.scramble`, `.scramble__word`, `.is-settled`, `.meter` |
+| `DayList` | servidor | `tracks`, `labels` | `.days`, `.day`, `.day--today`, `.day--locked` |
+| `HeardMarker` | **cliente** | `slug`, `position` | o ✓ de "ouvida" vem do `localStorage` (`sereno-heard-<slug>`) |
+| `NotifyButton` | **cliente** (M2) | `slug` | `.btn--sm` com `i-bell` |
+| `ReportLink` | **cliente** (M2) | `slug` | link discreto no rodapé, que abre um `<dialog>` |
+| `CoverImage` | servidor | `url`, `fallbackText`, `colors` | `<img referrerPolicy="no-referrer" loading="lazy">` dentro de `.cover`; sem `url`, mostra o gradiente com as iniciais |
+
+### `OpenButtons`: comportamento exato
+
+1. No `useEffect` (só no cliente), calcule `os = detectOS(navigator.userAgent, navigator.maxTouchPoints, navigator.platform)` e `inBrave = !!navigator.brave?.isBrave`.
+2. `const { buttons, copyUrl } = openTargets(links, os, { inBrave })`.
+3. **Antes de montar**, ou seja, no HTML do servidor, renderize os botões com os destinos de `os = "desktop"` (links `https` simples). Isso evita diferença de hidratação e funciona sem JavaScript.
+4. **Principais:** os botões com `primary: true`. O primeiro recebe `.btn--primary`. **Os demais e o "Copiar link"** vão para dentro de `<details class="disclosure">` ("Outras opções").
+5. **Preferência:** se `localStorage["sereno-open-pref"]` tiver um `kind` presente em `buttons`, esse botão sobe para o primeiro lugar.
+6. **Ao clicar:** grave `sereno-open-pref = kind`, marque a faixa como ouvida (`sereno-heard-<slug>`) e mostre o `.banner` "Tocando lá fora". **Não** chame `preventDefault`.
+7. Se `inBrave`, mostre o `.callout` com `listener.braveTip` (uma única vez, controlado por `localStorage["sereno-brave-tip-seen"]`).
+8. Sempre mostre `listener.lockScreenHint` abaixo dos botões.
+9. Todos os `<a>` externos levam `rel="noopener noreferrer"`. **Não** use `target="_blank"` nos links de app (atrapalha os *intents* e os links universais); use-o só no botão de navegador, se o spike mostrar que ajuda.
+
+### `ScrambleNote`: comportamento exato
+
+Referência: `mockup/assets/js/scramble.js`, **sem** a parte de calcular o estado. No app, quem calcula é o servidor.
+
+```tsx
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { RevealPayload } from "@/core/reveal";
+
+export function ScrambleNote({ slug, position, initial, srLabel }: {
+  slug: string; position: number; initial: RevealPayload; srLabel: (pct: number) => string;
+}) {
+  const [state, setState] = useState(initial);
+  const container = useRef<HTMLParagraphElement>(null);
+  const rects = useRef(new Map<string, DOMRect>());
+  const router = useRouter();
+
+  // FLIP: antes de aplicar o novo estado, guardamos as posições atuais (ver fetchNext).
+  useLayoutEffect(() => {
+    const el = container.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const moved: HTMLElement[] = [];
+    el.querySelectorAll<HTMLElement>("[data-id]").forEach((node) => {
+      const before = rects.current.get(node.dataset.id!);
+      if (!before) return;
+      const after = node.getBoundingClientRect();
+      const dx = before.left - after.left, dy = before.top - after.top;
+      if (!dx && !dy) return;
+      node.style.transition = "none";
+      node.style.transform = `translate(${dx}px, ${dy}px)`;
+      moved.push(node);
+    });
+    if (!moved.length) return;
+    void el.offsetWidth;
+    moved.forEach((node) => {
+      node.style.transition = "transform var(--reveal-duration) var(--ease-reveal), color var(--dur) var(--ease)";
+      node.style.transform = "";
+    });
+  }, [state]);
+
+  async function fetchNext() {
+    const res = await fetch(`/api/p/${slug}/tracks/${position}/note`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.phase === "released") { router.refresh(); return; }
+    if (data.phase !== "revealing") return;
+    const el = container.current;
+    rects.current.clear();
+    el?.querySelectorAll<HTMLElement>("[data-id]").forEach((n) => rects.current.set(n.dataset.id!, n.getBoundingClientRect()));
+    setState(data.reveal);
+  }
+
+  // Agenda a próxima busca para nextChangeAt (+0–3 s de folga); refaz ao voltar para a aba.
+  useEffect(() => {
+    if (!state.nextChangeAt) return;
+    const wait = Math.min(new Date(state.nextChangeAt).getTime() - Date.now() + Math.random() * 3000, 2_000_000_000);
+    const id = window.setTimeout(fetchNext, Math.max(1000, wait));
+    const onVisible = () => { if (document.visibilityState === "visible") fetchNext(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearTimeout(id); document.removeEventListener("visibilitychange", onVisible); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.nextChangeAt]);
+
+  const pct = Math.round(state.progress * 100);
+  return (
+    <>
+      <p ref={container} className={`scramble${state.settled === state.total ? " is-complete" : ""}`} aria-hidden="true">
+        {state.tokens.map((tk, i) => (
+          <span key={tk.id} data-id={tk.id} className={`scramble__word${tk.settled ? " is-settled" : ""}`}
+                style={{ ["--drift-delay" as string]: `${-((i * 7) % 60) / 10}s` }}>
+            <span>{tk.t}</span>
+          </span>
+        ))}
+      </p>
+      <p className="visually-hidden" aria-live="polite">{srLabel(pct)}</p>
+      <div className="meter" style={{ ["--value" as string]: `${pct}%` }}><div className="meter__bar" /></div>
+    </>
+  );
+}
+```
+
+Observações:
+- O `Math.random()` aqui é só um atraso para espalhar requisições, não segurança. O ESLint não bloqueia `src/components`.
+- `srLabel` não pode ser uma função vinda do servidor. Passe a string modelo (`"Mensagem em revelação, {pct}%."`) e formate no cliente.
+- O React reordena os `<span>` pela `key` (`tk.id`). Isso é o que torna o FLIP possível.
+
+### `Countdown`
+
+- Calcula `offset = Date.parse(serverNowIso) - Date.now()` uma vez e mostra `alvo - (agora + offset)` em `hh:mm:ss` (acima de 99 h, mostre "N dias").
+- Atualiza a cada segundo. Ao chegar a zero, chama `router.refresh()` uma única vez.
+- No HTML do servidor, renderize o valor já calculado com `serverNow`, para não haver salto.
+
+---
+
+## Tela do criador: `/e/[token]`
+
+Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza `<Editor initial={view} token={token} />` (cliente). Referência visual: `mockup/criador.html`.
+
+### Componentes
+
+| Componente | Responsabilidade |
+|---|---|
+| `Editor` | Estado global (`EditorView`), fila de salvamento, indicador "Salvando… / Rascunho salvo / Não foi possível salvar" no cabeçalho |
+| `PlaylistForm` | Seção "Sobre a playlist". Campos de calendário ficam `disabled` se `calendarEditable === false`, com a dica do motivo. |
+| `TrackEditor` | Faixa aberta: prévia do link, título, artista, link alternativo, bilhete (contador), letra e tradução (`disclosure--field`), ações (mover, remover) |
+| `TrackRow` | Faixa recolhida (`.track-editor--collapsed`). Clicar abre o `TrackEditor`; **só uma aberta por vez**. |
+| `AddTrack` | Campo "Adicionar o dia N", reconhecimento instantâneo com `parseMusicLink` (sem rede) e botão "+". Ao enviar: `POST /tracks`. Mostra o erro do servidor abaixo do campo. |
+| `SharePanel` | Só aparece depois de publicar: link público e link de edição, com "Copiar" e "Enviar para mim" (`navigator.share`) |
+| `ActionBar` | "Pré-visualizar" (abre `/e/<token>/previa`) e "Publicar" (confirmação em `<dialog>` mostrando "A primeira música chega em <data e hora>") |
+| `MyPlaylistsStore` | Funções para ler e gravar `localStorage["sereno-mine"]`: `[{ title, slug, editUrl, updatedAt }]` |
+
+### Salvamento
+
+- Campos de texto: `PATCH` com *debounce* de 800 ms depois da última tecla, e imediato no `blur`.
+- Selects, datas e radios: `PATCH` imediato.
+- **Fila:** um pedido por vez. Se outro chegar enquanto o primeiro está em andamento, guarde só o último (por campo) e envie depois.
+- A resposta (`EditorView`) **substitui** o estado. Para não apagar o que a pessoa está digitando, mantenha o valor local de um campo que estiver com foco.
+- Em erro 409 (`LOCKED`), mostre a mensagem no campo e restaure o valor do servidor.
+- Depois de cada resposta bem-sucedida, atualize `sereno-mine` com o título e o `editUrl`.
+
+### Fluxo de criação
+
+1. `/` → "Criar playlist" → `/nova`.
+2. `/nova`:
+   - sem `CREATOR_INVITE_CODE`, um botão "Começar", que envia `POST /api/playlists { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }`;
+   - com código, um campo para ele.
+3. Resposta → `router.replace(editUrl)`.
+4. No editor, a primeira coisa visível é a seção "Sobre a playlist", com o título em foco.
+
+---
+
+## Tela inicial: `/`
+
+- `AppHeader`.
+- `.display` com `home.title`, uma frase de apoio e um botão `.btn--primary` "Criar playlist".
+- **"Como funciona"**, em 3 passos curtos: cole os links, escreva os bilhetes, mande o link.
+- **"Minhas playlists neste aparelho"** (cliente): lista `sereno-mine` com o título e os links "Editar" e "Abrir". Se estiver vazia, não mostra a seção.
+- `AppFooter`.
+
+---
+
+## Acessibilidade (verifique em cada tela)
+
+- Um `<h1>` por página; seções com `aria-labelledby`.
+- Botões têm texto; botões só com ícone têm `aria-label`.
+- Foco visível (já está em `base.css`). Ordem de tabulação natural.
+- Contraste: use apenas os tokens (já calibrados).
+- `prefers-reduced-motion`: o FLIP e a deriva já se desligam pelo CSS e pelo teste no `useLayoutEffect`.
+- O bilhete embaralhado é `aria-hidden`; leitores de tela recebem o texto de progresso.
+- Áreas de toque com pelo menos 48 px (`--tap-min`).
+- Inputs com `font-size` de 16 px ou mais (evita o zoom do iOS; já está em `.input`).
