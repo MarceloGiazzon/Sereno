@@ -24,14 +24,6 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (b). O plano prevê isso, a T14 continua possível e o ajuste fica concentrado em `openTargets` e nos testes.
 - **Status:** aberta
 
-### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
-- **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)
-- **Contexto:** a máquina tem Node v18.19.1 e npm 9.2.0. Não há `pnpm`, `docker`, `psql`, gerenciador de versões do Node (nvm, fnm, volta) nem `sudo` sem senha. O plano exige Node 24 (`.nvmrc`), pnpm 10 e PostgreSQL 17 via Docker. O Next.js 16 não roda no Node 18 (pede 20.9 ou mais).
-- **Dúvida:** como obter as ferramentas sem mexer no sistema por conta própria.
-- **Opções:** (a) a pessoa instala Node 24 e pnpm 10 (e o Docker, para T03) e reabre a sessão; (b) a IA instala o `fnm` e o Node 24 só no diretório do usuário, e o pnpm via `corepack`; (c) avançar só nas tarefas de `src/core` (T10 a T16) com o Node 18, o que a T02 ainda impede, pois depende do Vitest e do ESLint do projeto.
-- **Minha sugestão:** (a) ou (b), à escolha da pessoa. O Docker pede `sudo`, então fica com ela.
-- **Status:** parcialmente decidida em 2026-10-28: opção (b) para Node e pnpm. Instalados em `~/.local` (fnm 1.39.0 em `~/.local/bin/fnm`, Node 24.22.1, pnpm 10.34.9 via corepack), sem alterar o `.bashrc`: em um shell novo, rode `eval "$(~/.local/bin/fnm env --shell bash)" && fnm use 24`. **Segue aberta para o Docker**, necessário na T03 (`pnpm db:up`): precisa de `sudo`, então fica com a pessoa.
-
 ### D-003 · Bilhete de uma palavra aparece inteiro durante a revelação
 - **Tarefa:** T12 (a decisão afeta T22 e T24)
 - **Contexto:** o motor limita `k` a `n − 2` para nunca completar o texto antes da hora. Com `n = 1` não há como embaralhar: `settledCount(1, p)` é 0, mas a única palavra já cai na única posição, que é a certa. `revealTokens` e `revealPayload` mostram o bilhete inteiro nas 24 h de revelação. O documento 07 só garante "nunca completo antes da hora" para bilhetes com 2 ou mais palavras. O código de `core/reveal` está como em 04; o furo está na regra de quem o chama.
@@ -42,4 +34,11 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
-_(nenhuma)_
+### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
+- **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)
+- **Contexto:** a máquina tem Node v18.19.1 e npm 9.2.0. Não há `pnpm`, `docker`, `psql`, gerenciador de versões do Node (nvm, fnm, volta) nem `sudo` sem senha. O plano exige Node 24 (`.nvmrc`), pnpm 10 e PostgreSQL 17 via Docker. O Next.js 16 não roda no Node 18 (pede 20.9 ou mais).
+- **Dúvida:** como obter as ferramentas sem mexer no sistema por conta própria.
+- **Opções:** (a) a pessoa instala Node 24 e pnpm 10 (e o Docker, para T03) e reabre a sessão; (b) a IA instala o `fnm` e o Node 24 só no diretório do usuário, e o pnpm via `corepack`; (c) avançar só nas tarefas de `src/core` (T10 a T16) com o Node 18, o que a T02 ainda impede, pois depende do Vitest e do ESLint do projeto.
+- **Minha sugestão:** (a) ou (b), à escolha da pessoa. O Docker pede `sudo`, então fica com ela.
+- **Status:** decidida em 2026-10-28: Node 24.22.1 e pnpm 10.34.9 instalados em `~/.local` (fnm 1.39.0), sem alterar o `.bashrc`; em um shell novo, rode `eval "$(~/.local/bin/fnm env --shell bash)" && fnm use 24`. Docker 29.9.2 e Compose v5.6.1 instalados pela pessoa. Uma sessão aberta antes de entrar no grupo `docker` precisa de `sg docker -c "<comando>"` (ou de um novo login).
+
