@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sereno
+      POSTGRES_PASSWORD: sereno
+      POSTGRES_DB: sereno
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sereno"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:
