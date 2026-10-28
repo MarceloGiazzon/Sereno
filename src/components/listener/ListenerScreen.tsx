@@ -1,0 +1,121 @@
+import type { TFunction } from "@/i18n";
+import type { ListenerTrack, ListenerView } from "@/server/views/listener";
+import { Icon } from "../icons/Icon";
+import { AppFooter } from "../layout/AppFooter";
+import { AppHeader } from "../layout/AppHeader";
+import { stackGap } from "../shared/css";
+import { DayList } from "./DayList";
+import { createListenerFormat, isLatestToday } from "./format";
+import { NextCard } from "./NextCard";
+import { PlaylistHero } from "./PlaylistHero";
+import { StartButton } from "./StartButton";
+import { TodayCard } from "./TodayCard";
+
+const isReleased = (track: ListenerTrack): track is Extract<ListenerTrack, { phase: "released" }> =>
+  track.phase === "released";
+
+/**
+ * A página do ouvinte inteira, a partir da `ListenerView` (06, "Estados da página"). A `page.tsx`
+ * só busca os dados; a escolha do que mostrar em cada estado fica aqui, onde dá para testar. Tudo
+ * o que os componentes recebem sai dessa view: nada de faixa fechada além de posição e dia.
+ */
+export function ListenerScreen({
+  view,
+  t,
+  locale,
+}: {
+  view: ListenerView;
+  t: TFunction;
+  locale: string;
+}) {
+  const { playlist } = view;
+
+  if (view.kind === "needs-start") {
+    return (
+      <>
+        <AppHeader t={t} />
+        <main className="page stack" style={stackGap(6)}>
+          <PlaylistHero playlist={playlist} t={t} />
+          <section className="card stack" style={stackGap(4)} aria-labelledby="start-title">
+            <h2 className="section-title" id="start-title">
+              {t("listener.start.title")}
+            </h2>
+            <p className="muted">{t("listener.start.body")}</p>
+            <StartButton
+              slug={playlist.slug}
+              labels={{ start: t("listener.start.cta"), error: t("listener.start.error") }}
+            />
+          </section>
+        </main>
+        <AppFooter t={t} />
+      </>
+    );
+  }
+
+  const { tracks } = view;
+  const fmt = createListenerFormat(locale, playlist.timezone, view.serverNow);
+  const latestIndex = tracks.findLastIndex(isReleased);
+  const latest = tracks[latestIndex];
+  const next = tracks.find((track) => !isReleased(track));
+  const today =
+    latest !== undefined &&
+    isLatestToday(
+      tracks.map((track) => track.releaseAt),
+      latestIndex,
+      view.serverNow,
+    );
+
+  return (
+    <>
+      <AppHeader t={t}>
+        {playlist.releasedCount > 0 ? (
+          <span className="badge">
+            {t("listener.dayOf", { n: playlist.releasedCount, total: playlist.trackCount })}
+          </span>
+        ) : null}
+      </AppHeader>
+      <main className="page stack" style={stackGap(6)}>
+        <PlaylistHero playlist={playlist} t={t} />
+
+        {playlist.finished ? (
+          <div className="callout" role="note">
+            <Icon name="info" />
+            <span>{t("listener.finished")}</span>
+          </div>
+        ) : null}
+
+        {latest !== undefined && isReleased(latest) ? (
+          <TodayCard
+            track={latest}
+            creatorName={playlist.creatorName}
+            today={today}
+            t={t}
+            fmt={fmt}
+          />
+        ) : null}
+
+        {next !== undefined && !isReleased(next) ? (
+          <NextCard track={next} creatorName={playlist.creatorName} t={t} fmt={fmt} />
+        ) : null}
+
+        <section className="stack" aria-labelledby="all-title">
+          <div className="section-head">
+            <h2 className="section-title" id="all-title">
+              {t("listener.allTracks")}
+            </h2>
+            <span className="text-s subtle">
+              {t("listener.releasedOf", { n: playlist.releasedCount, total: playlist.trackCount })}
+            </span>
+          </div>
+          <DayList
+            tracks={tracks}
+            todayPosition={today && latest ? latest.position : null}
+            t={t}
+            fmt={fmt}
+          />
+        </section>
+      </main>
+      <AppFooter t={t} />
+    </>
+  );
+}

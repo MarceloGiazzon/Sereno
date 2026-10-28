@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   agentRules: false, // o `next dev` não deve reescrever o AGENTS.md do projeto
+  // O AGENTS.md manda abrir o app em 127.0.0.1; o Next 16 bloqueia os recursos de dev (HMR) de uma origem
+  // que não seja a do próprio servidor (localhost), e sem eles a página não hidrata.
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [
       {
