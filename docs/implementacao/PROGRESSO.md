@@ -21,7 +21,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 
 ## M1-advento
 - [x] T10 core/random — data: 2026-10-28 · commit: `T10: core/random` · notas: feita antes da T04 e da T05 (bloqueadas pelo Docker, D-002), com o aval da pessoa; a T10 depende só da T02. `cryptoRandom.int` agora lança `RangeError` acima de 2^32 (no código de referência, o laço nunca terminaria). Testes além da tabela de 08: rejeição do viés do módulo com `getRandomValues` falso, propriedade da permutação, `randomString`. Cobertura de `random.ts`: 100%. `src/core/.gitkeep` removido junto com `sanity.test.ts`.
-- [ ] T11 core/reveal/tokenize — data: · commit:
+- [x] T11 core/reveal/tokenize — data: 2026-10-28 · commit: `T11: core/reveal/tokenize` · notas: código de referência sem alterações. A propriedade de 08 roda com 4 geradores de texto (qualquer, unicode completo, grafemas, pontuação e espaços) × 500 casos × 4 idiomas. Verificado por mutação: apagar o tratamento da pontuação pendente derruba 7 testes. O `.replace(/\s+/g, "")` dos segmentos de pontuação nunca age com o ICU do Node 24 (ele separa pontuação de espaço); é defesa, mantida como na referência. O parâmetro `lang` precisa ser uma tag BCP 47 válida, senão `Intl.Segmenter` lança `RangeError`: validar na entrada (T22).
 - [ ] T12 core/reveal — data: · commit:
 - [ ] T13 core/calendar — data: · commit:
 - [ ] T14 core/links — data: · commit:
