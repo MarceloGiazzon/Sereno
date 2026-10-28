@@ -1,60 +1,31 @@
 import type { TFunction } from "@/i18n";
 import type { ListenerTrack } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
-import { cssVars, stackGap } from "../shared/css";
+import { stackGap } from "../shared/css";
 import { formatCountdown } from "../shared/countdown-format";
 import { isTomorrowLabel, type ListenerFormat } from "./format";
+import { ScrambleNote } from "./ScrambleNote";
 
 type Upcoming = Exclude<ListenerTrack, { phase: "released" }>;
 
 /**
- * O bilhete em revelação, estático: as palavras na ordem recebida e a contagem calculada com a hora
- * do servidor. A T32 troca o `<p class="scramble">` pelo `ScrambleNote` (que anima e se atualiza).
- */
-function StaticNote({
-  reveal,
-  t,
-}: {
-  reveal: NonNullable<Extract<Upcoming, { phase: "revealing" }>["reveal"]>;
-  t: TFunction;
-}) {
-  const percent = Math.round(reveal.progress * 100);
-  return (
-    <>
-      <p className="scramble" aria-hidden="true">
-        {reveal.tokens.map((token, i) => (
-          <span
-            key={token.id}
-            data-id={token.id}
-            className={`scramble__word${token.settled ? " is-settled" : ""}`}
-            style={cssVars({ "--drift-delay": `${-((i * 7) % 60) / 10}s` })}
-          >
-            <span>{token.t}</span>
-          </span>
-        ))}
-      </p>
-      <p className="visually-hidden" aria-live="polite">
-        {t("listener.noteProgress", { pct: percent })}
-      </p>
-      <div className="meter" style={cssVars({ "--value": `${percent}%` })}>
-        <div className="meter__bar"></div>
-      </div>
-    </>
-  );
-}
-
-/**
  * A próxima faixa. Recebe só `locked` ou `revealing`, que não trazem título, artista, capa nem
- * link: a capa é um cadeado e o resto é a contagem e, se houver, o bilhete embaralhado.
+ * link: a capa é um cadeado e o resto é a contagem e, se houver, o bilhete embaralhado (que se
+ * atualiza sozinho: `ScrambleNote`).
  */
 export function NextCard({
+  slug,
   track,
   creatorName,
+  serverNow,
   t,
   fmt,
 }: {
+  slug: string;
   track: Upcoming;
   creatorName: string | null;
+  /** A hora do servidor nesta resposta (`ListenerView.serverNow`). */
+  serverNow: string;
   t: TFunction;
   fmt: ListenerFormat;
 }) {
@@ -91,7 +62,13 @@ export function NextCard({
           {creatorName ? (
             <p className="text-s muted">{t("listener.noteRevealing", { name: creatorName })}</p>
           ) : null}
-          <StaticNote reveal={reveal} t={t} />
+          <ScrambleNote
+            slug={slug}
+            position={track.position}
+            initial={reveal}
+            serverNow={serverNow}
+            srTemplate={t("listener.noteProgress", { pct: "{pct}" })}
+          />
         </>
       ) : null}
     </section>

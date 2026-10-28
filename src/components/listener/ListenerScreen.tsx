@@ -95,7 +95,14 @@ export function ListenerScreen({
         ) : null}
 
         {next !== undefined && !isReleased(next) ? (
-          <NextCard track={next} creatorName={playlist.creatorName} t={t} fmt={fmt} />
+          <NextCard
+            slug={playlist.slug}
+            track={next}
+            creatorName={playlist.creatorName}
+            serverNow={view.serverNow}
+            t={t}
+            fmt={fmt}
+          />
         ) : null}
 
         <section className="stack" aria-labelledby="all-title">
