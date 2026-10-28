@@ -1,0 +1,298 @@
+import fc from "fast-check";
+import { DateTime } from "luxon";
+import { describe, expect, it } from "vitest";
+import {
+  calendarEditable,
+  firstReleaseAt,
+  isValidTimezone,
+  maxReachedPosition,
+  phaseAt,
+  releaseAt,
+  releasedCount,
+  revealStartAt,
+  timeline,
+  type CalendarConfig,
+} from "./calendar";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+const fixed = (overrides: Partial<CalendarConfig> = {}): CalendarConfig => ({
+  startDate: "2026-12-01",
+  releaseTime: "08:00",
+  timezone: "America/Sao_Paulo",
+  mode: "fixed",
+  dayLengthSeconds: 86_400,
+  ...overrides,
+});
+
+const perListener = (overrides: Partial<CalendarConfig> = {}) =>
+  fixed({ mode: "per_listener", ...overrides });
+
+const iso = (d: Date) => d.toISOString();
+
+describe("releaseAt: calendário fixo", () => {
+  it("São Paulo, 2026-12-01 08:00, posição 1", () => {
+    expect(iso(releaseAt(fixed(), 1))).toBe("2026-12-01T11:00:00.000Z");
+  });
+
+  it("São Paulo, posição 5", () => {
+    expect(iso(releaseAt(fixed(), 5))).toBe("2026-12-05T11:00:00.000Z");
+  });
+
+  it("Montevidéu, 2026-12-01 20:30, posição 2", () => {
+    const cfg = fixed({ timezone: "America/Montevideo", releaseTime: "20:30" });
+    expect(iso(releaseAt(cfg, 2))).toBe("2026-12-02T23:30:00.000Z");
+  });
+
+  it("Lisboa, fim do horário de verão: a posição 2 chega 25 h depois da 1", () => {
+    const cfg = fixed({ timezone: "Europe/Lisbon", startDate: "2026-10-24" });
+    expect(iso(releaseAt(cfg, 1))).toBe("2026-10-24T07:00:00.000Z");
+    expect(iso(releaseAt(cfg, 2))).toBe("2026-10-25T08:00:00.000Z");
+    expect(releaseAt(cfg, 2).getTime() - releaseAt(cfg, 1).getTime()).toBe(25 * HOUR);
+  });
+
+  it("Nova York, hora que não existe (2027-03-14 02:30): devolve um instante válido", () => {
+    const cfg = fixed({
+      timezone: "America/New_York",
+      startDate: "2027-03-14",
+      releaseTime: "02:30",
+    });
+    expect(iso(releaseAt(cfg, 1))).toBe("2027-03-14T07:30:00.000Z");
+  });
+
+  it("mantém o horário de parede em todos os dias, atravessando o horário de verão", () => {
+    const cfg = fixed({ timezone: "Europe/Lisbon", startDate: "2026-10-20" });
+    for (let position = 1; position <= 12; position++) {
+      const local = DateTime.fromJSDate(releaseAt(cfg, position), { zone: "Europe/Lisbon" });
+      expect([local.hour, local.minute]).toEqual([8, 0]);
+    }
+  });
+
+  it("não acumula erro: o resultado não depende de passos anteriores", () => {
+    const cfg = fixed({
+      timezone: "America/New_York",
+      startDate: "2027-03-13",
+      releaseTime: "02:30",
+    });
+    // Dia 14 cai na hora inexistente e é empurrado; o dia 15 volta para 02:30 de verdade.
+    const local = DateTime.fromJSDate(releaseAt(cfg, 3), { zone: "America/New_York" });
+    expect([local.day, local.hour, local.minute]).toEqual([15, 2, 30]);
+  });
+
+  it("dayLengthSeconds = 300, posição 3: primeira + 600 s", () => {
+    const cfg = fixed({ dayLengthSeconds: 300 });
+    const first = releaseAt(cfg, 1);
+    expect(releaseAt(cfg, 3).getTime() - first.getTime()).toBe(600_000);
+  });
+
+  it("rejeita posição 0, negativa ou fracionária com RangeError", () => {
+    for (const bad of [0, -1, 1.5, Number.NaN]) {
+      expect(() => releaseAt(fixed(), bad)).toThrow(RangeError);
+    }
+  });
+
+  it("lança erro para data ou fuso inválidos", () => {
+    expect(() => firstReleaseAt(fixed({ startDate: "2026-13-45" }))).toThrow(/calendário inválido/);
+    expect(() => firstReleaseAt(fixed({ timezone: "Marte/Base" }))).toThrow(/calendário inválido/);
+    expect(() => firstReleaseAt(fixed({ releaseTime: "25:99" }))).toThrow(/calendário inválido/);
+  });
+});
+
+describe("releaseAt: modo presente", () => {
+  const start = new Date("2026-12-03T15:20:00.000Z");
+
+  it("posição 1 é o início do ouvinte e a 2 vem um dia depois", () => {
+    const cfg = perListener();
+    expect(iso(releaseAt(cfg, 1, start))).toBe("2026-12-03T15:20:00.000Z");
+    expect(iso(releaseAt(cfg, 2, start))).toBe("2026-12-04T15:20:00.000Z");
+  });
+
+  it("sem início do ouvinte, lança erro", () => {
+    expect(() => releaseAt(perListener(), 1)).toThrow();
+    expect(() => firstReleaseAt(perListener())).toThrow(/listenerStartedAt/);
+  });
+
+  it("ignora startDate e releaseTime", () => {
+    const cfg = perListener({ startDate: "2020-01-01", releaseTime: "03:00" });
+    expect(iso(releaseAt(cfg, 1, start))).toBe(iso(start));
+  });
+
+  it("com dayLengthSeconds = 300, cada faixa vem 5 minutos depois", () => {
+    const cfg = perListener({ dayLengthSeconds: 300 });
+    expect(iso(releaseAt(cfg, 2, start))).toBe("2026-12-03T15:25:00.000Z");
+  });
+});
+
+describe("revealStartAt e phaseAt", () => {
+  it("com dia de 24 h, revealStartAt = releaseAt − 24 h", () => {
+    const cfg = fixed();
+    expect(revealStartAt(cfg, 3).getTime()).toBe(releaseAt(cfg, 3).getTime() - DAY);
+  });
+
+  it("com dia de 300 s, revealStartAt = releaseAt − 300 s", () => {
+    const cfg = fixed({ dayLengthSeconds: 300 });
+    expect(revealStartAt(cfg, 3).getTime()).toBe(releaseAt(cfg, 3).getTime() - 300_000);
+  });
+
+  it("a janela nunca passa de 24 h, mesmo com dia maior que isso", () => {
+    const cfg = fixed({ dayLengthSeconds: 2 * 86_400 });
+    expect(revealStartAt(cfg, 2).getTime()).toBe(releaseAt(cfg, 2).getTime() - DAY);
+  });
+
+  describe("phaseAt nas fronteiras", () => {
+    const release = new Date("2026-12-02T11:00:00.000Z");
+    const revealStart = new Date(release.getTime() - DAY);
+    const at = (d: Date, ms: number) => new Date(d.getTime() + ms);
+
+    it.each([
+      ["revealStart − 1 ms", "locked", at(revealStart, -1)],
+      ["revealStart", "revealing", revealStart],
+      ["releaseAt − 1 ms", "revealing", at(release, -1)],
+      ["releaseAt", "released", release],
+      ["releaseAt + 1 dia", "released", at(release, DAY)],
+    ] as const)("%s → %s", (_name, expected, now) => {
+      expect(phaseAt(now, revealStart, release)).toBe(expected);
+    });
+  });
+});
+
+describe("timeline, releasedCount e maxReachedPosition", () => {
+  it("timeline devolve uma entrada por faixa, com a fase de cada uma", () => {
+    const cfg = fixed();
+    // Liberações às 11:00Z de 12-01, 12-02, 12-03 e 12-04. Em 12-02 12:00Z: a 1 e a 2 já saíram,
+    // a janela da 3 abriu às 12-02 11:00Z e a da 4 só abre em 12-03 11:00Z.
+    const entries = timeline(cfg, 4, new Date("2026-12-02T12:00:00.000Z"));
+    expect(entries.map((e) => [e.position, e.phase])).toEqual([
+      [1, "released"],
+      [2, "released"],
+      [3, "revealing"],
+      [4, "locked"],
+    ]);
+    expect(releasedCount(entries)).toBe(2);
+  });
+
+  it("timeline de uma playlist vazia é vazia", () => {
+    expect(timeline(fixed(), 0, new Date())).toEqual([]);
+  });
+
+  it("modo fixo: maxReachedPosition = faixas já liberadas", () => {
+    const now = new Date("2026-12-03T12:00:00.000Z");
+    expect(maxReachedPosition(fixed(), 10, now, [])).toBe(3);
+    expect(maxReachedPosition(fixed(), 2, now, [])).toBe(2);
+  });
+
+  it("modo presente: ouvintes com início em t e t + 2 dias, agora = t + 3 dias → 4", () => {
+    const t = new Date("2026-12-01T10:00:00.000Z");
+    const t2 = new Date(t.getTime() + 2 * DAY);
+    const now = new Date(t.getTime() + 3 * DAY);
+    expect(maxReachedPosition(perListener(), 10, now, [t, t2])).toBe(4);
+    expect(maxReachedPosition(perListener(), 10, now, [t2, t])).toBe(4);
+  });
+
+  it("modo presente sem ouvintes: 0", () => {
+    expect(maxReachedPosition(perListener(), 10, new Date(), [])).toBe(0);
+  });
+});
+
+describe("calendarEditable", () => {
+  const before = new Date("2026-11-30T12:00:00.000Z");
+  const after = new Date("2026-12-01T12:00:00.000Z"); // depois das 11:00Z da faixa 1
+
+  it("rascunho: sempre", () => {
+    expect(calendarEditable("draft", fixed(), 5, after, 0)).toBe(true);
+    expect(calendarEditable("draft", perListener(), 5, after, 3)).toBe(true);
+  });
+
+  it("publicada, fixa: só enquanto nenhuma faixa foi liberada", () => {
+    expect(calendarEditable("published", fixed(), 5, before, 0)).toBe(true);
+    expect(calendarEditable("published", fixed(), 5, after, 0)).toBe(false);
+  });
+
+  it("publicada, fixa, sem faixas: editável", () => {
+    expect(calendarEditable("published", fixed(), 0, after, 0)).toBe(true);
+  });
+
+  it("publicada, presente: 0 ouvintes → sim; 1 ouvinte → não", () => {
+    expect(calendarEditable("published", perListener(), 5, after, 0)).toBe(true);
+    expect(calendarEditable("published", perListener(), 5, after, 1)).toBe(false);
+  });
+});
+
+describe("isValidTimezone", () => {
+  it.each([
+    ["America/Sao_Paulo", true],
+    ["Europe/Lisbon", true],
+    ["Asia/Kolkata", true],
+    ["UTC", true],
+    ["Marte/Base", false],
+    ["", false],
+    [" ", false],
+  ])("%j → %s", (tz, expected) => {
+    expect(isValidTimezone(tz)).toBe(expected);
+  });
+
+  it("recusa apelidos que dependem da máquina e formatos que não são IANA", () => {
+    for (const tz of ["local", "system", "default", "UTC+3", "+03:00", "-0300"]) {
+      expect(isValidTimezone(tz)).toBe(false);
+    }
+  });
+});
+
+describe("propriedade: intervalo entre faixas consecutivas", () => {
+  const zones = [
+    "America/Sao_Paulo",
+    "America/Montevideo",
+    "America/New_York",
+    "America/Mexico_City",
+    "America/Argentina/Buenos_Aires",
+    "Europe/Lisbon",
+    "Europe/Madrid",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "Pacific/Auckland",
+  ];
+  const day0 = Date.UTC(2026, 0, 1);
+  const lastDay = Date.UTC(2028, 11, 31);
+  const startDate = fc
+    .integer({ min: 0, max: Math.round((lastDay - day0) / DAY) })
+    .map((offset) => new Date(day0 + offset * DAY).toISOString().slice(0, 10));
+  const releaseTime = fc.constantFrom(
+    "00:00",
+    "01:30",
+    "02:30",
+    "03:00",
+    "08:00",
+    "12:00",
+    "23:59",
+  );
+
+  it("fica entre 23 h e 25 h para 10 fusos reais e datas de 2026 a 2028", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...zones),
+        startDate,
+        releaseTime,
+        fc.integer({ min: 1, max: 60 }),
+        (timezone, date, time, position) => {
+          const cfg = fixed({ timezone, startDate: date, releaseTime: time });
+          const gap = releaseAt(cfg, position + 1).getTime() - releaseAt(cfg, position).getTime();
+          expect(gap).toBeGreaterThanOrEqual(23 * HOUR);
+          expect(gap).toBeLessThanOrEqual(25 * HOUR);
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
+  it("as liberações crescem de forma estritamente monotônica", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...zones), startDate, releaseTime, (timezone, date, time) => {
+        const cfg = fixed({ timezone, startDate: date, releaseTime: time });
+        const times = Array.from({ length: 40 }, (_, i) => releaseAt(cfg, i + 1).getTime());
+        for (let i = 1; i < times.length; i++) expect(times[i]!).toBeGreaterThan(times[i - 1]!);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});

@@ -1,0 +1,121 @@
+import { DateTime, IANAZone } from "luxon";
+
+export const DAY_SECONDS = 86_400;
+
+export type CalendarMode = "fixed" | "per_listener";
+export type TrackPhase = "locked" | "revealing" | "released";
+
+export interface CalendarConfig {
+  startDate: string; // "YYYY-MM-DD"
+  releaseTime: string; // "HH:mm"
+  timezone: string; // IANA
+  mode: CalendarMode;
+  dayLengthSeconds: number; // 86400 em produção; menor só com ALLOW_SHORT_DAYS
+}
+
+/** Instante da faixa 1. No modo presente, é o início do ouvinte. */
+export function firstReleaseAt(cfg: CalendarConfig, listenerStartedAt?: Date): Date {
+  if (cfg.mode === "per_listener") {
+    if (!listenerStartedAt) throw new Error("per_listener exige listenerStartedAt");
+    return listenerStartedAt;
+  }
+  const dt = DateTime.fromISO(`${cfg.startDate}T${cfg.releaseTime}`, { zone: cfg.timezone });
+  if (!dt.isValid) throw new Error(`calendário inválido: ${dt.invalidReason ?? "?"}`);
+  return dt.toJSDate();
+}
+
+/** Instante de liberação da faixa `position` (1-based). */
+export function releaseAt(cfg: CalendarConfig, position: number, listenerStartedAt?: Date): Date {
+  if (!Number.isInteger(position) || position < 1) throw new RangeError("position deve ser >= 1");
+  const first = firstReleaseAt(cfg, listenerStartedAt);
+  if (cfg.dayLengthSeconds !== DAY_SECONDS) {
+    return new Date(first.getTime() + (position - 1) * cfg.dayLengthSeconds * 1000);
+  }
+  // Soma dias no fuso da playlist: mantém o horário de parede apesar do horário de verão.
+  return DateTime.fromJSDate(first, { zone: cfg.timezone })
+    .plus({ days: position - 1 })
+    .toJSDate();
+}
+
+export function revealWindowMs(cfg: CalendarConfig): number {
+  return Math.min(cfg.dayLengthSeconds, DAY_SECONDS) * 1000;
+}
+
+export function revealStartAt(
+  cfg: CalendarConfig,
+  position: number,
+  listenerStartedAt?: Date,
+): Date {
+  return new Date(releaseAt(cfg, position, listenerStartedAt).getTime() - revealWindowMs(cfg));
+}
+
+export function phaseAt(now: Date, revealStart: Date, release: Date): TrackPhase {
+  if (now.getTime() >= release.getTime()) return "released";
+  if (now.getTime() >= revealStart.getTime()) return "revealing";
+  return "locked";
+}
+
+export interface TimelineEntry {
+  position: number;
+  releaseAt: Date;
+  revealStartAt: Date;
+  phase: TrackPhase;
+}
+
+export function timeline(
+  cfg: CalendarConfig,
+  trackCount: number,
+  now: Date,
+  listenerStartedAt?: Date,
+): TimelineEntry[] {
+  return Array.from({ length: trackCount }, (_, i) => {
+    const position = i + 1;
+    const rel = releaseAt(cfg, position, listenerStartedAt);
+    const rev = new Date(rel.getTime() - revealWindowMs(cfg));
+    return { position, releaseAt: rel, revealStartAt: rev, phase: phaseAt(now, rev, rel) };
+  });
+}
+
+/** Última posição liberada (0 se nenhuma). */
+export function releasedCount(entries: TimelineEntry[]): number {
+  return entries.filter((e) => e.phase === "released").length;
+}
+
+/**
+ * Modo presente: a posição mais avançada já liberada para algum ouvinte.
+ * Usada para travar a edição de faixas que alguém já recebeu.
+ */
+export function maxReachedPosition(
+  cfg: CalendarConfig,
+  trackCount: number,
+  now: Date,
+  listenerStarts: Date[],
+): number {
+  if (cfg.mode === "fixed") return releasedCount(timeline(cfg, trackCount, now));
+  let max = 0;
+  for (const start of listenerStarts) {
+    max = Math.max(max, releasedCount(timeline(cfg, trackCount, now, start)));
+  }
+  return max;
+}
+
+/** Os campos do calendário podem mudar? (Ver regras em 01-escopo.) */
+export function calendarEditable(
+  status: "draft" | "published" | "removed",
+  cfg: CalendarConfig,
+  trackCount: number,
+  now: Date,
+  listenerCount: number,
+): boolean {
+  if (status === "draft") return true;
+  if (cfg.mode === "per_listener") return listenerCount === 0;
+  return trackCount === 0 || releasedCount(timeline(cfg, trackCount, now)) === 0;
+}
+
+/**
+ * Só nomes IANA ("America/Sao_Paulo", "UTC"). O `setZone` do Luxon também aceita
+ * "local", "system" e "default" (dependem da máquina) e "UTC+3", que não são IANA.
+ */
+export function isValidTimezone(tz: string): boolean {
+  return /^[A-Za-z]/.test(tz) && IANAZone.isValidZone(tz);
+}
