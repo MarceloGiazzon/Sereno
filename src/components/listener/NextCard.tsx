@@ -2,7 +2,7 @@ import type { TFunction } from "@/i18n";
 import type { ListenerTrack } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
 import { stackGap } from "../shared/css";
-import { formatCountdown } from "../shared/countdown-format";
+import { Countdown } from "../shared/Countdown";
 import { isTomorrowLabel, type ListenerFormat } from "./format";
 import { ScrambleNote } from "./ScrambleNote";
 
@@ -52,7 +52,11 @@ export function NextCard({
         </span>
         <div>
           <p className="text-s subtle">{t("listener.arrivesIn")}</p>
-          <p className="countdown">{formatCountdown(fmt.msUntil(track.releaseAt), t)}</p>
+          <Countdown
+            targetIso={track.releaseAt}
+            serverNowIso={serverNow}
+            daysTemplate={t("listener.days", { n: "{n}" })}
+          />
         </div>
       </div>
 

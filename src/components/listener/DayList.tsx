@@ -3,6 +3,7 @@ import type { ListenerTrack } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
 import { CoverImage, coverFallback } from "./CoverImage";
 import type { ListenerFormat } from "./format";
+import { HeardMarker } from "./HeardMarker";
 
 /** Quantas faixas fechadas aparecem uma a uma; o resto vira "Mais N faixas". */
 const SHOWN_UPCOMING = 3;
@@ -22,11 +23,13 @@ function LockedThumb() {
  * lista nunca recebe nada de uma faixa fechada além de `position` e `releaseAt`.
  */
 export function DayList({
+  slug,
   tracks,
   todayPosition,
   t,
   fmt,
 }: {
+  slug: string;
   tracks: ListenerTrack[];
   /** Posição da faixa marcada "Hoje", ou null. */
   todayPosition: number | null;
@@ -71,7 +74,11 @@ export function DayList({
                 {today ? (
                   <span className="badge badge--accent">{t("listener.todayBadge")}</span>
                 ) : (
-                  <span className="day__status"></span>
+                  <HeardMarker
+                    slug={slug}
+                    position={track.position}
+                    labels={{ heard: t("listener.heard"), notHeard: t("listener.notHeard") }}
+                  />
                 )}
               </li>
             );

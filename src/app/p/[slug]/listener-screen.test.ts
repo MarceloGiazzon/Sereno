@@ -263,6 +263,58 @@ describe("estado: normal (faixas 1 e 2 liberadas, 3 em revelação)", () => {
   });
 });
 
+describe("T33: botões, letra, lista e contagem no HTML do servidor", () => {
+  const html = render(view(5, T0 + DAY + HOUR)); // 02/12 01:00: faixas 1 e 2 liberadas
+
+  it("o Copiar link e o aviso “Tocando lá fora” estão no cartão de hoje", () => {
+    const today = html.slice(
+      html.indexOf('aria-labelledby="today-title"'),
+      html.indexOf('aria-labelledby="next-title"'),
+    );
+    expect(today).toContain("Copiar link");
+    expect(today).toContain('<div class="banner" hidden="" aria-hidden="true">');
+    expect(today).toContain('<p class="visually-hidden" role="status"></p>');
+  });
+
+  it("a letra e a tradução da faixa de hoje saem em abas, depois dos botões", () => {
+    expect(html).toContain('role="tablist" aria-label="Letra da música"');
+    expect(html).toContain("Original · PT");
+    expect(html).toContain("Tradução · PT");
+    expect(html).toContain("SEGREDO_LETRA_2");
+    expect(html).toContain("SEGREDO_TRADUCAO_2");
+    expect(html.indexOf("tablist")).toBeGreaterThan(html.indexOf("tela bloqueada"));
+  });
+
+  it("a letra de uma faixa que não é a de hoje não aparece na página", () => {
+    expect(html).not.toContain("SEGREDO_LETRA_1");
+    expect(html).not.toContain("SEGREDO_TRADUCAO_1");
+  });
+
+  it("as faixas liberadas antigas têm o status vazio até a hidratação (que lê o localStorage)", () => {
+    const first = html.slice(
+      html.indexOf('<li class="day">'),
+      html.indexOf("</li>", html.indexOf('<li class="day">')),
+    );
+    expect(first).toContain("SEGREDO_TITULO_1");
+    expect(first).toContain('<span class="day__status"></span>');
+    expect(html).not.toContain("Não ouvida");
+    expect(html).not.toContain("day__status--done");
+  });
+
+  it("o aviso de navegador embutido não vem do servidor", () => {
+    expect(html).not.toContain("navegador de outro app");
+  });
+
+  it("a contagem da próxima faixa é o valor do servidor, dentro do cartão dela", () => {
+    const next = html.slice(html.indexOf('aria-labelledby="next-title"'));
+    expect(next).toContain('<p class="countdown">23:00:00</p>');
+  });
+
+  it("o bilhete e a letra do cartão de hoje não repetem nada de faixa fechada", () => {
+    for (const n of [3, 4, 5]) expectNoSpoilerOf(html, n);
+  });
+});
+
 describe("bilhete curto demais para embaralhar (menos de 3 palavras)", () => {
   // A view manda `reveal: null`: o bilhete só aparece na liberação (D-003).
   const html = render(view(5, T0 + DAY + HOUR, { note: "Oi você" }));

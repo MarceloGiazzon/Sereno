@@ -80,3 +80,8 @@ export function isLatestToday(releaseAts: string[], index: number, nowIso: strin
 export function isTomorrowLabel(fmt: ListenerFormat, releaseAtIso: string): boolean {
   return fmt.msUntil(releaseAtIso) < DAY_MS && fmt.isTomorrow(releaseAtIso);
 }
+
+/** `es` → `ES`, `pt-BR` → `PT`: o código da língua de uma letra, para o rótulo da aba. */
+export function langLabel(lang: string): string {
+  return (lang.split("-")[0] ?? lang).toUpperCase();
+}

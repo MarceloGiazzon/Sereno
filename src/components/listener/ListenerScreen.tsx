@@ -6,6 +6,7 @@ import { AppHeader } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
 import { DayList } from "./DayList";
 import { createListenerFormat, isLatestToday } from "./format";
+import { InAppNotice } from "./InAppNotice";
 import { NextCard } from "./NextCard";
 import { PlaylistHero } from "./PlaylistHero";
 import { StartButton } from "./StartButton";
@@ -75,6 +76,7 @@ export function ListenerScreen({
         ) : null}
       </AppHeader>
       <main className="page stack" style={stackGap(6)}>
+        <InAppNotice text={t("listener.inApp")} />
         <PlaylistHero playlist={playlist} t={t} />
 
         {playlist.finished ? (
@@ -86,6 +88,7 @@ export function ListenerScreen({
 
         {latest !== undefined && isReleased(latest) ? (
           <TodayCard
+            slug={playlist.slug}
             track={latest}
             creatorName={playlist.creatorName}
             today={today}
@@ -115,6 +118,7 @@ export function ListenerScreen({
             </span>
           </div>
           <DayList
+            slug={playlist.slug}
             tracks={tracks}
             todayPosition={today && latest ? latest.position : null}
             t={t}

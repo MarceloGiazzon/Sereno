@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createListenerFormat, isLatestToday, isTomorrowLabel, nextDay } from "./format";
+import { createListenerFormat, isLatestToday, isTomorrowLabel, langLabel, nextDay } from "./format";
 
 const HOUR = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -115,5 +115,17 @@ describe("isTomorrowLabel (faltam menos de 24 h e a data local é a de amanhã)"
 
   it("daqui a vários dias: Próxima", () => {
     expect(isTomorrowLabel(at("2026-12-02T12:00:00Z"), "2026-12-06T11:00:00Z")).toBe(false);
+  });
+});
+
+describe("langLabel", () => {
+  it("usa só o idioma, em maiúsculas", () => {
+    expect(langLabel("es")).toBe("ES");
+    expect(langLabel("pt-BR")).toBe("PT");
+    expect(langLabel("en-us")).toBe("EN");
+  });
+
+  it("não quebra com texto estranho", () => {
+    expect(langLabel("")).toBe("");
   });
 });

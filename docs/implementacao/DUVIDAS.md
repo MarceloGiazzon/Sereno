@@ -22,6 +22,14 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** qual variante de link abre o app ou o navegador certo em cada ambiente.
 - **Opções:** (a) uma pessoa faz o spike agora; (b) seguir com as hipóteses de `openTargets` em 04 e fazer o spike antes da T33.
 - **Minha sugestão:** (b). O plano prevê isso, a T14 continua possível e o ajuste fica concentrado em `openTargets` e nos testes.
+- **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
+
+### D-004 · A faixa que passa de “fechada” a “em revelação” só aparece ao recarregar
+- **Tarefa:** T33 (a causa está na T24)
+- **Contexto:** a contagem (`Countdown`) chama `router.refresh()` ao zerar, então a virada para “liberada” é automática. A virada de `locked` para `revealing` (o bilhete começa a se embaralhar 24 h antes) não é: o cartão continua com “O bilhete aparece 24 h antes da música.” até alguém recarregar. O cliente não tem como saber o instante: a `ListenerView` entrega só `position` e `releaseAt` da faixa fechada, e a janela de revelação é `min(dayLengthSeconds, 24 h)` (`revealWindowMs`), cujo `dayLengthSeconds` a view não traz. Só acontece com a próxima faixa a mais de um dia de distância (antes da primeira faixa, ou calendário com intervalos maiores que um dia); com um dia entre as faixas, a próxima já está sempre em revelação.
+- **Dúvida:** vale mostrar o bilhete aparecendo sozinho nesse caso raro?
+- **Opções:** (a) deixar como está: o `router.refresh()` da liberação e qualquer recarga acertam; (b) a `toListenerView` incluir `revealStartAt` nas faixas `locked` (não revela nada que `releaseAt` menos 24 h já não diga) e o `Countdown` fazer um refresh nesse instante; (c) o `Countdown` fazer um refresh quando faltar 24 h (errado para dias curtos de teste).
+- **Minha sugestão:** (a) por ora. A (b) mexe na T24 (revisão humana pendente) para um caso raro e de pouco custo para quem espera.
 - **Status:** aberta
 
 ## Decididas

@@ -710,3 +710,7 @@
    1 ou 2 linhas tinha as linhas esticadas para preenchê-lo. O protótipo não mostra isso porque o
    texto de exemplo tem 5 linhas. */
 .scramble { align-content: flex-start; }
+
+/* O ✓ de "ouvida" na lista (o protótipo o pinta pela classe `.day--done` do item; no app o
+   `HeardMarker` decide sozinho, no cliente, e o item vem do servidor). */
+.day__status--done { color: var(--c-accent); }

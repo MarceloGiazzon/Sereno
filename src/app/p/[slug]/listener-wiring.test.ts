@@ -1,0 +1,162 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { ListenerScreen } from "@/components/listener/ListenerScreen";
+import { createT } from "@/i18n";
+import type { ListenerTrack, ListenerView, PublicPlaylist } from "@/server/views/listener";
+
+// Os componentes cliente são trocados por marcadores que mostram as props recebidas: aqui só se
+// confere que a tela entrega a cada um o que ele precisa (o que eles fazem no aparelho é visto no
+// navegador). O roteador do app só existe dentro do Next.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/components/listener/OpenButtons", () => ({
+  OpenButtons: (p: { slug: string; position: number; links: unknown }) =>
+    createElement("i", {
+      "data-open-buttons": `${p.slug}|${p.position}|${JSON.stringify(p.links)}`,
+    }),
+}));
+vi.mock("@/components/listener/HeardMarker", () => ({
+  HeardMarker: (p: {
+    slug: string;
+    position: number;
+    labels: { heard: string; notHeard: string };
+  }) =>
+    createElement("i", {
+      "data-heard-marker": `${p.slug}|${p.position}|${p.labels.heard}|${p.labels.notHeard}`,
+    }),
+}));
+vi.mock("@/components/listener/InAppNotice", () => ({
+  InAppNotice: (p: { text: string }) => createElement("i", { "data-in-app-notice": p.text }),
+}));
+vi.mock("@/components/listener/LyricsTabs", () => ({
+  LyricsTabs: (p: { lyrics: unknown; translation: unknown; labels: unknown }) =>
+    createElement("i", { "data-lyrics-tabs": JSON.stringify([p.lyrics, p.translation, p.labels]) }),
+}));
+vi.mock("@/components/listener/ScrambleNote", () => ({ ScrambleNote: () => null }));
+vi.mock("@/components/shared/Countdown", () => ({
+  Countdown: (p: { targetIso: string; serverNowIso: string; daysTemplate: string }) =>
+    createElement("i", { "data-countdown": `${p.targetIso}|${p.serverNowIso}|${p.daysTemplate}` }),
+}));
+
+const t = createT("pt-BR");
+const SLUG = "advento-k7qx9m2p";
+const SERVER_NOW = "2026-12-03T15:00:00.000Z";
+
+const playlist: PublicPlaylist = {
+  slug: SLUG,
+  title: "Advento",
+  description: null,
+  creatorName: "Ana",
+  trackCount: 4,
+  releasedCount: 3,
+  calendarMode: "fixed",
+  timezone: "UTC",
+  releaseTime: "08:00",
+  finished: false,
+};
+
+const released = (
+  position: number,
+  extra: Partial<Extract<ListenerTrack, { phase: "released" }>> = {},
+): ListenerTrack => ({
+  position,
+  phase: "released",
+  releaseAt: `2026-12-0${position}T08:00:00.000Z`,
+  title: `Título ${position}`,
+  artist: `Artista ${position}`,
+  coverUrl: null,
+  links: { youtube: { id: `yt${position}_AAAAAAA`, start: 0, music: false } },
+  note: null,
+  lyrics: null,
+  translation: null,
+  chords: null,
+  ...extra,
+});
+
+const view = (over: Partial<Extract<ListenerView, { kind: "ready" }>> = {}): ListenerView => ({
+  kind: "ready",
+  playlist,
+  serverNow: SERVER_NOW,
+  tracks: [
+    released(1),
+    released(2),
+    released(3, {
+      lyrics: { lang: "es", body: "letra" },
+      translation: { lang: "pt-BR", body: "tradução" },
+    }),
+    { position: 4, phase: "locked", releaseAt: "2026-12-04T08:00:00.000Z" },
+  ],
+  ...over,
+});
+
+const render = (v: ListenerView) =>
+  renderToStaticMarkup(createElement(ListenerScreen, { view: v, t, locale: "pt-BR" }));
+
+const attr = (html: string, name: string) =>
+  [...html.matchAll(new RegExp(`data-${name}="([^"]*)"`, "g"))].map((m) =>
+    (m[1] ?? "").replaceAll("&quot;", '"').replaceAll("&amp;", "&"),
+  );
+
+describe("o que a tela entrega aos componentes cliente", () => {
+  const html = render(view());
+
+  it("OpenButtons: slug, posição e links da faixa de hoje, e só dela", () => {
+    expect(attr(html, "open-buttons")).toEqual([
+      `${SLUG}|3|{"youtube":{"id":"yt3_AAAAAAA","start":0,"music":false}}`,
+    ]);
+  });
+
+  it("LyricsTabs: letra, tradução e rótulos já com a língua", () => {
+    const [raw] = attr(html, "lyrics-tabs");
+    const [lyrics, translation, labels] = JSON.parse(raw ?? "null");
+    expect(lyrics).toEqual({ lang: "es", body: "letra" });
+    expect(translation).toEqual({ lang: "pt-BR", body: "tradução" });
+    expect(labels).toEqual({
+      list: "Letra da música",
+      original: "Original · ES",
+      translation: "Tradução · PT",
+    });
+  });
+
+  it("HeardMarker: um por faixa liberada que não é a de hoje, com slug e posição certos", () => {
+    expect(attr(html, "heard-marker")).toEqual([
+      `${SLUG}|1|Ouvida|Não ouvida`,
+      `${SLUG}|2|Ouvida|Não ouvida`,
+    ]);
+  });
+
+  it("Countdown: o alvo é a liberação da próxima faixa e a hora é a do servidor", () => {
+    expect(attr(html, "countdown")).toEqual([`2026-12-04T08:00:00.000Z|${SERVER_NOW}|{n} dias`]);
+  });
+
+  it("InAppNotice: o texto do aviso, antes de tudo na página", () => {
+    expect(attr(html, "in-app-notice")).toEqual([t("listener.inApp")]);
+    const main = html.slice(html.indexOf("<main"));
+    expect(main.indexOf("data-in-app-notice")).toBeLessThan(main.indexOf("<section"));
+  });
+
+  it("faixa liberada sem letra: LyricsTabs recebe nulos (e se esconde sozinho)", () => {
+    const only = render(view({ tracks: [released(1)] }));
+    const [raw] = attr(only, "lyrics-tabs");
+    const [lyrics, translation] = JSON.parse(raw ?? "null");
+    expect([lyrics, translation]).toEqual([null, null]);
+  });
+
+  it("sem nada liberado não há botões nem marcadores; a contagem é da faixa 1", () => {
+    const none = render(
+      view({
+        playlist: { ...playlist, releasedCount: 0 },
+        tracks: [{ position: 1, phase: "locked", releaseAt: "2026-12-10T08:00:00.000Z" }],
+      }),
+    );
+    expect(attr(none, "open-buttons")).toEqual([]);
+    expect(attr(none, "heard-marker")).toEqual([]);
+    expect(attr(none, "countdown")).toEqual([`2026-12-10T08:00:00.000Z|${SERVER_NOW}|{n} dias`]);
+  });
+
+  it("na tela Começar (modo presente) não há aviso de navegador nem nada de faixa", () => {
+    const start = render({ kind: "needs-start", playlist, serverNow: SERVER_NOW });
+    expect(attr(start, "in-app-notice")).toEqual([]);
+    expect(attr(start, "open-buttons")).toEqual([]);
+  });
+});

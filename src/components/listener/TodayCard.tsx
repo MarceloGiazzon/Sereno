@@ -1,72 +1,27 @@
-import { openTargets } from "@/core/links";
-import type { MessageKey, TFunction } from "@/i18n";
+import type { TFunction } from "@/i18n";
 import type { ListenerTrack } from "@/server/views/listener";
-import { Icon, type IconName } from "../icons/Icon";
 import { stackGap } from "../shared/css";
 import { CoverImage, coverFallback } from "./CoverImage";
-import type { ListenerFormat } from "./format";
+import { langLabel, type ListenerFormat } from "./format";
+import { LyricsTabs } from "./LyricsTabs";
+import { OpenButtons } from "./OpenButtons";
+import { buildOpenLabels } from "./open-state";
 
 type Released = Extract<ListenerTrack, { phase: "released" }>;
 
-const ICONS = {
-  "youtube-app": "play",
-  "youtube-browser": "globe",
-  "spotify-app": "arrow",
-  brave: "arrow",
-} as const satisfies Record<string, IconName>;
-
 /**
- * Botões de abrir, ainda estáticos: links `https` simples, com os destinos de computador. A T33
- * troca isto pelo `OpenButtons` cliente, que escolhe o destino pelo aparelho.
+ * A faixa liberada mais recente: capa, título, o bilhete como foi escrito, como abrir a música e
+ * a letra. Tudo o que vai para os componentes cliente é da própria faixa liberada.
  */
-function OpenLinks({ links, t }: { links: Released["links"]; t: TFunction }) {
-  const hasLink = links.youtube !== undefined || links.spotify !== undefined;
-  if (!hasLink) return null;
-
-  const { buttons } = openTargets(links, "desktop", { inBrave: false });
-  const main = buttons.filter((button) => button.primary);
-  const more = buttons.filter((button) => !button.primary);
-
-  const link = (button: (typeof buttons)[number], className: string) => (
-    <a
-      key={button.kind}
-      className={className}
-      href={button.href}
-      rel="noopener noreferrer"
-      data-open={button.kind}
-    >
-      <Icon name={ICONS[button.kind]} />
-      {t(button.labelKey as MessageKey)}
-    </a>
-  );
-
-  return (
-    <>
-      {main.map((button, i) =>
-        link(button, i === 0 ? "btn btn--primary btn--block" : "btn btn--block"),
-      )}
-      {more.length > 0 ? (
-        <details className="disclosure">
-          <summary>
-            {t("open.more")} <Icon name="chevron" />
-          </summary>
-          <div className="disclosure__body stack" style={stackGap(2)}>
-            {more.map((button) => link(button, "btn btn--block"))}
-          </div>
-        </details>
-      ) : null}
-    </>
-  );
-}
-
-/** A faixa liberada mais recente: capa, título, o bilhete como foi escrito e como abrir a música. */
 export function TodayCard({
+  slug,
   track,
   creatorName,
   today,
   t,
   fmt,
 }: {
+  slug: string;
   track: Released;
   creatorName: string | null;
   /** "Hoje" (a faixa chegou há menos de um dia) ou "Última faixa". */
@@ -104,10 +59,26 @@ export function TodayCard({
         </figure>
       ) : null}
 
-      <div className="stack" style={stackGap(2)}>
-        <OpenLinks links={track.links} t={t} />
-        <p className="text-xs subtle center">{t("listener.lockScreenHint")}</p>
-      </div>
+      {/* `key` por faixa: quando a próxima chega, o estado desta (banner, aba escolhida) não passa
+          para ela. */}
+      <OpenButtons
+        key={`open-${track.position}`}
+        slug={slug}
+        position={track.position}
+        links={track.links}
+        labels={buildOpenLabels(t)}
+      />
+
+      <LyricsTabs
+        key={`lyrics-${track.position}`}
+        lyrics={track.lyrics}
+        translation={track.translation}
+        labels={{
+          list: t("lyrics.label"),
+          original: t("lyrics.original", { lang: langLabel(track.lyrics?.lang ?? "") }),
+          translation: t("lyrics.translation", { lang: langLabel(track.translation?.lang ?? "") }),
+        }}
+      />
     </section>
   );
 }
