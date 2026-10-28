@@ -30,7 +30,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** como obter as ferramentas sem mexer no sistema por conta própria.
 - **Opções:** (a) a pessoa instala Node 24 e pnpm 10 (e o Docker, para T03) e reabre a sessão; (b) a IA instala o `fnm` e o Node 24 só no diretório do usuário, e o pnpm via `corepack`; (c) avançar só nas tarefas de `src/core` (T10 a T16) com o Node 18, o que a T02 ainda impede, pois depende do Vitest e do ESLint do projeto.
 - **Minha sugestão:** (a) ou (b), à escolha da pessoa. O Docker pede `sudo`, então fica com ela.
-- **Status:** aberta
+- **Status:** parcialmente decidida em 2026-10-28: opção (b) para Node e pnpm. Instalados em `~/.local` (fnm 1.39.0 em `~/.local/bin/fnm`, Node 24.22.1, pnpm 10.34.9 via corepack), sem alterar o `.bashrc`: em um shell novo, rode `eval "$(~/.local/bin/fnm env --shell bash)" && fnm use 24`. **Segue aberta para o Docker**, necessário na T03 (`pnpm db:up`): precisa de `sudo`, então fica com a pessoa.
 
 ## Decididas
 

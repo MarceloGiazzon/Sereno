@@ -13,7 +13,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 
 ## M0 · Fundação
 - [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas: parte 🤖 feita (`spikes/links.html` criado em 2026-10-28); passos 🧑 pendentes, ver D-001
-- [ ] T01 Criar o projeto Next.js — data: · commit:
+- [x] T01 Criar o projeto Next.js — data: 2026-10-28 · commit: `T01: criar o projeto Next.js` · notas: Next 16.4.3 e React 19.3.0. Do esqueleto gerado ficaram de fora `cacheComponents` e `partialPrefetching` (incompatíveis com `force-dynamic`), `next/font/google` e o `AGENTS.md` gerado. `agentRules: false` no `next.config.ts` impede o `next dev` de reescrever o `AGENTS.md`. `@types/node` na ^24. `pnpm-workspace.yaml` (aprovação de scripts de build do pnpm 10) e `pnpm-lock.yaml` entram porque o pnpm os exige. O `.gitignore` libera o `.env.example` (T03).
 - [ ] T02 Qualidade: ESLint, Prettier, Vitest — data: · commit:
 - [ ] T03 Banco local e variáveis de ambiente — data: · commit:
 - [ ] T04 Drizzle: schema e migration — data: · commit:
