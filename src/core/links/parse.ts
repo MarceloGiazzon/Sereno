@@ -1,3 +1,5 @@
+import { MAX_URL } from "../limits";
+
 export type ParsedLink =
   | { platform: "youtube"; id: string; start: number; music: boolean }
   | { platform: "spotify"; id: string }
@@ -38,7 +40,7 @@ function toUrl(raw: string): URL | null {
 
 export function parseMusicLink(input: string): ParsedLink | null {
   const raw = input.trim();
-  if (!raw || raw.length > 500) return null;
+  if (!raw || raw.length > MAX_URL) return null;
 
   const uri = raw.match(/^spotify:track:([A-Za-z0-9]{22})$/);
   if (uri) return { platform: "spotify", id: uri[1]! };
