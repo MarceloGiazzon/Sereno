@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: sereno, POSTGRES_PASSWORD: sereno, POSTGRES_DB: sereno_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sereno" --health-interval 2s --health-retries 20
+    env:
+      DATABASE_URL: postgres://sereno:sereno@127.0.0.1:5432/sereno_test
+      DATABASE_URL_TEST: postgres://sereno:sereno@127.0.0.1:5432/sereno_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
