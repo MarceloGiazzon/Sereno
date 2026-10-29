@@ -1,0 +1,128 @@
+import { DateTime } from "luxon";
+import { z } from "zod";
+import { isValidTimezone } from "../../core/calendar";
+import {
+  MAX_CREATOR_NAME,
+  MAX_DESCRIPTION,
+  MAX_NOTE,
+  MAX_PLAYLIST_TITLE,
+  MAX_TRACKS,
+  MAX_TRACK_ARTIST,
+  MAX_TRACK_TEXT,
+  MAX_TRACK_TITLE,
+  MAX_URL,
+  containsNul,
+} from "../../core/limits";
+import { env } from "../env";
+
+// Entrada das rotas do criador (05-api.md), com os limites de `core/limits`. As rotas validam aqui
+// e entregam ao serviço o tipo já pronto; um `ZodError` vira 400 `VALIDATION` em `handle()`.
+// Todo texto digitado recusa o U+0000, que o Postgres não guarda (senão seria um erro 500).
+
+const NUL_MESSAGE = "não pode conter o caractere nulo (U+0000)";
+
+const text = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((value) => !containsNul(value), NUL_MESSAGE);
+
+const isLanguage = (lang: string) => {
+  try {
+    return Intl.getCanonicalLocales(lang).length === 1;
+  } catch {
+    return false;
+  }
+};
+
+const language = z
+  .string()
+  .min(2)
+  .max(10)
+  .refine(isLanguage, "idioma inválido (use uma tag como pt-BR, es ou en)");
+
+const timezone = z
+  .string()
+  .max(64)
+  .refine(isValidTimezone, "fuso inválido (use um nome IANA, como America/Sao_Paulo)");
+
+/**
+ * Dia que existe no calendário (o `date` do Postgres recusa 2026-02-31) e dentro de um intervalo
+ * que ele e o Luxon aceitam: o Postgres não tem o ano 0.
+ */
+const isRealDate = (value: string) => {
+  const date = DateTime.fromISO(value, { zone: "utc" });
+  return date.isValid && date.year >= 2000 && date.year <= 2999;
+};
+
+const startDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD")
+  .refine(isRealDate, "data inexistente");
+
+const releaseTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use o formato HH:mm");
+
+/** `POST /api/playlists` */
+export const createPlaylistBody = z.strictObject({
+  inviteCode: z.string().max(200).optional(),
+  timezone: timezone.optional(),
+});
+
+/** `PATCH /api/edit/:token`: todos os campos são opcionais, mas nenhum campo desconhecido passa. */
+export const playlistPatch = z
+  .strictObject({
+    title: text(MAX_PLAYLIST_TITLE),
+    description: text(MAX_DESCRIPTION).nullable(),
+    creatorName: text(MAX_CREATOR_NAME).nullable(),
+    timezone,
+    releaseTime,
+    startDate,
+    calendarMode: z.enum(["fixed", "per_listener"]),
+    dayLengthSeconds: z.number().int().min(60).max(86_400),
+  })
+  .partial()
+  .superRefine((value, ctx) => {
+    const seconds = value.dayLengthSeconds;
+    if (seconds !== undefined && seconds !== 86_400 && !env().ALLOW_SHORT_DAYS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dayLengthSeconds"],
+        message: "dias mais curtos que 24 h só com ALLOW_SHORT_DAYS=1 (é para a demonstração)",
+      });
+    }
+  });
+
+/** `POST /api/edit/:token/tracks` */
+export const addTrackBody = z.strictObject({
+  url: z.string().min(1).max(MAX_URL),
+  altUrl: z.string().max(MAX_URL).nullish(),
+});
+
+const langText = z.strictObject({ lang: language, body: text(MAX_TRACK_TEXT) });
+
+/** `PATCH /api/edit/:token/tracks/:trackId`. `null` remove o link ou o texto. */
+export const trackPatch = z
+  .strictObject({
+    title: text(MAX_TRACK_TITLE),
+    artist: text(MAX_TRACK_ARTIST),
+    youtubeUrl: z.string().max(MAX_URL).nullable(),
+    spotifyUrl: z.string().max(MAX_URL).nullable(),
+    note: text(MAX_NOTE),
+    lyrics: langText.nullable(),
+    translation: langText.nullable(),
+    chords: z.strictObject({ body: text(MAX_TRACK_TEXT) }).nullable(),
+  })
+  .partial();
+
+/** `PUT /api/edit/:token/tracks/order` */
+export const reorderBody = z.strictObject({
+  trackIds: z.array(z.string().max(64)).max(MAX_TRACKS),
+});
+
+/** `POST /api/links/resolve` */
+export const resolveLinkBody = z.strictObject({ url: z.string().min(1).max(MAX_URL) });
+
+export type CreatePlaylistInput = z.infer<typeof createPlaylistBody>;
+export type PlaylistPatch = z.infer<typeof playlistPatch>;
+export type AddTrackInput = z.infer<typeof addTrackBody>;
+export type TrackPatch = z.infer<typeof trackPatch>;

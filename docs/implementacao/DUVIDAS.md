@@ -34,6 +34,14 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-005 · O que o criador pode fazer numa playlist removida pela moderação
+- **Tarefa:** T22
+- **Contexto:** 03 diz que uma playlist `removed` responde 410 ao ouvinte e que "só o `/admin` reverte". 05 define `GONE` (410), mas não diz o que o token de edição de uma playlist removida pode fazer. A `EditorView` tem `status: "removed"`, então a leitura existe.
+- **Dúvida:** o criador pode mudar ou apagar uma playlist removida?
+- **Opções:** (a) pode ler; qualquer mudança dá 410, inclusive apagar; (b) pode ler e apagar; (c) nem ler (410).
+- **Minha sugestão:** (a). O criador vê que foi removida (a tela mostra o motivo), e nada que apague a denúncia ou o conteúdo acontece por fora do `/admin`. Apagar também dá 410 porque `ON DELETE CASCADE` levaria as denúncias junto.
+- **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `getEditor` devolve a view com `status: "removed"`, `publicUrl: null` e nenhuma faixa editável; `updatePlaylist`, `addTrack`, `updateTrack`, `deleteTrack`, `reorderTracks`, `publish` e `deletePlaylist` respondem `GONE`. Para mudar, é só `assertNotRemoved` em `src/server/services/editor.ts`.
+
 ### D-003 · Bilhete de uma palavra aparece inteiro durante a revelação
 - **Tarefa:** T12 (a decisão afeta T22 e T24)
 - **Contexto:** o motor limita `k` a `n − 2` para nunca completar o texto antes da hora. Com `n = 1` não há como embaralhar: `settledCount(1, p)` é 0, mas a única palavra já cai na única posição, que é a certa. `revealTokens` e `revealPayload` mostram o bilhete inteiro nas 24 h de revelação. O documento 07 só garante "nunca completo antes da hora" para bilhetes com 2 ou mais palavras. O código de `core/reveal` está como em 04; o furo está na regra de quem o chama.

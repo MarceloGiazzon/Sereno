@@ -1,0 +1,153 @@
+// O que o criador recebe (05-api.md, "EditorView"). Aqui nada é escondido: quem tem o token de
+// edição vê a playlist inteira, inclusive as faixas que ainda não foram liberadas. Por isso esta
+// view só sai por rotas que exigem o token e NUNCA chega a uma página ou rota do ouvinte.
+// Como a do ouvinte, cada objeto é montado campo a campo.
+
+import { calendarEditable, maxReachedPosition, timeline } from "../../core/calendar";
+import { MAX_NOTE, MAX_TRACKS } from "../../core/limits";
+import { spotifyUrl, youtubeUrl } from "../../core/links";
+import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
+import { calendarConfigOf } from "./listener";
+
+export interface EditorTrack {
+  id: string;
+  position: number;
+  title: string;
+  artist: string;
+  coverUrl: string | null;
+  youtube: { id: string; start: number; music: boolean; url: string } | null;
+  spotify: { id: string; url: string } | null;
+  linkStatus: "unknown" | "ok" | "broken";
+  note: string; // "" se não houver
+  lyrics: { lang: string; body: string } | null;
+  translation: { lang: string; body: string } | null;
+  chords: { body: string } | null;
+  releaseAt: string; // ISO; no modo presente, como se o ouvinte começasse "agora"
+  phase: "locked" | "revealing" | "released"; // para um ouvinte hipotético que começou no primeiro dia
+  editable: boolean; // link, bilhete, título, artista, mover e remover
+}
+
+export interface EditorView {
+  playlist: {
+    id: string;
+    slug: string;
+    status: "draft" | "published" | "removed";
+    title: string;
+    description: string | null;
+    creatorName: string | null;
+    timezone: string;
+    releaseTime: string;
+    startDate: string;
+    calendarMode: "fixed" | "per_listener";
+    dayLengthSeconds: number;
+    publicUrl: string | null; // só enquanto publicada
+    calendarEditable: boolean;
+    listenerCount: number;
+  };
+  tracks: EditorTrack[];
+  limits: { maxTracks: number; maxNote: number };
+  allowShortDays: boolean;
+}
+
+export interface EditorInput {
+  playlist: Playlist;
+  tracks: Track[]; // qualquer ordem: a view ordena por position
+  notes: Map<string, TrackNote>; // por trackId
+  texts: Map<string, TrackText[]>; // por trackId
+  /** O início de cada ouvinte (só existe no modo presente). */
+  listenerStarts: Date[];
+  now: Date;
+  /** `PUBLIC_URL`, sem a barra final. */
+  baseUrl: string;
+  allowShortDays: boolean;
+}
+
+/**
+ * As faixas até esta posição (inclusive) não podem mais ser editadas, nem movidas, nem removidas.
+ * Rascunho: nenhuma. Publicada: as que algum ouvinte já recebeu. Removida pela moderação: todas.
+ * É a regra única: a `EditorView` mostra `editable` por ela e o serviço a usa para recusar.
+ */
+export function lockedUpTo(
+  playlist: Playlist,
+  trackCount: number,
+  listenerStarts: Date[],
+  now: Date,
+): number {
+  if (playlist.status === "removed") return trackCount;
+  if (playlist.status === "draft") return 0;
+  return maxReachedPosition(calendarConfigOf(playlist), trackCount, now, listenerStarts);
+}
+
+export function toEditorView(input: EditorInput): EditorView {
+  const { playlist, notes, texts, listenerStarts, now } = input;
+  const tracks = input.tracks.slice().sort((a, b) => a.position - b.position);
+  const config = calendarConfigOf(playlist);
+  const listenerCount = listenerStarts.length;
+  const locked = lockedUpTo(playlist, tracks.length, listenerStarts, now);
+
+  // No modo presente não há um início só: mostra como seria para quem começasse agora.
+  const entries = timeline(
+    config,
+    tracks.length,
+    now,
+    playlist.calendarMode === "per_listener" ? now : undefined,
+  );
+
+  const out: EditorTrack[] = tracks.map((track, i) => {
+    const entry = entries[i]!;
+    const note = notes.get(track.id);
+    const textOf = (kind: TrackText["kind"]) =>
+      texts.get(track.id)?.find((candidate) => candidate.kind === kind) ?? null;
+    const lyrics = textOf("lyrics");
+    const translation = textOf("translation");
+    const chords = textOf("chords");
+    return {
+      id: track.id,
+      position: track.position,
+      title: track.title,
+      artist: track.artist,
+      coverUrl: track.coverUrl,
+      youtube: track.youtubeId
+        ? {
+            id: track.youtubeId,
+            start: track.youtubeStart,
+            music: track.youtubeMusic,
+            url: youtubeUrl(track.youtubeId, track.youtubeStart, track.youtubeMusic),
+          }
+        : null,
+      spotify: track.spotifyId ? { id: track.spotifyId, url: spotifyUrl(track.spotifyId) } : null,
+      linkStatus: track.linkStatus,
+      note: note ? note.body : "",
+      lyrics: lyrics ? { lang: lyrics.lang, body: lyrics.body } : null,
+      translation: translation ? { lang: translation.lang, body: translation.body } : null,
+      chords: chords ? { body: chords.body } : null,
+      releaseAt: entry.releaseAt.toISOString(),
+      phase: entry.phase,
+      editable: track.position > locked,
+    };
+  });
+
+  return {
+    playlist: {
+      id: playlist.id,
+      slug: playlist.slug,
+      status: playlist.status,
+      title: playlist.title,
+      description: playlist.description,
+      creatorName: playlist.creatorName,
+      timezone: playlist.timezone,
+      releaseTime: playlist.releaseTime,
+      startDate: playlist.startDate,
+      calendarMode: playlist.calendarMode,
+      dayLengthSeconds: playlist.dayLengthSeconds,
+      publicUrl: playlist.status === "published" ? `${input.baseUrl}/p/${playlist.slug}` : null,
+      calendarEditable:
+        playlist.status !== "removed" &&
+        calendarEditable(playlist.status, config, tracks.length, now, listenerCount),
+      listenerCount,
+    },
+    tracks: out,
+    limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE },
+    allowShortDays: input.allowShortDays,
+  };
+}

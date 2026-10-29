@@ -1,0 +1,273 @@
+import { describe, expect, it } from "vitest";
+import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
+import { lockedUpTo, toEditorView, type EditorInput } from "./editor";
+
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 11, 1); // 2026-12-01T00:00Z: a faixa 1 é liberada neste instante
+const at = (ms: number) => new Date(ms);
+
+/** Fuso UTC às 00:00: a faixa n é liberada em T0 + (n − 1) dias, e a revelação começa 24 h antes. */
+const playlist = (over: Partial<Playlist> = {}): Playlist => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  slug: "doze-cancoes-k7qx9m2p",
+  editTokenHash: "EDIT_TOKEN_HASH",
+  title: "Doze canções",
+  description: "Uma música por dia",
+  creatorName: "Ana",
+  timezone: "UTC",
+  releaseTime: "00:00",
+  startDate: "2026-12-01",
+  calendarMode: "fixed",
+  dayLengthSeconds: 86_400,
+  status: "published",
+  publishedAt: new Date("2026-11-20T00:00:00Z"),
+  removedAt: null,
+  createdAt: new Date("2026-11-19T00:00:00Z"),
+  updatedAt: new Date("2026-11-19T00:00:00Z"),
+  ...over,
+});
+
+const track = (position: number, over: Partial<Track> = {}): Track => ({
+  id: `track-${position}`,
+  playlistId: "11111111-1111-4111-8111-111111111111",
+  position,
+  title: `Título ${position}`,
+  artist: `Artista ${position}`,
+  coverUrl: `https://img.example/${position}.jpg`,
+  youtubeId: `yt${position}_AAAAAAA`,
+  youtubeStart: 0,
+  youtubeMusic: false,
+  spotifyId: null,
+  linkStatus: "ok",
+  linkCheckedAt: null,
+  createdAt: new Date("2026-11-19T00:00:00Z"),
+  updatedAt: new Date("2026-11-19T00:00:00Z"),
+  ...over,
+});
+
+const input = (n: number, over: Partial<EditorInput> = {}): EditorInput => ({
+  playlist: playlist(),
+  tracks: Array.from({ length: n }, (_, i) => track(i + 1)),
+  notes: new Map(),
+  texts: new Map(),
+  listenerStarts: [],
+  now: at(T0),
+  baseUrl: "https://sereno.example.com",
+  allowShortDays: false,
+  ...over,
+});
+
+describe("toEditorView · a playlist", () => {
+  it("copia os campos e monta o link público só quando publicada", () => {
+    const view = toEditorView(input(1));
+    expect(view.playlist).toEqual({
+      id: "11111111-1111-4111-8111-111111111111",
+      slug: "doze-cancoes-k7qx9m2p",
+      status: "published",
+      title: "Doze canções",
+      description: "Uma música por dia",
+      creatorName: "Ana",
+      timezone: "UTC",
+      releaseTime: "00:00",
+      startDate: "2026-12-01",
+      calendarMode: "fixed",
+      dayLengthSeconds: 86_400,
+      publicUrl: "https://sereno.example.com/p/doze-cancoes-k7qx9m2p",
+      calendarEditable: false,
+      listenerCount: 0,
+    });
+    for (const status of ["draft", "removed"] as const) {
+      expect(
+        toEditorView(input(1, { playlist: playlist({ status }) })).playlist.publicUrl,
+      ).toBeNull();
+    }
+  });
+
+  it("os limites e allowShortDays vêm da configuração", () => {
+    expect(toEditorView(input(0)).limits).toEqual({ maxTracks: 60, maxNote: 600 });
+    expect(toEditorView(input(0)).allowShortDays).toBe(false);
+    expect(toEditorView(input(0, { allowShortDays: true })).allowShortDays).toBe(true);
+  });
+
+  it("calendarEditable: rascunho sempre; publicada só até a primeira liberação", () => {
+    const draft = playlist({ status: "draft" });
+    expect(
+      toEditorView(input(3, { playlist: draft, now: at(T0 + 9 * DAY) })).playlist.calendarEditable,
+    ).toBe(true);
+    expect(toEditorView(input(3, { now: at(T0 - 1) })).playlist.calendarEditable).toBe(true);
+    expect(toEditorView(input(3, { now: at(T0) })).playlist.calendarEditable).toBe(false);
+  });
+
+  it("calendarEditable no modo presente: depende de haver ouvinte; listenerCount conta os inícios", () => {
+    const present = playlist({ calendarMode: "per_listener" });
+    const none = toEditorView(input(3, { playlist: present, now: at(T0 + 9 * DAY) }));
+    expect(none.playlist).toMatchObject({ calendarEditable: true, listenerCount: 0 });
+    const some = toEditorView(
+      input(3, {
+        playlist: present,
+        listenerStarts: [at(T0), at(T0 + DAY)],
+        now: at(T0 + 9 * DAY),
+      }),
+    );
+    expect(some.playlist).toMatchObject({ calendarEditable: false, listenerCount: 2 });
+  });
+
+  it("removida: nada do calendário é editável", () => {
+    const view = toEditorView(
+      input(2, { playlist: playlist({ status: "removed" }), now: at(T0 - DAY) }),
+    );
+    expect(view.playlist.calendarEditable).toBe(false);
+  });
+});
+
+describe("toEditorView · as faixas", () => {
+  it("sai ordenada por posição, qualquer que seja a ordem de entrada", () => {
+    const tracks = [track(3), track(1), track(2)];
+    expect(toEditorView(input(0, { tracks })).tracks.map((t) => t.position)).toEqual([1, 2, 3]);
+  });
+
+  it("campos, links e URLs canônicas", () => {
+    const tracks = [
+      track(1, { youtubeStart: 90, youtubeMusic: true, spotifyId: "4uLU6hMCjMI75M1A2tKUQC" }),
+      track(2, {
+        youtubeId: null,
+        spotifyId: "7ouMYWpwJ422jRcDASZB7P",
+        linkStatus: "broken",
+        coverUrl: null,
+      }),
+    ];
+    const [one, two] = toEditorView(input(0, { tracks })).tracks;
+    expect(one).toMatchObject({
+      id: "track-1",
+      title: "Título 1",
+      artist: "Artista 1",
+      coverUrl: "https://img.example/1.jpg",
+      youtube: {
+        id: "yt1_AAAAAAA",
+        start: 90,
+        music: true,
+        url: "https://music.youtube.com/watch?v=yt1_AAAAAAA&t=90",
+      },
+      spotify: {
+        id: "4uLU6hMCjMI75M1A2tKUQC",
+        url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      },
+      linkStatus: "ok",
+    });
+    expect(two).toMatchObject({
+      youtube: null,
+      spotify: { id: "7ouMYWpwJ422jRcDASZB7P" },
+      linkStatus: "broken",
+      coverUrl: null,
+    });
+  });
+
+  it("bilhete e textos: o original inteiro, ou vazio e null", () => {
+    const note = { trackId: "track-1", body: "um bilhete qualquer" } as TrackNote;
+    const text = (kind: TrackText["kind"], lang: string, body: string) =>
+      ({ trackId: "track-1", kind, lang, body }) as TrackText;
+    const view = toEditorView(
+      input(2, {
+        notes: new Map([["track-1", note]]),
+        texts: new Map([
+          ["track-1", [text("lyrics", "pt-BR", "letra"), text("chords", "und", "C G")]],
+        ]),
+      }),
+    );
+    expect(view.tracks[0]).toMatchObject({
+      note: "um bilhete qualquer",
+      lyrics: { lang: "pt-BR", body: "letra" },
+      translation: null,
+      chords: { body: "C G" },
+    });
+    expect(view.tracks[1]).toMatchObject({
+      note: "",
+      lyrics: null,
+      translation: null,
+      chords: null,
+    });
+  });
+
+  it("a cifra sai sem idioma", () => {
+    const chords = { trackId: "track-1", kind: "chords", lang: "und", body: "C" } as TrackText;
+    const [first] = toEditorView(input(1, { texts: new Map([["track-1", [chords]]]) })).tracks;
+    expect(first!.chords).toEqual({ body: "C" });
+  });
+
+  it("calendário fixo: releaseAt e fase de cada faixa", () => {
+    const view = toEditorView(input(4, { now: at(T0 + DAY + 3_600_000) }));
+    expect(view.tracks.map((t) => [t.releaseAt, t.phase])).toEqual([
+      ["2026-12-01T00:00:00.000Z", "released"],
+      ["2026-12-02T00:00:00.000Z", "released"],
+      ["2026-12-03T00:00:00.000Z", "revealing"],
+      ["2026-12-04T00:00:00.000Z", "locked"],
+    ]);
+  });
+
+  it("modo presente: releaseAt e fase como se o ouvinte começasse agora", () => {
+    const now = at(T0 + 5 * DAY + 7 * 3_600_000);
+    const view = toEditorView(
+      input(3, { playlist: playlist({ calendarMode: "per_listener" }), now }),
+    );
+    expect(view.tracks.map((t) => [t.releaseAt, t.phase])).toEqual([
+      [now.toISOString(), "released"],
+      [at(now.getTime() + DAY).toISOString(), "revealing"],
+      [at(now.getTime() + 2 * DAY).toISOString(), "locked"],
+    ]);
+  });
+});
+
+describe("editable e lockedUpTo", () => {
+  it("rascunho: tudo editável, mesmo com o calendário no passado", () => {
+    const draft = playlist({ status: "draft" });
+    const view = toEditorView(input(3, { playlist: draft, now: at(T0 + 30 * DAY) }));
+    expect(view.tracks.map((t) => t.editable)).toEqual([true, true, true]);
+    expect(lockedUpTo(draft, 3, [], at(T0 + 30 * DAY))).toBe(0);
+  });
+
+  it("publicada: só as que ninguém recebeu (fechada e em revelação são editáveis)", () => {
+    const now = at(T0 + DAY + 3_600_000);
+    const view = toEditorView(input(5, { now }));
+    expect(view.tracks.map((t) => [t.phase, t.editable])).toEqual([
+      ["released", false],
+      ["released", false],
+      ["revealing", true],
+      ["locked", true],
+      ["locked", true],
+    ]);
+    expect(lockedUpTo(playlist(), 5, [], now)).toBe(2);
+  });
+
+  it("a faixa muda de editável no instante exato da liberação", () => {
+    const at2 = (ms: number) =>
+      toEditorView(input(2, { now: at(ms) })).tracks.map((t) => t.editable);
+    expect(at2(T0 - 1)).toEqual([true, true]);
+    expect(at2(T0)).toEqual([false, true]);
+    expect(at2(T0 + DAY - 1)).toEqual([false, true]);
+    expect(at2(T0 + DAY)).toEqual([false, false]);
+  });
+
+  it("modo presente: vale a posição mais avançada entre todos os ouvintes", () => {
+    const present = playlist({ calendarMode: "per_listener" });
+    const now = at(T0 + 10 * DAY);
+    // Um ouvinte novo (nenhuma além da 1ª) e um antigo (as 4 primeiras).
+    const starts = [at(now.getTime() - 100), at(now.getTime() - 3 * DAY)];
+    expect(lockedUpTo(present, 8, starts, now)).toBe(4);
+    expect(
+      toEditorView(input(8, { playlist: present, listenerStarts: starts, now })).tracks.map(
+        (t) => t.editable,
+      ),
+    ).toEqual([false, false, false, false, true, true, true, true]);
+    expect(lockedUpTo(present, 8, [], now)).toBe(0);
+  });
+
+  it("removida: nada é editável", () => {
+    const removed = playlist({ status: "removed" });
+    expect(lockedUpTo(removed, 3, [], at(T0 - DAY))).toBe(3);
+    expect(
+      toEditorView(input(3, { playlist: removed, now: at(T0 - DAY) })).tracks.every(
+        (t) => !t.editable,
+      ),
+    ).toBe(true);
+  });
+});

@@ -25,6 +25,25 @@ export async function findByEditTokenHash(
   return row;
 }
 
+/**
+ * Para quem vai mudar a playlist: segura a linha até o fim da transação. Duas mutações da mesma
+ * playlist (o limite de 60 faixas, a posição da próxima, a ordem) passam a ser uma de cada vez, e
+ * um ouvinte que começa no modo presente espera, porque a chave estrangeira também trava a linha.
+ * Só faz sentido dentro de `db.transaction`.
+ */
+export async function lockByEditTokenHash(
+  db: Executor,
+  editTokenHash: string,
+): Promise<Playlist | undefined> {
+  const [row] = await db
+    .select()
+    .from(playlists)
+    .where(eq(playlists.editTokenHash, editTokenHash))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
 export async function findBySlug(db: Executor, slug: string): Promise<Playlist | undefined> {
   const [row] = await db.select().from(playlists).where(eq(playlists.slug, slug)).limit(1);
   return row;
