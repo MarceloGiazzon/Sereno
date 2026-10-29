@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A marca do cabeçalho (.brand__mark): círculo de destaque com anel suave, sobre o fundo da página.
+       O anel fica dentro do círculo central de 80% do lado, a área segura dos ícones maskable. -->
+  <rect width="512" height="512" fill="#f7f6f2"/>
+  <circle cx="256" cy="256" r="174" fill="#e2edf2"/>
+  <circle cx="256" cy="256" r="92" fill="#2f6f8f"/>
+</svg>

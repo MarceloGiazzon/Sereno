@@ -3,13 +3,20 @@ import { headers } from "next/headers";
 import { IconSprite } from "@/components/icons/IconSprite";
 import { THEME_INIT_SCRIPT } from "@/components/layout/theme";
 import { createT, getLocale } from "@/i18n";
+import { env } from "@/server/env";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import "@/styles/components.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = createT(getLocale(await headers()));
-  return { title: t("app.name"), description: t("app.tagline") };
+  // A base das URLs absolutas (imagem OG). O Next resolve a imagem de `/p/<slug>` no nível do layout,
+  // então definida só na página ela não vale ali, e o servidor avisa que caiu em `localhost`.
+  return {
+    metadataBase: new URL(env().publicUrl),
+    title: t("app.name"),
+    description: t("app.tagline"),
+  };
 }
 
 // `cover` é o que faz o `env(safe-area-inset-bottom)` da barra de ações valer em iPhones com notch.
