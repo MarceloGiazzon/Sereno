@@ -1,0 +1,19 @@
+# Só o que o build precisa. O .env fica de fora: as variáveis vêm do compose, nunca da imagem.
+.git
+.github
+.claude
+.next
+node_modules
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+.env
+.env.*
+deploy
+docs
+mockup
+spikes
+AnaliseInicial
+Dockerfile
+.dockerignore

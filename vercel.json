@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/notify", "schedule": "5 11 * * *" },
+    { "path": "/api/cron/revalidate-links", "schedule": "0 4 * * *" }
+  ]
+}
