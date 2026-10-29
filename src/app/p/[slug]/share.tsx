@@ -40,7 +40,11 @@ export interface OgCoverage {
  * Os textos da imagem, já sem o que as fontes não desenham (ver `og-glyphs.ts`). `null` é a playlist
  * removida: a imagem fica só com a marca.
  */
-export function ogCardText(playlist: PublicPlaylist | null, t: TFunction, fonts: OgCoverage): OgCardText {
+export function ogCardText(
+  playlist: PublicPlaylist | null,
+  t: TFunction,
+  fonts: OgCoverage,
+): OgCardText {
   const brand = t("app.brand");
   const tagline = keepCovered(t("app.tagline"), fonts.sans);
   if (!playlist) return { brand, title: t("app.name"), byline: null, tagline };
@@ -54,7 +58,13 @@ export function ogCardText(playlist: PublicPlaylist | null, t: TFunction, fonts:
   };
 }
 
-const COLORS = { bg: "#f7f6f2", ink: "#1d1c21", ink2: "#56535d", accent: "#2f6f8f", soft: "#e2edf2" };
+const COLORS = {
+  bg: "#f7f6f2",
+  ink: "#1d1c21",
+  ink2: "#56535d",
+  accent: "#2f6f8f",
+  soft: "#e2edf2",
+};
 
 /** Títulos longos (até 80 caracteres) descem de tamanho para caber em até três linhas. */
 function titleSize(title: string): number {
@@ -79,7 +89,15 @@ export function OgCard({ text }: { text: OgCardText }) {
         fontFamily: "Sans",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 20, fontFamily: "Serif", fontSize: 36 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 20,
+          fontFamily: "Serif",
+          fontSize: 36,
+        }}
+      >
         <div
           style={{
             width: 18,

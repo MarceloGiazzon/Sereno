@@ -31,7 +31,14 @@ const playlist: PublicPlaylist = {
 };
 
 // Nem a faixa já liberada pode aparecer no compartilhamento: quem vê o card ainda não abriu a playlist.
-const SECRETS = ["Faixa Secreta", "Artista Secreto", "ytSECRET123", "spSECRET456", "capa-secreta", "bilhete secreto"];
+const SECRETS = [
+  "Faixa Secreta",
+  "Artista Secreto",
+  "ytSECRET123",
+  "spSECRET456",
+  "capa-secreta",
+  "bilhete secreto",
+];
 const released: ListenerTrack = {
   position: 1,
   phase: "released",
@@ -121,7 +128,11 @@ describe("ogCardText e OgCard", () => {
   });
 
   it("tira o que as fontes não desenham; o que sobra vazio vira a marca ou some", () => {
-    const text = ogCardText({ ...playlist, title: "🎄 Natal 音楽 ❤️", creatorName: "🎅" }, t, coverage);
+    const text = ogCardText(
+      { ...playlist, title: "🎄 Natal 音楽 ❤️", creatorName: "🎅" },
+      t,
+      coverage,
+    );
     expect(text.title).toBe("Natal");
     expect(text.byline).toBeNull();
     expect(ogCardText({ ...playlist, title: "音楽" }, t, coverage).title).toBe("Sereno");

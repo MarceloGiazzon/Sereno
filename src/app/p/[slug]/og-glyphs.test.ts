@@ -10,13 +10,18 @@ type Subtable = Uint8Array | { bytes: Uint8Array; platform: number; encoding: nu
  * explícita, cada uma entra como Windows Unicode (3, 1).
  */
 function fontWith(entries: Subtable[]): Uint8Array {
-  const subtables = entries.map((e) => (e instanceof Uint8Array ? { bytes: e, platform: 3, encoding: 1 } : e));
+  const subtables = entries.map((e) =>
+    e instanceof Uint8Array ? { bytes: e, platform: 3, encoding: 1 } : e,
+  );
   const cmapHeader = 4 + subtables.length * 8;
   const cmapLength = cmapHeader + subtables.reduce((sum, s) => sum + s.bytes.length, 0);
   const font = new Uint8Array(12 + 16 + cmapLength);
   const view = new DataView(font.buffer);
   view.setUint16(4, 1); // uma tabela
-  font.set([..."cmap"].map((c) => c.charCodeAt(0)), 12);
+  font.set(
+    [..."cmap"].map((c) => c.charCodeAt(0)),
+    12,
+  );
   const cmap = 28;
   view.setUint32(12 + 8, cmap);
   view.setUint16(cmap + 2, subtables.length);
@@ -114,9 +119,17 @@ describe("coveredCodePoints", () => {
   });
 
   it("ignora subtabelas que não são Unicode, como a de símbolos (3, 0)", () => {
-    const symbol = { bytes: format4([{ start: 0xf041, end: 0xf041, delta: 1 }]), platform: 3, encoding: 0 };
+    const symbol = {
+      bytes: format4([{ start: 0xf041, end: 0xf041, delta: 1 }]),
+      platform: 3,
+      encoding: 0,
+    };
     const mac = { bytes: format12([[0x42, 0x42, 1]]), platform: 1, encoding: 0 };
-    const unicode = { bytes: format4([{ start: 0x41, end: 0x41, delta: 1 }]), platform: 0, encoding: 3 };
+    const unicode = {
+      bytes: format4([{ start: 0x41, end: 0x41, delta: 1 }]),
+      platform: 0,
+      encoding: 3,
+    };
     expect(sorted(coveredCodePoints(fontWith([symbol, mac, unicode])))).toEqual([0x41]);
     expect(() => coveredCodePoints(fontWith([symbol]))).toThrow("formato 4 ou 12");
   });
@@ -131,7 +144,8 @@ describe("coveredCodePoints", () => {
   it("na Noto Serif do projeto, cobre o português e não cobre emoji nem CJK", () => {
     const font = readFileSync(join(process.cwd(), "assets/fonts/NotoSerif-Regular.ttf"));
     const covered = coveredCodePoints(font);
-    for (const char of "AzçãéÔ—€“”«»¿¡ñ") expect(covered.has(char.codePointAt(0)!), char).toBe(true);
+    for (const char of "AzçãéÔ—€“”«»¿¡ñ")
+      expect(covered.has(char.codePointAt(0)!), char).toBe(true);
     for (const char of ["😀", "音"]) expect(covered.has(char.codePointAt(0)!), char).toBe(false);
   });
 });

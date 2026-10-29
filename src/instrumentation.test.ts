@@ -9,7 +9,9 @@ vi.mock("./server/db/migrate", () => ({
     calls.push("migrate:end");
   }),
 }));
-vi.mock("./server/jobs/scheduler", () => ({ startScheduler: vi.fn(() => calls.push("scheduler")) }));
+vi.mock("./server/jobs/scheduler", () => ({
+  startScheduler: vi.fn(() => calls.push("scheduler")),
+}));
 
 const { register } = await import("./instrumentation");
 
