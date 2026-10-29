@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // O AGENTS.md manda abrir o app em 127.0.0.1; o Next 16 bloqueia os recursos de dev (HMR) de uma origem
   // que não seja a do próprio servidor (localhost), e sem eles a página não hidrata.
   allowedDevOrigins: ["127.0.0.1"],
+  // O token de edição viaja na URL (/e/<token> e /api/edit/<token>); o log de pedidos do `next dev` imprime
+  // o caminho inteiro, então esses dois prefixos ficam fora dele.
+  logging: { incomingRequests: { ignore: [/^\/e\//, /^\/api\/edit\//] } },
   async headers() {
     return [
       {
