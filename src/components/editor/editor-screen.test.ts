@@ -1,0 +1,302 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { getDictionary } from "@/i18n";
+import type { EditorView } from "@/server/views/editor";
+import { Editor } from "./Editor";
+import { TOKEN, makeTrack, makeView } from "./fixtures";
+import { pickEditorMessages } from "./messages";
+
+// O que cada clique faz (fila, pedidos, diálogo) foi visto no navegador e está nos testes da fila e do
+// estado; aqui se confere o que a tela mostra para cada `EditorView` que o servidor pode mandar.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
+
+const EDIT_URL = `http://sereno.exemplo/e/${TOKEN}`;
+const messages = pickEditorMessages(getDictionary("pt-BR"));
+
+const render = (view: EditorView) =>
+  renderToStaticMarkup(
+    createElement(Editor, {
+      initial: view,
+      token: TOKEN,
+      editUrl: EDIT_URL,
+      messages,
+      locale: "pt-BR",
+    }),
+  );
+
+/** O trecho do HTML de uma faixa (a que começa em `Dia N`). */
+const articles = (html: string) => html.match(/<article[\s\S]*?<\/article>/g) ?? [];
+
+describe("rascunho novo", () => {
+  const html = render(makeView([]));
+
+  it("as três partes: Sobre a playlist, Faixas e o campo de adicionar", () => {
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).toContain("Sobre a playlist");
+    expect(html).toContain('id="tracks-title"');
+    expect(html).toContain("Ainda sem faixas. Cole um link abaixo para começar.");
+    expect(html).toContain("Adicionar o dia 1");
+    expect(html).toContain('id="new-link"');
+  });
+
+  it("o indicador começa em 'Rascunho salvo'", () => {
+    expect(html).toContain('<span class="save-state" role="status" data-state="idle">');
+    expect(html).toContain("Rascunho salvo");
+  });
+
+  it("publicar está bloqueado e diz o motivo", () => {
+    expect(html).toMatch(
+      /<button class="btn btn--primary" type="button" disabled=""[^>]*aria-describedby="publish-hint"/,
+    );
+    expect(html).toContain("Dê um título à playlist para publicar.");
+  });
+
+  it("sem faixa, o motivo de publicar é a faixa (com título)", () => {
+    const withTitle = render(makeView([], { title: "Dez" }));
+    expect(withTitle).toContain("Adicione ao menos uma faixa para publicar.");
+  });
+
+  it("o link de edição e o painel de compartilhar só existem depois de publicar", () => {
+    expect(html).not.toContain("share-title");
+    expect(html).not.toContain(TOKEN);
+  });
+
+  it("calendário: data, horário, fuso e os dois modos, com o atual marcado", () => {
+    expect(html).toContain('id="pl-start"');
+    expect(html).toContain('value="2026-12-01"');
+    expect(html).toContain('value="08:00"');
+    expect(html).toMatch(
+      /<option value="America\/Sao_Paulo" selected="">Brasília \(America\/Sao_Paulo\)<\/option>/,
+    );
+    expect(html).toMatch(/id="mode-fixed"[^>]*checked=""/);
+    expect(html).not.toMatch(/id="mode-listener"[^>]*checked=""/);
+    expect(html).toContain("Todos juntos");
+    expect(html).toContain("No ritmo de cada um");
+  });
+
+  it("os campos do calendário estão habilitados enquanto é rascunho", () => {
+    for (const id of ["pl-start", "pl-time", "pl-tz", "mode-fixed", "mode-listener"]) {
+      expect(html).not.toMatch(new RegExp(`id="${id}"[^>]*disabled`));
+    }
+    expect(html).not.toContain("O calendário não muda depois");
+  });
+});
+
+describe("rascunho com faixas", () => {
+  const tracks = [
+    makeTrack(1, { note: "Um bilhete com várias palavras aqui." }),
+    makeTrack(2),
+    makeTrack(3, {
+      spotify: { id: "s".repeat(22), url: "https://open.spotify.com/track/" + "s".repeat(22) },
+      note: "Outro bilhete com bastante texto.",
+    }),
+  ];
+  const html = render(makeView(tracks, { title: "Dezembro", creatorName: "Ana" }));
+
+  it("a primeira faixa vem aberta e as outras recolhidas, em ordem", () => {
+    const list = articles(html);
+    expect(list).toHaveLength(3);
+    expect(list[0]).not.toContain("track-editor--collapsed");
+    expect(list[1]).toContain("track-editor--collapsed");
+    expect(list[2]).toContain("track-editor--collapsed");
+    expect(list[1]).toContain("Dia 2 · Música 2");
+    expect(list[2]).toContain("Dia 3 · Música 3");
+  });
+
+  it("recolhida: artista, de onde vem e se tem bilhete", () => {
+    const list = articles(html);
+    expect(list[1]).toContain("Artista 2 · YouTube");
+    expect(list[1]).toContain("Sem bilhete");
+    expect(list[2]).toContain("Artista 3 · YouTube + Spotify · bilhete pronto");
+    expect(list[2]).not.toContain("Sem bilhete");
+  });
+
+  it("aberta: título, artista, bilhete com contador, links e as ações", () => {
+    const first = articles(html)[0]!;
+    expect(first).toContain('value="Música 1"');
+    expect(first).toContain('value="Artista 1"');
+    expect(first).toContain("Um bilhete com várias palavras aqui.");
+    expect(first).toContain("36 / 600");
+    expect(first).toContain('aria-label="Mover para baixo"');
+    expect(first).toContain('aria-label="Remover faixa"');
+    expect(first).toContain("Recolher o dia 1");
+    expect(first).toMatch(/<span class="badge badge--accent">YouTube<\/span>/);
+    expect(first).toContain("www.youtube.com/watch?v=");
+    // O outro link é opcional: um campo para colar, com a dica.
+    expect(first).toContain("Link do Spotify");
+    expect(first).toContain("(opcional)");
+  });
+
+  it("a primeira não sobe e (sendo a única aberta) o que não pode mover vem desabilitado", () => {
+    const first = articles(html)[0]!;
+    expect(first).toMatch(
+      /aria-label="Mover para cima"[^>]*disabled=""|disabled=""[^>]*aria-label="Mover para cima"/,
+    );
+    expect(first).not.toMatch(/aria-label="Mover para baixo"[^>]*disabled=""/);
+  });
+
+  it("o resumo conta as faixas (a data só aparece no navegador)", () => {
+    expect(html).toContain("3 faixas");
+    expect(html).not.toContain("· até");
+  });
+
+  it("com título e faixa, publicar está liberado e sem aviso", () => {
+    expect(html).toMatch(/<button class="btn btn--primary" type="button">Publicar<\/button>/);
+    expect(html).not.toContain("publish-hint");
+  });
+
+  it("os dados da playlist chegam nos campos", () => {
+    expect(html).toMatch(/id="pl-title"[^>]*value="Dezembro"/);
+    expect(html).toMatch(/id="pl-creator"[^>]*value="Ana"/);
+  });
+
+  it("uma faixa só: '1 faixa'", () => {
+    expect(render(makeView([makeTrack(1)]))).toContain("1 faixa");
+  });
+});
+
+describe("texto da pessoa vai como texto", () => {
+  it("título, artista e bilhete com aspas e marcação não escapam do HTML", () => {
+    const hostile = `"><img src=x onerror=alert(1)> & <b>`;
+    const html = render(
+      makeView([makeTrack(1, { title: hostile, artist: hostile, note: hostile })], {
+        title: hostile,
+      }),
+    );
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&quot;&gt;&lt;img src=x onerror=alert(1)&gt; &amp; &lt;b&gt;");
+  });
+});
+
+describe("modo presente", () => {
+  it("o modo 'no ritmo de cada um' vem marcado", () => {
+    const html = render(makeView([makeTrack(1)], { calendarMode: "per_listener" }));
+    expect(html).toMatch(/id="mode-listener"[^>]*checked=""/);
+    expect(html).not.toMatch(/id="mode-fixed"[^>]*checked=""/);
+  });
+});
+
+describe("fuso fora da lista", () => {
+  it("entra na lista e vem escolhido", () => {
+    const html = render(makeView([], { timezone: "Pacific/Auckland" }));
+    expect(html).toMatch(
+      /<option value="Pacific\/Auckland" selected="">Pacific\/Auckland<\/option>/,
+    );
+  });
+});
+
+describe("publicada, com a primeira faixa já liberada", () => {
+  const view = makeView(
+    [
+      makeTrack(1, { editable: false, phase: "released", note: "Bilhete da primeira faixa aqui." }),
+      makeTrack(2),
+      makeTrack(3),
+    ],
+    {
+      title: "Dezembro",
+      status: "published",
+      slug: "dezembro-k7qx9m2p",
+      publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+      calendarEditable: false,
+      listenerCount: 1,
+    },
+  );
+  const html = render(view);
+
+  it("o painel de compartilhar traz os dois links e o aviso do link secreto", () => {
+    expect(html).toContain('id="share-title"');
+    expect(html).toMatch(
+      /id="public-link"[^>]*value="http:\/\/sereno.exemplo\/p\/dezembro-k7qx9m2p"/,
+    );
+    expect(html).toMatch(
+      new RegExp(`id="edit-link"[^>]*value="${EDIT_URL.replaceAll("/", "\\/")}"`),
+    );
+    expect(html).toContain("Link de edição (secreto)");
+    expect(html).toContain("Guarde o link de edição.");
+  });
+
+  it("a barra mostra 'Publicada' e o atalho para a playlist, sem referrer", () => {
+    expect(html).toMatch(
+      /<a class="btn" href="http:\/\/sereno.exemplo\/p\/dezembro-k7qx9m2p" target="_blank" rel="noreferrer">Abrir a playlist<\/a>/,
+    );
+    expect(html).toMatch(
+      /<button class="btn btn--primary" type="button" disabled="">[\s\S]*?Publicada<\/button>/,
+    );
+    expect(html).not.toContain(">Publicar<");
+  });
+
+  it("o indicador diz 'Alterações salvas' (não 'Rascunho')", () => {
+    expect(html).toContain("Alterações salvas");
+    expect(html).not.toContain("Rascunho salvo");
+  });
+
+  it("o calendário trava, com o motivo", () => {
+    for (const id of ["pl-start", "pl-time", "pl-tz", "mode-fixed", "mode-listener"]) {
+      expect(html).toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
+    }
+    expect(html).toContain("O calendário não muda depois que a primeira faixa chega a alguém.");
+  });
+
+  it("a faixa liberada mostra o selo e não vem aberta; a primeira editável vem aberta", () => {
+    const list = articles(html);
+    expect(list[0]).toContain("track-editor--collapsed");
+    expect(list[0]).toContain("Liberada");
+    expect(list[1]).not.toContain("track-editor--collapsed");
+    // A de cima é travada: a aberta não sobe.
+    expect(list[1]).toMatch(
+      /aria-label="Mover para cima"[^>]*disabled=""|disabled=""[^>]*aria-label="Mover para cima"/,
+    );
+  });
+});
+
+describe("faixa liberada aberta", () => {
+  it("campos desabilitados, sem mover nem remover, e o motivo", () => {
+    const view = makeView([makeTrack(1, { editable: false, note: "x y z w" })], {
+      status: "published",
+      title: "Dez",
+      slug: "dez-k7qx9m2p",
+      publicUrl: "http://sereno.exemplo/p/dez-k7qx9m2p",
+    });
+    // `initialState` não abre travada; a pessoa abre tocando nela. Aqui só se confere a linha recolhida.
+    const html = render(view);
+    expect(articles(html)[0]).toContain("Liberada");
+    expect(articles(html)[0]).toContain("Ver o dia 1");
+  });
+});
+
+describe("playlist removida pela moderação (D-005)", () => {
+  const view = makeView([makeTrack(1, { editable: false }), makeTrack(2, { editable: false })], {
+    status: "removed",
+    title: "Dez",
+    calendarEditable: false,
+  });
+  const html = render(view);
+
+  it("avisa, não tem barra de ações, adicionar faixa nem painel de compartilhar", () => {
+    expect(html).toContain("Esta playlist foi removida pela moderação.");
+    expect(html).not.toContain("action-bar");
+    expect(html).not.toContain('id="new-link"');
+    expect(html).not.toContain("share-title");
+  });
+
+  it("nenhum campo da playlist pode ser alterado", () => {
+    for (const id of ["pl-title", "pl-desc", "pl-creator", "pl-start", "pl-time", "pl-tz"]) {
+      expect(html).toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
+    }
+  });
+
+  it("a dica 'o calendário não muda' é de playlist publicada, não de removida", () => {
+    expect(html).not.toContain("O calendário não muda depois");
+  });
+
+  it("as faixas não dizem 'Liberada' nem 'Sem bilhete': nada foi liberado, só travou", () => {
+    expect(html).not.toContain("Liberada");
+    expect(html).not.toContain("Sem bilhete");
+  });
+
+  it("nenhuma faixa vem aberta", () => {
+    expect(articles(html).every((a) => a.includes("track-editor--collapsed"))).toBe(true);
+  });
+});

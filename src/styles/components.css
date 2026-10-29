@@ -714,3 +714,59 @@
 /* O ✓ de "ouvida" na lista (o protótipo o pinta pela classe `.day--done` do item; no app o
    `HeardMarker` decide sozinho, no cliente, e o item vem do servidor). */
 .day__status--done { color: var(--c-accent); }
+
+/* Editor (T35): o que o protótipo não mostra. */
+.icon--flip { transform: rotate(180deg); }
+
+/* A faixa recolhida inteira é um botão: o toque abre o editor, com a área mínima de toque. */
+.track-editor__open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.track-editor__open:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+.save-state[data-state="saving"] .save-state__dot { background: var(--c-ink-3); }
+.save-state[data-state="error"] { color: var(--c-warn); }
+.save-state[data-state="error"] .save-state__dot { background: var(--c-warn); }
+
+/* Campo e botão desabilitados (faixa já liberada, calendário travado, "Publicar" sem título). O protótipo não os mostra. */
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  background: var(--c-surface-2);
+  color: var(--c-ink-3);
+  cursor: not-allowed;
+}
+.btn:disabled,
+.icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.segmented input:disabled + label { opacity: 0.55; cursor: not-allowed; }
+
+/* O foco que a página leva ao painel de compartilhar não precisa de contorno (não é um controle). */
+[tabindex="-1"]:focus { outline: none; }
+
+/* Confirmação de publicar. */
+.dialog {
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-l);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-2);
+}
+.dialog::backdrop { background: color-mix(in srgb, var(--c-ink) 45%, transparent); }

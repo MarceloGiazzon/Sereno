@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from "vitest";
+import { editorApi } from "./api";
+import { TOKEN, makeView } from "./fixtures";
+
+const reply = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : typeof body === "string" ? body : JSON.stringify(body), {
+    status,
+  });
+
+function fake(response: Response | Error) {
+  return vi.fn<typeof fetch>(async () => {
+    if (response instanceof Error) throw response;
+    return response;
+  });
+}
+
+describe("editorApi", () => {
+  it("cada rota usa o método e o caminho de 05-api.md, com o token codificado", async () => {
+    const doFetch = fake(reply(200, makeView()));
+    const api = editorApi(TOKEN, doFetch);
+    await api.get();
+    await api.patchPlaylist({ title: "x" });
+    await api.addTrack({ url: "https://youtu.be/dQw4w9WgXcQ" });
+    await api.patchTrack("t-1", { note: "n" });
+    await api.deleteTrack("t-1");
+    await api.reorder(["a", "b"]);
+    await api.publish();
+    const sent = doFetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`);
+    expect(sent).toEqual([
+      `GET /api/edit/${TOKEN}`,
+      `PATCH /api/edit/${TOKEN}`,
+      `POST /api/edit/${TOKEN}/tracks`,
+      `PATCH /api/edit/${TOKEN}/tracks/t-1`,
+      `DELETE /api/edit/${TOKEN}/tracks/t-1`,
+      `PUT /api/edit/${TOKEN}/tracks/order`,
+      `POST /api/edit/${TOKEN}/publish`,
+    ]);
+  });
+
+  it("manda JSON só quando há corpo", async () => {
+    const doFetch = fake(reply(200, makeView()));
+    const api = editorApi(TOKEN, doFetch);
+    await api.patchPlaylist({ title: "x", description: null });
+    await api.reorder(["a"]);
+    await api.get();
+    const [, patch] = doFetch.mock.calls[0]!;
+    expect(patch?.headers).toEqual({ "Content-Type": "application/json" });
+    expect(JSON.parse(patch?.body as string)).toEqual({ title: "x", description: null });
+    expect(JSON.parse(doFetch.mock.calls[1]![1]?.body as string)).toEqual({ trackIds: ["a"] });
+    expect(doFetch.mock.calls[2]![1]?.body).toBeUndefined();
+    expect(doFetch.mock.calls[2]![1]?.headers).toBeUndefined();
+  });
+
+  it("um token ou id estranho não escapa do caminho", async () => {
+    const doFetch = fake(reply(200, makeView()));
+    const api = editorApi("a/b?c", doFetch);
+    await api.deleteTrack("../x");
+    expect(doFetch.mock.calls[0]![0]).toBe("/api/edit/a%2Fb%3Fc/tracks/..%2Fx");
+  });
+
+  it("sucesso devolve a view", async () => {
+    const view = makeView();
+    expect(await editorApi(TOKEN, fake(reply(200, view))).get()).toEqual({ ok: true, view });
+    expect(await editorApi(TOKEN, fake(reply(201, view))).addTrack({ url: "x" })).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("erro no formato de 05 volta com status, código e mensagem", async () => {
+    const response = reply(409, { error: { code: "LOCKED", message: "Já liberada." } });
+    expect(await editorApi(TOKEN, fake(response)).patchTrack("t", {})).toEqual({
+      ok: false,
+      status: 409,
+      code: "LOCKED",
+      message: "Já liberada.",
+    });
+  });
+
+  it("rede fora do ar é status 0 e NETWORK", async () => {
+    expect(await editorApi(TOKEN, fake(new TypeError("Failed to fetch"))).get()).toEqual({
+      ok: false,
+      status: 0,
+      code: "NETWORK",
+      message: "",
+    });
+  });
+
+  it("resposta que não é do app (proxy, HTML, vazia) é INTERNAL, com o status que veio", async () => {
+    for (const response of [
+      reply(502, "<html>Bad Gateway</html>"),
+      reply(500),
+      reply(404, "null"),
+    ]) {
+      const result = await editorApi(TOKEN, fake(response)).get();
+      expect(result).toMatchObject({ ok: false, code: "INTERNAL", message: "" });
+    }
+    expect((await editorApi(TOKEN, fake(reply(502, "x"))).get()).ok).toBe(false);
+  });
+
+  it("200 sem uma view é erro, não uma tela vazia", async () => {
+    for (const body of [{}, "texto", null, { playlist: {} }, []]) {
+      const result = await editorApi(TOKEN, fake(reply(200, body))).get();
+      expect(result, JSON.stringify(body)).toMatchObject({ ok: false, code: "INTERNAL" });
+    }
+  });
+});

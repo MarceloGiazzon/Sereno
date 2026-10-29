@@ -32,7 +32,24 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (a) por ora. A (b) mexe na T24 (revisão humana pendente) para um caso raro e de pouco custo para quem espera.
 - **Status:** aberta
 
+### D-006 · Onde fica o botão de apagar a playlist?
+- **Tarefa:** T35
+- **Contexto:** a rota `DELETE /api/edit/:token` existe desde a T25 (apaga a playlist e tudo em cascata, 204), mas nenhuma tarefa do plano põe um botão para ela no editor: a lista de componentes de 06 (`ActionBar`, `SharePanel`...) e os arquivos da T35 não o citam, e a T44 (moderação) é sobre denúncias, não sobre o criador apagar a própria playlist. Sem o botão, quem quer retirar uma playlist só consegue pela API.
+- **Dúvida:** o editor da primeira versão precisa de um "Apagar playlist"?
+- **Opções:** (a) não, fica para depois do lançamento e a rota serve a quem usa `curl` (como em `exemplos-curl.md`); (b) um botão no fim do `SharePanel` (e, para rascunho, no fim da página), com confirmação que pede para digitar o título; (c) só para rascunho.
+- **Minha sugestão:** (b), numa tarefa pequena depois da T35, porque o produto não tem conta e o link de edição é a única forma de a pessoa retirar o que publicou (privacidade). Deixei a T35 sem ele para não acrescentar requisito.
+- **Status:** aberta
+
 ## Decididas
+
+### D-007 · "Pré-visualizar" fica fora do editor até a T46
+- **Tarefa:** T35
+- **Contexto:** 06 manda a `ActionBar` ter "Pré-visualizar" (abre `/e/<token>/previa`), mas essa rota é da T46 (M2). Um botão que leva a um 404 num marco M1 é pior que a falta dele.
+- **Dúvida:** pôr o botão agora (levando a um 404 até a T46) ou só quando a rota existir?
+- **Opções:** (a) omitir até a T46 e ela acrescenta o botão; (b) pôr já.
+- **Minha sugestão:** (a).
+- **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `ActionBar` não tem o botão; a T46 o acrescenta (a chave `editor.preview` do i18n já existe e fica reservada: o teste de chaves a deixa de fora das "sem uso").
+
 
 ### D-005 · O que o criador pode fazer numa playlist removida pela moderação
 - **Tarefa:** T22
@@ -48,7 +65,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** o que fazer com bilhetes de 0 ou 1 palavra enquanto a faixa está em `revealing`.
 - **Opções:** (a) exigir pelo menos 2 palavras ao salvar o bilhete (erro de validação na T22); (b) a `toListenerView` não envia `RevealPayload` quando `n < 2` e só mostra o bilhete na liberação, sem restringir o criador; (c) aceitar como está.
 - **Minha sugestão:** (b), na T24, com um aviso no editor (T35) de que bilhetes de uma palavra só aparecem na hora. Garante o anti-spoiler por construção e deixa o criador escrever "Saudade.".
-- **Status:** decidida em 2026-10-28, **provisoriamente e pela IA, à espera de revisão humana** (a T24 pede revisão): opção (b), mas ampliada de "menos de 2" para "menos de 3 palavras". Com 2 palavras o motor, que nunca mostra a ordem certa, entrega a certa por eliminação (a outra), como um teste novo mostra em 50 sementes; então embaralhar 1 ou 2 palavras não esconde nada. `core/reveal` ganhou `MIN_SCRAMBLE_WORDS = 3` e `canScramble(n)`; `toListenerView` manda `reveal: null` para bilhetes mais curtos, que só aparecem na liberação, e o criador não é restringido. Falta na T35 o aviso no editor de que bilhetes de 1 ou 2 palavras só aparecem na hora. Para reverter, basta mudar `MIN_SCRAMBLE_WORDS`.
+- **Status:** decidida em 2026-10-28, **provisoriamente e pela IA, à espera de revisão humana** (a T24 pede revisão): opção (b), mas ampliada de "menos de 2" para "menos de 3 palavras". Com 2 palavras o motor, que nunca mostra a ordem certa, entrega a certa por eliminação (a outra), como um teste novo mostra em 50 sementes; então embaralhar 1 ou 2 palavras não esconde nada. `core/reveal` ganhou `MIN_SCRAMBLE_WORDS = 3` e `canScramble(n)`; `toListenerView` manda `reveal: null` para bilhetes mais curtos, que só aparecem na liberação, e o criador não é restringido. O aviso no editor de que bilhetes de 1 ou 2 palavras só aparecem na hora está em `TrackEditor` (T35). Para reverter, basta mudar `MIN_SCRAMBLE_WORDS`.
 
 ### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
 - **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)

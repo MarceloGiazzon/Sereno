@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { getDictionary } from "@/i18n";
+import { createListenerFormat } from "../listener/format";
+import { makeTrack, makeView } from "./fixtures";
+import { firstReleaseText, platformLabel, releaseLabel, tracksSummary } from "./labels";
+import { makeT, pickEditorMessages } from "./messages";
+
+const t = makeT(pickEditorMessages(getDictionary("pt-BR")));
+const format = createListenerFormat("pt-BR", "America/Sao_Paulo", "1970-01-01T00:00:00.000Z");
+const S = "s".repeat(22);
+
+describe("platformLabel", () => {
+  it("diz de onde a faixa toca", () => {
+    const yt = makeTrack(1);
+    expect(platformLabel(yt, t)).toBe("YouTube");
+    expect(platformLabel({ ...yt, youtube: { ...yt.youtube!, music: true } }, t)).toBe(
+      "YouTube Music",
+    );
+    expect(platformLabel({ ...yt, youtube: null, spotify: { id: S, url: "u" } }, t)).toBe(
+      "Spotify",
+    );
+    expect(platformLabel({ ...yt, spotify: { id: S, url: "u" } }, t)).toBe("YouTube + Spotify");
+  });
+});
+
+describe("releaseLabel", () => {
+  const view = makeView([makeTrack(1, { releaseAt: "2026-12-01T11:00:00.000Z" })]);
+
+  it("dia da semana, data e hora no fuso da playlist (8h em Brasília = 11h UTC)", () => {
+    expect(releaseLabel(view.tracks[0]!, view.playlist, format)).toBe("ter., 1 de dez. · 8:00");
+  });
+
+  it("no fuso da playlist, não no de quem olha", () => {
+    const lisbon = createListenerFormat("pt-BR", "Europe/Lisbon", "1970-01-01T00:00:00.000Z");
+    expect(releaseLabel(view.tracks[0]!, view.playlist, lisbon)).toBe("ter., 1 de dez. · 11:00");
+  });
+
+  it("vazio antes da hidratação e no modo presente (cada pessoa tem o seu dia)", () => {
+    expect(releaseLabel(view.tracks[0]!, view.playlist, null)).toBe("");
+    const perListener = { ...view.playlist, calendarMode: "per_listener" as const };
+    expect(releaseLabel(view.tracks[0]!, perListener, format)).toBe("");
+  });
+});
+
+describe("tracksSummary", () => {
+  it("conta as faixas; com a data da última só depois da hidratação e no modo 'todos juntos'", () => {
+    const view = makeView([
+      makeTrack(1, { releaseAt: "2026-12-01T11:00:00.000Z" }),
+      makeTrack(2, { releaseAt: "2026-12-03T11:00:00.000Z" }),
+    ]);
+    expect(tracksSummary(view, null, t)).toBe("2 faixas");
+    expect(tracksSummary(view, format, t)).toBe("2 faixas · até 3 de dez.");
+    expect(
+      tracksSummary(
+        { ...view, playlist: { ...view.playlist, calendarMode: "per_listener" } },
+        format,
+        t,
+      ),
+    ).toBe("2 faixas");
+  });
+
+  it("uma, e nenhuma", () => {
+    expect(tracksSummary(makeView([makeTrack(1)]), null, t)).toBe("1 faixa");
+    expect(tracksSummary(makeView([]), format, t)).toBe("0 faixas");
+  });
+});
+
+describe("firstReleaseText", () => {
+  it("diz quando chega a primeira música", () => {
+    const view = makeView([makeTrack(1, { releaseAt: "2026-12-01T11:00:00.000Z" })]);
+    expect(firstReleaseText(view, format, t)).toBe(
+      "A primeira música chega em ter., 1 de dez., 8:00.",
+    );
+  });
+
+  it("modo presente: chega quando cada pessoa abrir", () => {
+    const view = makeView([makeTrack(1)], { calendarMode: "per_listener" });
+    expect(firstReleaseText(view, format, t)).toBe(
+      "A primeira música chega quando cada pessoa abrir a playlist.",
+    );
+    expect(firstReleaseText(view, null, t)).toBe(
+      "A primeira música chega quando cada pessoa abrir a playlist.",
+    );
+  });
+
+  it("sem formato (antes da hidratação) ou sem faixa, não inventa uma data", () => {
+    expect(firstReleaseText(makeView([makeTrack(1)]), null, t)).toBe("");
+    expect(firstReleaseText(makeView([]), format, t)).toBe("");
+  });
+});

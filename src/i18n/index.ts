@@ -105,3 +105,11 @@ export function createT(locale: Locale): TFunction {
   const dictionary = dictionaries[locale];
   return (key, vars) => interpolate(dictionary[key], vars);
 }
+
+/**
+ * O dicionário inteiro da língua. A página do servidor escolhe dele as chaves de que um componente
+ * cliente precisa e as repassa (uma função `t` não atravessa a fronteira servidor → cliente).
+ */
+export function getDictionary(locale: Locale): Dictionary {
+  return dictionaries[locale];
+}

@@ -1,0 +1,99 @@
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeView, TOKEN } from "@/components/editor/fixtures";
+import { resetEnvForTests } from "@/server/env";
+import { HttpError } from "@/server/http/errors";
+
+// `headers()` só existe dentro de um pedido; o banco, só com o serviço de verdade (que tem os seus testes).
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+const getEditor = vi.fn();
+vi.mock("@/server/services/editor", () => ({
+  getEditor: (...args: unknown[]) => getEditor(...args),
+}));
+
+import EditorPage, { dynamic } from "./page";
+import EditorNotFound from "./not-found";
+
+const run = (token: string) => EditorPage({ params: Promise.resolve({ token }) });
+
+beforeEach(() => {
+  getEditor.mockReset();
+  vi.stubEnv("DATABASE_URL", "postgres://sereno:sereno@127.0.0.1:5432/sereno");
+  vi.stubEnv("PUBLIC_URL", "https://sereno.exemplo");
+  resetEnvForTests();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetEnvForTests();
+});
+
+describe("/e/[token]", () => {
+  it("é dinâmica: o que se vê depende da hora e do banco", () => {
+    expect(dynamic).toBe("force-dynamic");
+  });
+
+  it("token fora do formato é 404 sem ir ao banco", async () => {
+    for (const token of [
+      "",
+      "curto",
+      `${TOKEN}x`,
+      "../../etc/passwd",
+      "a".repeat(5000),
+      `${TOKEN.slice(1)}/`,
+    ]) {
+      await expect(run(token), token.slice(0, 20)).rejects.toMatchObject({
+        digest: expect.stringContaining("404"),
+      });
+    }
+    expect(getEditor).not.toHaveBeenCalled();
+  });
+
+  it("token que o serviço não conhece (404) é a página de não encontrada", async () => {
+    getEditor.mockRejectedValue(new HttpError(404, "NOT_FOUND", "Não encontrado."));
+    await expect(run(TOKEN)).rejects.toMatchObject({ digest: expect.stringContaining("404") });
+  });
+
+  it("outros erros do serviço não viram 404 (o Next mostra o erro)", async () => {
+    const boom = new Error("banco fora do ar");
+    getEditor.mockRejectedValue(boom);
+    await expect(run(TOKEN)).rejects.toBe(boom);
+    getEditor.mockRejectedValue(new HttpError(500, "INTERNAL", "x"));
+    await expect(run(TOKEN)).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("passa ao editor a view, o token e o endereço de edição com o PUBLIC_URL", async () => {
+    const view = makeView();
+    getEditor.mockResolvedValue(view);
+    const tree = (await run(TOKEN)) as ReactElement<{
+      children: ReactElement<Record<string, unknown>>[];
+    }>;
+    const editor = tree.props.children[0]!.props;
+    expect(editor.initial).toBe(view);
+    expect(editor.token).toBe(TOKEN);
+    expect(editor.editUrl).toBe(`https://sereno.exemplo/e/${TOKEN}`);
+    expect(editor.locale).toBe("pt-BR");
+    expect(getEditor).toHaveBeenCalledWith(TOKEN, expect.any(Date));
+  });
+
+  it("só repassa ao cliente os textos do editor", async () => {
+    getEditor.mockResolvedValue(makeView());
+    const tree = (await run(TOKEN)) as ReactElement<{
+      children: ReactElement<Record<string, unknown>>[];
+    }>;
+    const keys = Object.keys(tree.props.children[0]!.props.messages as object);
+    expect(keys.length).toBeGreaterThan(60);
+    expect(
+      keys.every(
+        (key) =>
+          key.startsWith("editor.") ||
+          ["app.brand", "open.copied", "open.copyFailed"].includes(key),
+      ),
+    ).toBe(true);
+  });
+
+  it("a página de não encontrada pede para conferir o link de edição", async () => {
+    const element = (await EditorNotFound()) as ReactElement<{ title: string; hint: string }>;
+    expect(element.props.title).toBe("Não encontramos esta playlist.");
+    expect(element.props.hint).toBe("Confira o link de edição que você guardou.");
+  });
+});
