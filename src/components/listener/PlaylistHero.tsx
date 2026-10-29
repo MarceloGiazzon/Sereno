@@ -2,19 +2,21 @@ import type { TFunction } from "@/i18n";
 import type { PublicPlaylist } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
 import { cssVars, stackGap } from "../shared/css";
+import { NotifyButton } from "./NotifyButton";
 
 /**
  * Cabeçalho da playlist: quem enviou, título, descrição e o progresso. O que se vê é só o
- * `PublicPlaylist`. Com `calendar`, oferece o `.ics` com um alarme por faixa que ainda não chegou.
+ * `PublicPlaylist`. Com `reminders`, oferece os dois lembretes de uma faixa que ainda não chegou: o
+ * `.ics` com um alarme por faixa e o aviso por push.
  */
 export function PlaylistHero({
   playlist,
   t,
-  calendar = false,
+  reminders = false,
 }: {
   playlist: PublicPlaylist;
   t: TFunction;
-  calendar?: boolean;
+  reminders?: boolean;
 }) {
   const { trackCount, releasedCount } = playlist;
   const percent = trackCount > 0 ? Math.round((releasedCount / trackCount) * 1000) / 10 : 0;
@@ -39,7 +41,7 @@ export function PlaylistHero({
       >
         <div className="meter__bar"></div>
       </div>
-      {calendar ? (
+      {reminders ? (
         <div className="cluster" style={cssVars({ "--cluster-gap": "var(--space-3)" })}>
           <a
             className="btn btn--sm"
@@ -49,6 +51,17 @@ export function PlaylistHero({
             <Icon name="calendar" />
             {t("listener.calendar")}
           </a>
+          <NotifyButton
+            slug={playlist.slug}
+            labels={{
+              notify: t("listener.notify"),
+              on: t("listener.notifyOn"),
+              off: t("listener.notifyOff"),
+              denied: t("listener.notifyDenied"),
+              error: t("listener.notifyError"),
+              ios: t("listener.notifyIos"),
+            }}
+          />
           <span className="text-xs subtle">{t("listener.calendarHint")}</span>
         </div>
       ) : null}

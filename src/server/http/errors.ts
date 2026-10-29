@@ -21,6 +21,8 @@ export const validation = (message: string, details?: unknown) =>
 export const forbidden = (message = "Pedido recusado.") => new HttpError(403, "FORBIDDEN", message);
 export const inviteRequired = () =>
   new HttpError(403, "INVITE_REQUIRED", "Esta instância exige um código de convite.");
+/** Credencial que falta ou não confere (hoje, só o `CRON_SECRET` das rotas de agendamento). */
+export const unauthorized = () => new HttpError(401, "UNAUTHORIZED", "Não autorizado.");
 /** Também serve para token de edição errado: não diferencie "não existe" de "não é seu". */
 export const notFound = () => new HttpError(404, "NOT_FOUND", "Não encontrado.");
 export const gone = () => new HttpError(410, "GONE", "Esta playlist foi removida.");

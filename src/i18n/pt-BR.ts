@@ -82,6 +82,12 @@ export const messages = {
   "listener.calendar": "Adicionar ao calendário",
   "listener.calendarHint": "Avisa na hora de cada faixa, sem revelar a música.",
   "listener.notify": "Avisar quando chegar",
+  "listener.notifyOn": "Avisos ativados neste aparelho.",
+  "listener.notifyOff": "Desativar avisos",
+  "listener.notifyDenied":
+    "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
+  "listener.notifyError": "Não foi possível mudar os avisos agora. Tente de novo.",
+  "listener.notifyIos": "Adicione à tela de início para receber avisos",
   "listener.report": "Denunciar",
   "open.youtubeApp": "Abrir no app do YouTube",
   "open.ytMusicApp": "Abrir no YouTube Music",

@@ -80,7 +80,7 @@ export function ListenerScreen({
         <PlaylistHero
           playlist={playlist}
           t={t}
-          calendar={playlist.releasedCount < playlist.trackCount}
+          reminders={playlist.releasedCount < playlist.trackCount}
         />
 
         {playlist.finished ? (

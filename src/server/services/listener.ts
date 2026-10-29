@@ -37,7 +37,7 @@ const TOKEN_SHAPE = /^[0-9a-zA-Z]{24}$/;
 type Loaded = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" };
 
 /** Rascunho não existe para o ouvinte (404) e playlist removida pela moderação dá 410. */
-async function loadPlaylist(slug: string): Promise<Loaded> {
+export async function loadPlaylist(slug: string): Promise<Loaded> {
   const playlist = await playlistsRepo.findBySlug(db, slug);
   if (!playlist || playlist.status === "draft") return { kind: "not-found" };
   if (playlist.status === "removed") return { kind: "gone" };
@@ -45,7 +45,7 @@ async function loadPlaylist(slug: string): Promise<Loaded> {
 }
 
 /** O ouvinte do cookie, só no modo presente e só se for desta playlist. */
-async function findListener(playlist: Playlist, token?: string | null) {
+export async function findListener(playlist: Playlist, token?: string | null) {
   if (playlist.calendarMode !== "per_listener" || !token || !TOKEN_SHAPE.test(token)) {
     return undefined;
   }

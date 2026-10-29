@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const notifyReleases = vi.fn();
+// O agendador só liga o aviso ao relógio: o aviso em si é testado à parte, com o banco.
+vi.mock("./notify-releases", () => ({
+  notifyReleases: (...args: unknown[]) => notifyReleases(...args),
+}));
+
+import { singleFlight, startScheduler } from "./scheduler";
+
+const FIVE_MINUTES = 5 * 60 * 1000;
+
+describe("singleFlight", () => {
+  it("roda o trabalho e diz que rodou", async () => {
+    const job = vi.fn(() => Promise.resolve());
+    expect(await singleFlight("t", job)()).toBe(true);
+    expect(job).toHaveBeenCalledOnce();
+  });
+
+  it("não sobrepõe: enquanto uma execução não termina, as outras são puladas", async () => {
+    let finish!: () => void;
+    const job = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const run = singleFlight("t", job);
+
+    const first = run();
+    expect(await run()).toBe(false);
+    expect(await run()).toBe(false);
+    expect(job).toHaveBeenCalledOnce();
+
+    finish();
+    expect(await first).toBe(true);
+    // Terminou: a próxima roda.
+    const second = run();
+    finish();
+    expect(await second).toBe(true);
+    expect(job).toHaveBeenCalledTimes(2);
+  });
+
+  it("um erro é registrado, não escapa, e libera a trava", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const job = vi.fn().mockRejectedValueOnce(new Error("banco fora")).mockResolvedValue(undefined);
+    const run = singleFlight("notify", job);
+
+    await expect(run()).resolves.toBe(true);
+    expect(error).toHaveBeenCalledOnce();
+    expect(String(error.mock.calls[0]![0])).toContain("notify");
+    await expect(run()).resolves.toBe(true);
+    expect(job).toHaveBeenCalledTimes(2);
+    error.mockRestore();
+  });
+});
+
+describe("startScheduler", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T11:00:00Z"));
+    notifyReleases.mockReset().mockResolvedValue({ sent: 0 });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("não roda na hora; roda a cada 5 minutos com o relógio daquele instante", async () => {
+    const stop = startScheduler();
+    expect(notifyReleases).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES - 1);
+    expect(notifyReleases).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(notifyReleases).toHaveBeenCalledTimes(1);
+    expect(notifyReleases.mock.calls[0]![0]).toEqual(new Date("2026-12-01T11:05:00Z"));
+
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
+    expect(notifyReleases).toHaveBeenCalledTimes(2);
+    expect(notifyReleases.mock.calls[1]![0]).toEqual(new Date("2026-12-01T11:10:00Z"));
+    stop();
+  });
+
+  it("uma execução lenta não é sobreposta pela seguinte", async () => {
+    let finish!: () => void;
+    notifyReleases.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    const stop = startScheduler();
+
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 3);
+    expect(notifyReleases).toHaveBeenCalledTimes(1);
+
+    finish();
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
+    expect(notifyReleases).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("o intervalo não mantém o processo vivo sozinho", () => {
+    const spy = vi.spyOn(globalThis, "setInterval");
+    const stop = startScheduler();
+    const timer = spy.mock.results[0]!.value as { hasRef(): boolean };
+    expect(timer.hasRef()).toBe(false);
+    stop();
+  });
+
+  it("a função devolvida para o agendador", async () => {
+    const stop = startScheduler();
+    stop();
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 3);
+    expect(notifyReleases).not.toHaveBeenCalled();
+  });
+});

@@ -32,6 +32,10 @@ vi.mock("@/components/listener/LyricsTabs", () => ({
   LyricsTabs: (p: { lyrics: unknown; translation: unknown; labels: unknown }) =>
     createElement("i", { "data-lyrics-tabs": JSON.stringify([p.lyrics, p.translation, p.labels]) }),
 }));
+vi.mock("@/components/listener/NotifyButton", () => ({
+  NotifyButton: (p: { slug: string; labels: unknown }) =>
+    createElement("i", { "data-notify-button": JSON.stringify([p.slug, p.labels]) }),
+}));
 vi.mock("@/components/listener/ScrambleNote", () => ({ ScrambleNote: () => null }));
 vi.mock("@/components/shared/Countdown", () => ({
   Countdown: (p: { targetIso: string; serverNowIso: string; daysTemplate: string }) =>
@@ -127,6 +131,48 @@ describe("o que a tela entrega aos componentes cliente", () => {
 
   it("Countdown: o alvo é a liberação da próxima faixa e a hora é a do servidor", () => {
     expect(attr(html, "countdown")).toEqual([`2026-12-04T08:00:00.000Z|${SERVER_NOW}|{n} dias`]);
+  });
+
+  it("NotifyButton (T42): o slug e os textos já traduzidos, ao lado do botão do calendário", () => {
+    const [raw] = attr(html, "notify-button");
+    const [slug, labels] = JSON.parse(raw ?? "null");
+    expect(slug).toBe(SLUG);
+    expect(labels).toEqual({
+      notify: "Avisar quando chegar",
+      on: "Avisos ativados neste aparelho.",
+      off: "Desativar avisos",
+      denied:
+        "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
+      error: "Não foi possível mudar os avisos agora. Tente de novo.",
+      ios: "Adicione à tela de início para receber avisos",
+    });
+    const group = html.slice(html.indexOf('<div class="cluster"'), html.indexOf("</section>"));
+    expect(group.indexOf("calendario.ics")).toBeGreaterThan(-1);
+    expect(group.indexOf("data-notify-button")).toBeGreaterThan(group.indexOf("calendario.ics"));
+  });
+
+  it("NotifyButton: só o slug e os rótulos chegam ao cliente, nada das faixas", () => {
+    const [raw] = attr(html, "notify-button");
+    for (const text of ["Título", "Artista", "yt3_AAAAAAA", "letra", "tradução", "2026-12-04"]) {
+      expect(raw, text).not.toContain(text);
+    }
+    expect(Object.keys(JSON.parse(raw ?? "[]")[1]).sort()).toEqual(
+      ["denied", "error", "ios", "notify", "off", "on"].sort(),
+    );
+  });
+
+  it("NotifyButton: não aparece com a playlist completa nem antes de começar (modo presente)", () => {
+    const complete = view({
+      playlist: { ...playlist, releasedCount: 4, finished: true },
+      tracks: [released(1), released(2), released(3), released(4)],
+    });
+    expect(attr(render(complete), "notify-button")).toEqual([]);
+    const needsStart: ListenerView = {
+      kind: "needs-start",
+      playlist: { ...playlist, releasedCount: 0, calendarMode: "per_listener" },
+      serverNow: SERVER_NOW,
+    };
+    expect(attr(render(needsStart), "notify-button")).toEqual([]);
   });
 
   it("InAppNotice: o texto do aviso, antes de tudo na página", () => {

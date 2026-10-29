@@ -40,7 +40,22 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (b), numa tarefa pequena depois da T35, porque o produto não tem conta e o link de edição é a única forma de a pessoa retirar o que publicou (privacidade). Deixei a T35 sem ele para não acrescentar requisito.
 - **Status:** aberta
 
+### D-008 · Um aparelho, uma playlist: o `endpoint` do push é único
+- **Tarefa:** T42
+- **Contexto:** `push_subscriptions.endpoint` é `unique` (03), e o navegador dá **um** endpoint por aparelho. Assinar os avisos de uma segunda playlist no mesmo navegador **move** a linha para ela (o `upsert` é por `endpoint`, como 05 manda), e a primeira deixa de receber. Aconteceu no teste com o Chrome de verdade: assinar o advento tirou a assinatura da playlist de teste. A página da primeira continua dizendo "Avisos ativados", porque o endereço guardado no aparelho ainda confere com o do navegador.
+- **Dúvida:** quem recebe duas playlists (de duas pessoas, por exemplo) deve poder ser avisado das duas?
+- **Opções:** (a) deixar como está: um aparelho avisa de uma playlist por vez; (b) trocar a restrição por `unique (playlist_id, endpoint)` numa migration. Aí o `upsert` e o `DELETE` já falam em `(playlist, endpoint)`, e o `NotifyButton` já guarda uma marca por slug, mas ao desativar uma playlist ele só pode chamar `subscription.unsubscribe()` se nenhuma outra usar o endpoint (hoje ele sempre chama).
+- **Minha sugestão:** (b), numa tarefa pequena depois do M2: é o caso comum de quem ganha duas playlists, e o custo é uma migration e uma condição no botão. Deixei a T42 como 03 e 05 pedem.
+- **Status:** aberta
+
 ## Decididas
+
+### D-009 · Quais serviços de push o servidor aceita, e o `subject` do VAPID
+- **Tarefa:** T42
+- **Contexto:** o `endpoint` de `POST /api/p/:slug/push` vem do navegador de quem visita a página, e o servidor faz um POST nele a cada faixa liberada. Sem restrição, qualquer visitante aponta o servidor para um endereço interno (SSRF); o item 13 de 07 só cobre os `fetch` para YouTube e Spotify. Além disso, o `web-push` só aceita `subject` https ou `mailto:`, e o `PUBLIC_URL` de desenvolvimento é `http://127.0.0.1:3000`.
+- **Dúvida:** que hosts aceitar, e o que fazer com o `subject` em http?
+- **Opções:** (a) lista fixa dos serviços dos navegadores; (b) qualquer https público; (c) sem restrição, como no exemplo de 05.
+- **Minha sugestão:** (a). **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**. O endereço só passa se tiver `https://host/caminho?consulta` (sem `@`, `:`, barra invertida, maiúsculas nem `/../`, até 2048 caracteres), for idêntico à sua forma normalizada pelo `new URL` e o host for `fcm.googleapis.com` (Chrome, Edge, Brave, Opera, Samsung), `push.services.mozilla.com` e subdomínios (Firefox), `*.push.apple.com` (Safari e PWA do iPhone) ou `*.notify.windows.com` (WNS). A forma estrita existe porque o `web-push` lê o endereço com o `url.parse` antigo e o `new URL` pode ler outro host no mesmo texto. Um serviço de push fora da lista (UnifiedPush, por exemplo) recebe 400 ao assinar; é só acrescentar o host em `src/server/security/push-endpoint.ts`. O `subject` é o `PUBLIC_URL` e, quando ele é http (só desenvolvimento), troca o esquema para https. **A pessoa deve confirmar a lista**, e 07 (item 13 e a checklist da T55) deveria citar os hosts de push.
 
 ### D-007 · "Pré-visualizar" fica fora do editor até a T46
 - **Tarefa:** T35

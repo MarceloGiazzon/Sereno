@@ -1,0 +1,462 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { db } from "../db/client";
+import { instanceSettings, listeners, pushSubscriptions } from "../db/schema";
+import { notifyReleases } from "../jobs/notify-releases";
+import * as listenersRepo from "../repos/listeners";
+import { hashToken } from "../security/tokens";
+import { DAY, T0, at, noteBody, secrets, seedPlaylist as seed } from "../test/fixtures";
+import { startListener } from "./listener";
+import {
+  getVapidKeys,
+  subscribe,
+  unsubscribe,
+  vapidSubject,
+  type PushPayload,
+  type PushSender,
+  type PushTarget,
+  type SendResult,
+} from "./push";
+
+const present = { calendarMode: "per_listener" } as const;
+const HOUR = 3_600_000;
+
+let nextEndpoint = 0;
+/** Um aparelho diferente a cada chamada. */
+const device = (): PushTarget => {
+  nextEndpoint += 1;
+  return {
+    endpoint: `https://fcm.googleapis.com/fcm/send/device-${nextEndpoint}`,
+    p256dh: "p256dh-" + nextEndpoint,
+    auth: "auth-" + nextEndpoint,
+  };
+};
+const input = (target: PushTarget) => ({
+  endpoint: target.endpoint,
+  keys: { p256dh: target.p256dh, auth: target.auth },
+});
+
+const rowOf = async (endpoint: string) =>
+  (await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint)))[0];
+
+/** Um remetente que anota o que recebe e responde o que o teste mandar. */
+function fakeSender(
+  answer: (target: PushTarget) => SendResult | Promise<SendResult> = () => "sent",
+) {
+  const calls: { target: PushTarget; payload: PushPayload }[] = [];
+  const send: PushSender = async (target, payload) => {
+    calls.push({ target, payload });
+    return answer(target);
+  };
+  return { send, calls };
+}
+
+describe("getVapidKeys", () => {
+  it("gera o par na primeira vez e devolve o mesmo depois", async () => {
+    expect(await db.select().from(instanceSettings)).toHaveLength(0);
+    const first = await getVapidKeys();
+    expect(first.publicKey).toMatch(/^[A-Za-z0-9_-]{87}$/); // 65 bytes
+    expect(first.privateKey).toMatch(/^[A-Za-z0-9_-]{43}$/); // 32 bytes
+    expect(await getVapidKeys()).toEqual(first);
+
+    const rows = await db.select().from(instanceSettings);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ key: "vapid", value: first });
+  });
+
+  it("vários pedidos ao mesmo tempo acabam com um par só", async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => getVapidKeys()));
+    expect(await db.select().from(instanceSettings)).toHaveLength(1);
+    for (const keys of results) expect(keys).toEqual(results[0]);
+  });
+
+  it("não troca as chaves se o valor guardado estiver íntegro", async () => {
+    await db
+      .insert(instanceSettings)
+      .values({ key: "vapid", value: { publicKey: "pub", privateKey: "priv" } });
+    expect(await getVapidKeys()).toEqual({ publicKey: "pub", privateKey: "priv" });
+  });
+});
+
+describe("vapidSubject", () => {
+  it("é o endereço da instância; em http (desenvolvimento) troca só o esquema", () => {
+    expect(vapidSubject("https://sereno.example")).toBe("https://sereno.example");
+    expect(vapidSubject("http://127.0.0.1:3000")).toBe("https://127.0.0.1:3000");
+    expect(vapidSubject("https://a.example/http://b")).toBe("https://a.example/http://b");
+  });
+});
+
+describe("subscribe", () => {
+  it("guarda a assinatura; o passado não gera aviso (começa nas faixas já liberadas)", async () => {
+    const playlist = await seed();
+    const target = device();
+    // Faixas 1 e 2 já chegaram.
+    const result = await subscribe(playlist.slug, input(target), at(T0 + DAY + HOUR));
+    expect(result).toEqual({ kind: "subscribed" });
+
+    const row = await rowOf(target.endpoint);
+    expect(row).toMatchObject({
+      playlistId: playlist.id,
+      listenerId: null,
+      p256dh: target.p256dh,
+      auth: target.auth,
+      lastNotifiedPosition: 2,
+      failedCount: 0,
+    });
+  });
+
+  it("antes da primeira faixa: 0", async () => {
+    const playlist = await seed();
+    const target = device();
+    await subscribe(playlist.slug, input(target), at(T0 - 5 * DAY));
+    expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(0);
+  });
+
+  it("assinar de novo com o mesmo endpoint atualiza a linha (uma por aparelho), inclusive de outra playlist", async () => {
+    const first = await seed();
+    const second = await seed();
+    const target = device();
+    await subscribe(first.slug, input(target), at(T0 + HOUR));
+    await db.update(pushSubscriptions).set({ failedCount: 3 });
+
+    const renewed = { ...input(target), keys: { p256dh: "novo-p256dh", auth: "novo-auth" } };
+    await subscribe(second.slug, renewed, at(T0 + 3 * DAY + HOUR));
+
+    const rows = await db.select().from(pushSubscriptions);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      playlistId: second.id,
+      p256dh: "novo-p256dh",
+      auth: "novo-auth",
+      lastNotifiedPosition: 4,
+      failedCount: 0,
+    });
+  });
+
+  it("slug que não existe e rascunho: not-found; removida: gone; nada é gravado", async () => {
+    const draft = await seed({ status: "draft" });
+    const removed = await seed({ status: "removed", removedAt: at(T0) });
+    const target = device();
+    expect(await subscribe("nao-existe", input(target), at(T0))).toEqual({ kind: "not-found" });
+    expect(await subscribe(draft.slug, input(target), at(T0))).toEqual({ kind: "not-found" });
+    expect(await subscribe(removed.slug, input(target), at(T0))).toEqual({ kind: "gone" });
+    expect(await db.select().from(pushSubscriptions)).toHaveLength(0);
+  });
+
+  describe("modo presente", () => {
+    it("sem ouvinte não há calendário: needs-start, e nada é gravado", async () => {
+      const playlist = await seed(present);
+      expect(await subscribe(playlist.slug, input(device()), at(T0))).toEqual({
+        kind: "needs-start",
+      });
+      expect(await db.select().from(pushSubscriptions)).toHaveLength(0);
+    });
+
+    it("cookie lixo, ou de outra playlist, também é sem ouvinte", async () => {
+      const playlist = await seed(present);
+      const other = await seed(present);
+      const started = await startListener(other.slug, at(T0));
+      if (started.kind !== "started") throw new Error("deveria ter começado");
+
+      for (const token of ["lixo", started.token, ""]) {
+        expect(await subscribe(playlist.slug, input(device()), at(T0), token)).toEqual({
+          kind: "needs-start",
+        });
+      }
+    });
+
+    it("com o cookie: associa o ouvinte e conta as faixas liberadas a partir do início dele", async () => {
+      const playlist = await seed(present);
+      const started = await startListener(playlist.slug, at(T0 + 10 * DAY));
+      if (started.kind !== "started") throw new Error("deveria ter começado");
+      const target = device();
+
+      // Um dia e uma hora depois de ele começar: faixas 1 e 2.
+      const result = await subscribe(
+        playlist.slug,
+        input(target),
+        at(T0 + 11 * DAY + HOUR),
+        started.token,
+      );
+      expect(result).toEqual({ kind: "subscribed" });
+
+      const [listener] = await db
+        .select()
+        .from(listeners)
+        .where(eq(listeners.tokenHash, hashToken(started.token)));
+      const row = await rowOf(target.endpoint);
+      expect(row).toMatchObject({ listenerId: listener!.id, lastNotifiedPosition: 2 });
+    });
+  });
+});
+
+describe("unsubscribe", () => {
+  it("remove a assinatura desta playlist e responde ok de novo se ela já não existe", async () => {
+    const playlist = await seed();
+    const target = device();
+    await subscribe(playlist.slug, input(target), at(T0));
+
+    expect(await unsubscribe(playlist.slug, target.endpoint)).toEqual({ kind: "ok" });
+    expect(await rowOf(target.endpoint)).toBeUndefined();
+    expect(await unsubscribe(playlist.slug, target.endpoint)).toEqual({ kind: "ok" });
+  });
+
+  it("não apaga a assinatura de outra playlist, nem de outro aparelho", async () => {
+    const mine = await seed();
+    const theirs = await seed();
+    const mineTarget = device();
+    const theirTarget = device();
+    await subscribe(mine.slug, input(mineTarget), at(T0));
+    await subscribe(theirs.slug, input(theirTarget), at(T0));
+
+    await unsubscribe(mine.slug, theirTarget.endpoint);
+    expect(await rowOf(theirTarget.endpoint)).toBeDefined();
+    expect(await rowOf(mineTarget.endpoint)).toBeDefined();
+  });
+
+  it("rascunho e slug inexistente: not-found; playlist removida pela moderação ainda deixa sair", async () => {
+    const draft = await seed({ status: "draft" });
+    expect(await unsubscribe("nao-existe", "x")).toEqual({ kind: "not-found" });
+    expect(await unsubscribe(draft.slug, "x")).toEqual({ kind: "not-found" });
+
+    const playlist = await seed();
+    const target = device();
+    await subscribe(playlist.slug, input(target), at(T0));
+    await db.update((await import("../db/schema")).playlists).set({ status: "removed" });
+    expect(await unsubscribe(playlist.slug, target.endpoint)).toEqual({ kind: "ok" });
+    expect(await rowOf(target.endpoint)).toBeUndefined();
+  });
+});
+
+describe("notifyReleases", () => {
+  it("sem assinaturas: não envia nem grava chaves VAPID", async () => {
+    await seed();
+    const { send, calls } = fakeSender();
+    expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({ sent: 0 });
+    expect(calls).toHaveLength(0);
+    expect(await db.select().from(instanceSettings)).toHaveLength(0);
+  });
+
+  it("manda um aviso quando uma faixa nova chega, com o texto neutro, o endereço e a tag", async () => {
+    const playlist = await seed();
+    const target = device();
+    await subscribe(playlist.slug, input(target), at(T0 + HOUR)); // faixa 1 já chegou
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + HOUR), send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.target).toMatchObject(target);
+    expect(calls[0]!.payload).toEqual({
+      title: "Uma nova música chegou",
+      body: "Faixa 2 de “Doze canções”",
+      url: `http://127.0.0.1:3000/p/${playlist.slug}`,
+      tag: playlist.slug,
+    });
+    expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(2);
+
+    // Rodar de novo, sem faixa nova, não repete.
+    expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toEqual({ sent: 0 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("só depois da liberação: com a faixa em revelação, ou um milissegundo antes, não avisa", async () => {
+    const playlist = await seed();
+    await subscribe(playlist.slug, input(device()), at(T0 + HOUR));
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + DAY - 12 * HOUR), send)).toEqual({ sent: 0 }); // em revelação
+    expect(await notifyReleases(at(T0 + DAY - 1), send)).toEqual({ sent: 0 });
+    expect(calls).toHaveLength(0);
+    expect(await notifyReleases(at(T0 + DAY), send)).toEqual({ sent: 1 });
+  });
+
+  it("várias faixas liberadas entre duas execuções geram um aviso só, com a posição mais nova", async () => {
+    const playlist = await seed();
+    const target = device();
+    await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + 3 * DAY + HOUR), send)).toEqual({ sent: 1 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.payload.body).toBe("Faixa 4 de “Doze canções”");
+    expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(4);
+  });
+
+  it("depois da última faixa não há mais o que avisar", async () => {
+    const playlist = await seed();
+    await subscribe(playlist.slug, input(device()), at(T0 + 4 * DAY + HOUR)); // todas liberadas
+    const { send, calls } = fakeSender();
+    expect(await notifyReleases(at(T0 + 30 * DAY), send)).toEqual({ sent: 0 });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("o aviso não leva nada das faixas, só posição e título da playlist", async () => {
+    const playlist = await seed();
+    await subscribe(playlist.slug, input(device()), at(T0 - DAY));
+    const { send, calls } = fakeSender();
+    for (let day = 0; day < 6; day++) await notifyReleases(at(T0 + day * DAY + HOUR), send);
+
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+    const text = JSON.stringify(calls.map((call) => call.payload));
+    for (let n = 1; n <= 5; n++) {
+      for (const secret of [...secrets(n), noteBody(n), `yt${n}_AAAAAAA`]) {
+        expect(text, `vazou ${secret}`).not.toContain(secret);
+      }
+    }
+  });
+
+  it("cada assinatura avisa só do que é dela", async () => {
+    const playlist = await seed();
+    const early = device();
+    const late = device();
+    await subscribe(playlist.slug, input(early), at(T0 + HOUR)); // já viu a faixa 1
+    await subscribe(playlist.slug, input(late), at(T0 + DAY + HOUR)); // já viu até a 2
+    const { send, calls } = fakeSender();
+
+    await notifyReleases(at(T0 + DAY + 2 * HOUR), send);
+    expect(calls.map((c) => c.target.endpoint)).toEqual([early.endpoint]);
+    expect(calls[0]!.payload.body).toContain("Faixa 2");
+  });
+
+  it("playlist removida ou voltada a rascunho não recebe aviso", async () => {
+    const { playlists } = await import("../db/schema");
+    const playlist = await seed();
+    await subscribe(playlist.slug, input(device()), at(T0 + HOUR));
+    const { send, calls } = fakeSender();
+
+    for (const status of ["removed", "draft"] as const) {
+      await db.update(playlists).set({ status });
+      expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({ sent: 0 });
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  describe("falhas", () => {
+    it("404 ou 410 do serviço de push removem a assinatura", async () => {
+      const playlist = await seed();
+      const gone = device();
+      const fine = device();
+      await subscribe(playlist.slug, input(gone), at(T0 + HOUR));
+      await subscribe(playlist.slug, input(fine), at(T0 + HOUR));
+      const { send } = fakeSender((target) =>
+        target.endpoint === gone.endpoint ? "gone" : "sent",
+      );
+
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      expect(await rowOf(gone.endpoint)).toBeUndefined();
+      expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
+    });
+
+    it("outra falha soma ao contador sem anotar o aviso, e a próxima execução tenta de novo", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      let answer: SendResult = "failed";
+      const { send, calls } = fakeSender(() => answer);
+
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 0 });
+      expect(await rowOf(target.endpoint)).toMatchObject({
+        failedCount: 1,
+        lastNotifiedPosition: 1,
+      });
+      expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toEqual({ sent: 0 });
+      expect((await rowOf(target.endpoint))!.failedCount).toBe(2);
+
+      answer = "sent";
+      expect(await notifyReleases(at(T0 + DAY + 3 * HOUR), send)).toEqual({ sent: 1 });
+      expect(calls).toHaveLength(3);
+      // Deu certo: o contador volta a zero.
+      expect(await rowOf(target.endpoint)).toMatchObject({
+        failedCount: 0,
+        lastNotifiedPosition: 2,
+      });
+    });
+
+    it("com 5 falhas seguidas a assinatura é removida (na quinta, não na quarta)", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const { send } = fakeSender(() => "failed");
+
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        await notifyReleases(at(T0 + DAY + attempt * HOUR), send);
+        expect((await rowOf(target.endpoint))?.failedCount, `tentativa ${attempt}`).toBe(attempt);
+      }
+      await notifyReleases(at(T0 + DAY + 5 * HOUR), send);
+      expect(await rowOf(target.endpoint)).toBeUndefined();
+    });
+
+    it("uma assinatura que dá erro inesperado não impede o aviso das outras", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const playlist = await seed();
+      const broken = device();
+      const fine = device();
+      await subscribe(playlist.slug, input(broken), at(T0 + HOUR));
+      await subscribe(playlist.slug, input(fine), at(T0 + HOUR));
+      const { send } = fakeSender((target) => {
+        if (target.endpoint === broken.endpoint) throw new Error("rede caiu");
+        return "sent";
+      });
+
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
+      expect((await rowOf(broken.endpoint))!.lastNotifiedPosition).toBe(1);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+  });
+
+  it("avisa todo mundo, mesmo com bem mais assinaturas que a concorrência (10)", async () => {
+    const playlist = await seed();
+    const targets = Array.from({ length: 25 }, device);
+    for (const target of targets) await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 25 });
+    expect(new Set(calls.map((c) => c.target.endpoint)).size).toBe(25);
+  });
+
+  describe("modo presente", () => {
+    it("cada ouvinte é avisado pelo calendário dele", async () => {
+      const playlist = await seed(present);
+      const ana = await startListener(playlist.slug, at(T0));
+      const bia = await startListener(playlist.slug, at(T0 + 5 * DAY));
+      if (ana.kind !== "started" || bia.kind !== "started")
+        throw new Error("deveriam ter começado");
+      const anaDevice = device();
+      const biaDevice = device();
+      await subscribe(playlist.slug, input(anaDevice), at(T0 + HOUR), ana.token);
+      await subscribe(playlist.slug, input(biaDevice), at(T0 + 5 * DAY + HOUR), bia.token);
+      const { send, calls } = fakeSender();
+
+      // Um dia depois do início de cada uma: a faixa 2 chegou para a Ana, mas não para a Bia.
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      expect(calls.map((c) => c.target.endpoint)).toEqual([anaDevice.endpoint]);
+
+      // Seis dias e uma hora depois de T0: a Ana está na faixa 5 (todas) e a Bia, um dia e uma
+      // hora depois do início dela, na faixa 2. Cada uma recebe a sua posição.
+      calls.length = 0;
+      expect(await notifyReleases(at(T0 + 6 * DAY + HOUR), send)).toEqual({ sent: 2 });
+      const bodies = new Map(calls.map((c) => [c.target.endpoint, c.payload.body]));
+      expect(bodies.get(anaDevice.endpoint)).toBe("Faixa 5 de “Doze canções”");
+      expect(bodies.get(biaDevice.endpoint)).toBe("Faixa 2 de “Doze canções”");
+    });
+
+    it("assinatura sem ouvinte (ouvinte apagado) não recebe aviso e não quebra as outras", async () => {
+      const playlist = await seed(present);
+      const started = await startListener(playlist.slug, at(T0));
+      if (started.kind !== "started") throw new Error("deveria ter começado");
+      const orphan = device();
+      await subscribe(playlist.slug, input(orphan), at(T0 + HOUR), started.token);
+      // O ouvinte some e a assinatura fica sem dono (listener_id é nulo).
+      await db.update(pushSubscriptions).set({ listenerId: null });
+      const { send, calls } = fakeSender();
+
+      expect(await notifyReleases(at(T0 + 5 * DAY), send)).toEqual({ sent: 0 });
+      expect(calls).toHaveLength(0);
+      expect(await listenersRepo.countByPlaylist(db, playlist.id)).toBe(1);
+    });
+  });
+});
