@@ -1,9 +1,21 @@
 import type { TFunction } from "@/i18n";
 import type { PublicPlaylist } from "@/server/views/listener";
+import { Icon } from "../icons/Icon";
 import { cssVars, stackGap } from "../shared/css";
 
-/** Cabeçalho da playlist: quem enviou, título, descrição e o progresso. O que se vê é só o `PublicPlaylist`. */
-export function PlaylistHero({ playlist, t }: { playlist: PublicPlaylist; t: TFunction }) {
+/**
+ * Cabeçalho da playlist: quem enviou, título, descrição e o progresso. O que se vê é só o
+ * `PublicPlaylist`. Com `calendar`, oferece o `.ics` com um alarme por faixa que ainda não chegou.
+ */
+export function PlaylistHero({
+  playlist,
+  t,
+  calendar = false,
+}: {
+  playlist: PublicPlaylist;
+  t: TFunction;
+  calendar?: boolean;
+}) {
   const { trackCount, releasedCount } = playlist;
   const percent = trackCount > 0 ? Math.round((releasedCount / trackCount) * 1000) / 10 : 0;
 
@@ -27,6 +39,19 @@ export function PlaylistHero({ playlist, t }: { playlist: PublicPlaylist; t: TFu
       >
         <div className="meter__bar"></div>
       </div>
+      {calendar ? (
+        <div className="cluster" style={cssVars({ "--cluster-gap": "var(--space-3)" })}>
+          <a
+            className="btn btn--sm"
+            href={`/p/${playlist.slug}/calendario.ics`}
+            download={`sereno-${playlist.slug}.ics`}
+          >
+            <Icon name="calendar" />
+            {t("listener.calendar")}
+          </a>
+          <span className="text-xs subtle">{t("listener.calendarHint")}</span>
+        </div>
+      ) : null}
     </section>
   );
 }

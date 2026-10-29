@@ -358,6 +358,39 @@ describe("estado: completa", () => {
   });
 });
 
+describe("T40: botão do calendário", () => {
+  const SLUG = "doze-cancoes-k7qx9m2p";
+  const link = `<a class="btn btn--sm" href="/p/${SLUG}/calendario.ics" download="sereno-${SLUG}.ics">`;
+
+  it("aparece no cabeçalho enquanto falta alguma faixa, com o aviso de que não revela a música", () => {
+    for (const now of [T0 - 3 * DAY, T0 - 12 * HOUR, T0 + DAY + HOUR]) {
+      const html = render(view(5, now));
+      expect(html, new Date(now).toISOString()).toContain(link);
+      expect(html).toContain("Adicionar ao calendário");
+      expect(html).toContain("Avisa na hora de cada faixa, sem revelar a música.");
+    }
+  });
+
+  it("a última faixa chegando já não precisa dele", () => {
+    expect(render(view(3, T0 + 2 * DAY + HOUR))).not.toContain("calendario.ics");
+    expect(render(view(3, T0 + 9 * DAY))).not.toContain("calendario.ics");
+  });
+
+  it("no modo presente, só depois de começar (antes o arquivo sairia vazio)", () => {
+    const present = { playlist: { calendarMode: "per_listener" } } as const;
+    expect(render(view(3, T0 + DAY, present))).not.toContain("calendario.ics");
+    const started = render(view(3, T0 + DAY, { ...present, started: new Date(T0 + DAY) }));
+    expect(started).toContain(link);
+  });
+
+  it("o botão não traz nada de faixa fechada", () => {
+    const html = render(view(5, T0 + DAY + HOUR));
+    const hero = html.slice(html.indexOf('id="playlist-title"'), html.indexOf("Hoje · faixa"));
+    expect(hero).toContain("calendario.ics");
+    for (let n = 3; n <= 5; n++) expectNoSpoilerOf(hero, n);
+  });
+});
+
 describe("lista de faixas fechadas", () => {
   const rows = (html: string) => [...html.matchAll(/<li class="day/g)].length;
 

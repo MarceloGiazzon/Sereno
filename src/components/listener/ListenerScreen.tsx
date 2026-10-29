@@ -77,7 +77,11 @@ export function ListenerScreen({
       </AppHeader>
       <main className="page stack" style={stackGap(6)}>
         <InAppNotice text={t("listener.inApp")} />
-        <PlaylistHero playlist={playlist} t={t} />
+        <PlaylistHero
+          playlist={playlist}
+          t={t}
+          calendar={playlist.releasedCount < playlist.trackCount}
+        />
 
         {playlist.finished ? (
           <div className="callout" role="note">
