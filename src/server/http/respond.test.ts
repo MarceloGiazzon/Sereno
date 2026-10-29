@@ -1,13 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { resetEnvForTests } from "../env";
+import { HttpError } from "./errors";
 import {
+  MAX_BODY_BYTES,
   NO_STORE,
   cacheUntil,
   isSlug,
   json,
   listenerCookie,
   listenerCookieName,
+  noContent,
+  readJson,
   readListenerToken,
+  rejectCrossSite,
 } from "./respond";
 
 function configure(publicUrl?: string) {
@@ -162,5 +168,124 @@ describe("cacheUntil", () => {
   it("nunca é public", () => {
     for (const ms of [-1, 0, 1, 300_000, 9e9])
       expect(cacheUntil(after(ms), now)).not.toContain("public");
+  });
+});
+
+describe("noContent", () => {
+  it("204 sem corpo e sem cache", async () => {
+    const response = noContent();
+    expect(response.status).toBe(204);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.text()).toBe("");
+  });
+});
+
+describe("rejectCrossSite", () => {
+  const withHeader = (value?: string) =>
+    new Request("http://127.0.0.1:3000/x", {
+      method: "POST",
+      headers: value === undefined ? {} : { "sec-fetch-site": value },
+    });
+
+  it("pedido de outro site: 403 FORBIDDEN", () => {
+    expect(() => rejectCrossSite(withHeader("cross-site"))).toThrow(HttpError);
+    try {
+      rejectCrossSite(withHeader("cross-site"));
+    } catch (error) {
+      expect(error).toMatchObject({ status: 403, code: "FORBIDDEN" });
+    }
+  });
+
+  it.each([undefined, "same-origin", "same-site", "none"])("%s passa", (value) => {
+    expect(() => rejectCrossSite(withHeader(value))).not.toThrow();
+  });
+});
+
+describe("readJson", () => {
+  const schema = z.strictObject({ a: z.number().optional(), b: z.string().optional() });
+  const post = (body?: BodyInit | null, headers: Record<string, string> = {}) =>
+    new Request("http://127.0.0.1:3000/x", { method: "POST", body, headers });
+  const fails = async (promise: Promise<unknown>) => {
+    const error = await promise.then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).not.toBeNull();
+    return error;
+  };
+
+  it("lê o JSON e valida com o esquema", async () => {
+    expect(await readJson(post('{"a":1,"b":"x"}'), schema)).toEqual({ a: 1, b: "x" });
+  });
+
+  it("corpo vazio, ausente ou só de espaços vale como {}", async () => {
+    expect(await readJson(post(), schema)).toEqual({});
+    expect(await readJson(post(""), schema)).toEqual({});
+    expect(await readJson(post(" \n "), schema)).toEqual({});
+  });
+
+  it("JSON quebrado: 400 VALIDATION", async () => {
+    for (const body of ["{", "não é json", '{"a":1,}', "undefined"]) {
+      expect(await fails(readJson(post(body), schema)), body).toMatchObject({
+        status: 400,
+        code: "VALIDATION",
+      });
+    }
+  });
+
+  it("o que o esquema recusa vira ZodError (o handle() o transforma em 400)", async () => {
+    for (const body of ['{"a":"1"}', '{"z":1}', "[]", "null", "42", '"texto"']) {
+      expect(await fails(readJson(post(body), schema)), body).toBeInstanceOf(z.ZodError);
+    }
+  });
+
+  it("corpo grande demais: 400, pelo cabeçalho ou pelo que chegou de fato", async () => {
+    const big = JSON.stringify({ b: "x".repeat(MAX_BODY_BYTES) });
+    expect(await fails(readJson(post(big), schema))).toMatchObject({ status: 400 });
+    // Sem Content-Length confiável: um fluxo que passa do teto também é cortado.
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(64 * 1024).fill(0x20));
+      },
+    });
+    const streamed = new Request("http://127.0.0.1:3000/x", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    expect(await fails(readJson(streamed, schema))).toMatchObject({
+      status: 400,
+      code: "VALIDATION",
+    });
+  });
+
+  it("Content-Length acima do teto: 400 sem ler o corpo", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new Error("o corpo não devia ser lido");
+      },
+    });
+    const request = new Request("http://127.0.0.1:3000/x", {
+      method: "POST",
+      body: stream,
+      headers: { "content-length": String(MAX_BODY_BYTES + 1) },
+      duplex: "half",
+    } as RequestInit);
+    expect(await fails(readJson(request, schema))).toMatchObject({
+      status: 400,
+      code: "VALIDATION",
+    });
+  });
+
+  it("o teto cabe o maior PATCH legítimo (3 textos de 10.000 caracteres de 4 bytes)", async () => {
+    const text = "😀".repeat(10_000);
+    const body = JSON.stringify({ b: text + text + text });
+    expect(Buffer.byteLength(body)).toBeLessThan(MAX_BODY_BYTES);
+    expect(await readJson(post(body), schema)).toEqual({ b: text + text + text });
+  });
+
+  it("bytes que não são UTF-8 não derrubam: viram U+FFFD", async () => {
+    const bytes = new Uint8Array([...Buffer.from('{"b":"'), 0xff, 0xfe, ...Buffer.from('"}')]);
+    expect(await readJson(post(bytes), schema)).toEqual({ b: "\uFFFD\uFFFD" });
   });
 });

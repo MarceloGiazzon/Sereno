@@ -1,4 +1,6 @@
+import type { z } from "zod";
 import { env } from "../env";
+import { forbidden, validation } from "./errors";
 
 /** Nunca `public`: nenhuma CDN guarda estado de edição nem de ouvinte (05-api.md). */
 export const NO_STORE = "private, no-store";
@@ -30,6 +32,70 @@ export function json(data: unknown, init: JsonInit = {}): Response {
     status: init.status ?? 200,
     headers: { "Cache-Control": init.cacheControl ?? NO_STORE, ...init.headers },
   });
+}
+
+/** 204: o corpo vazio também não pode ser guardado. */
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: { "Cache-Control": NO_STORE } });
+}
+
+// --- Corpo dos pedidos do criador ---
+
+/**
+ * O maior corpo legítimo é um PATCH com letra, tradução e cifra (3 × 10.000 caracteres, até 4 bytes
+ * cada em UTF-8) mais o bilhete: cerca de 125 KB. Acima disso é lixo ou abuso.
+ */
+export const MAX_BODY_BYTES = 256 * 1024;
+
+const tooBig = () => validation("O pedido é grande demais.");
+
+async function readText(request: Request): Promise<string> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooBig();
+  if (!request.body) return "";
+
+  // O cabeçalho pode faltar ou mentir: o que vale é quanto chegou de fato.
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw tooBig();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * Lê o corpo como JSON e o valida com o esquema. Corpo vazio vale como `{}` (um `curl -X POST`
+ * sem `-d` cria um rascunho); JSON quebrado é 400 `VALIDATION`, e o `ZodError` do esquema vira
+ * 400 com `details` em `handle()`.
+ */
+export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  const text = await readText(request);
+  let raw: unknown = {};
+  if (text.trim() !== "") {
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw validation("O corpo do pedido precisa ser um JSON válido.");
+    }
+  }
+  return schema.parse(raw);
+}
+
+/**
+ * O navegador avisa quando o pedido nasce em outro site. O editor só fala com a própria origem;
+ * um pedido de fora gastaria o limite por IP de quem visita a página alheia. `curl` e os testes
+ * não mandam o cabeçalho e passam.
+ */
+export function rejectCrossSite(request: Request): void {
+  if (request.headers.get("sec-fetch-site") === "cross-site") throw forbidden();
 }
 
 // --- Cookie do ouvinte (modo presente) ---
