@@ -1,17 +1,55 @@
+import Link from "next/link";
 import { headers } from "next/headers";
+import { MyPlaylists } from "@/components/home/MyPlaylists";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { stackGap } from "@/components/shared/css";
 import { createT, getLocale } from "@/i18n";
 
-// Página inicial mínima da T30; a de verdade (criar playlist, "Minhas playlists") é a T34.
+/** `/`: a ideia em uma frase, o botão de criar, os três passos e as playlists deste aparelho. */
 export default async function Home() {
   const t = createT(getLocale(await headers()));
 
   return (
     <>
       <AppHeader t={t} />
-      <main className="page stack">
-        <h1 className="display">{t("home.title")}</h1>
+      <main className="page stack" style={stackGap(6)}>
+        <section className="stack" style={stackGap(3)} aria-labelledby="home-title">
+          <h1 className="display" id="home-title">
+            {t("home.title")}
+          </h1>
+          <p className="muted">{t("home.lead")}</p>
+          <Link className="btn btn--primary" href="/nova">
+            {t("home.cta")}
+          </Link>
+        </section>
+
+        {/* O espaço entre as seções vem do `main`; quem não é o primeiro filho não pode redefinir o seu. */}
+        <section aria-labelledby="how-title">
+          <div className="stack" style={stackGap(3)}>
+            <h2 className="section-title" id="how-title">
+              {t("home.how")}
+            </h2>
+            <ol className="stack muted" style={{ ...stackGap(2), paddingLeft: "1.2em" }}>
+              <li>{t("home.step1")}</li>
+              <li>{t("home.step2")}</li>
+              <li>{t("home.step3")}</li>
+            </ol>
+          </div>
+        </section>
+
+        <MyPlaylists
+          labels={{
+            title: t("home.mine"),
+            hint: t("home.mineHint"),
+            edit: t("home.edit"),
+            open: t("home.open"),
+            editNamed: t("home.editNamed"),
+            openNamed: t("home.openNamed"),
+            draft: t("home.draft"),
+            untitled: t("home.untitled"),
+          }}
+        />
       </main>
       <AppFooter t={t} />
     </>
