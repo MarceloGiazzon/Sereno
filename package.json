@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:int": "vitest run -c vitest.int.config.ts",
+    "test:e2e": "playwright test",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",
@@ -33,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/luxon": "^3.7.6",
     "@types/node": "^24",
     "@types/react": "^19",
