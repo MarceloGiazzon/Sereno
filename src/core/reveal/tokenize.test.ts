@@ -16,6 +16,27 @@ describe("tokenize", () => {
     expect(tokenize(input)).toEqual(expected);
   });
 
+  it("qualquer espaço do JS separa palavras, mesmo o que o segmentador cola (D-011)", () => {
+    // O U+202F (espaço fino sem quebra, comum em horários do macOS e do iOS) e o U+FEFF.
+    for (const gap of ["\u202f", "\ufeff", "\u00a0", "\u2003", "\u3000", "\u2028", "\t"]) {
+      expect(tokenize(`12${gap}h`), JSON.stringify(gap)).toEqual(["12", "h"]);
+      expect(tokenize(`${gap}0`), JSON.stringify(gap)).toEqual(["0"]);
+      expect(tokenize(`a${gap}b${gap}`, "ja"), JSON.stringify(gap)).toEqual(["a", "b"]);
+    }
+  });
+
+  it("nenhum caractere \\s, de nenhum ponto de código, fica dentro de um token", () => {
+    for (let code = 0; code <= 0xffff; code++) {
+      const char = String.fromCharCode(code);
+      if (!/\s/.test(char)) continue;
+      for (const sample of [`0${char}0`, `a${char}b`, `${char}0`, `0${char}`]) {
+        for (const token of tokenize(sample)) {
+          expect(token, `U+${code.toString(16)} em ${JSON.stringify(sample)}`).not.toMatch(/\s/);
+        }
+      }
+    }
+  });
+
   it("não perde caracteres com hífen: guarda-chuva e pré-estreia", () => {
     const text = "guarda-chuva e pré-estreia";
     const tokens = tokenize(text);

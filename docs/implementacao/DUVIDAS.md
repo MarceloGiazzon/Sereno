@@ -48,15 +48,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (b), numa tarefa pequena depois do M2: é o caso comum de quem ganha duas playlists, e o custo é uma migration e uma condição no botão. Deixei a T42 como 03 e 05 pedem.
 - **Status:** aberta
 
+## Decididas
+
 ### D-011 · `tokenize` deixa um espaço fino (U+202F) dentro de uma palavra, e o teste de propriedade cai de vez em quando
-- **Tarefa:** T12 (achado na T43; nada disso muda na T43)
+- **Tarefa:** T12 (achado na T43; corrigido em commit à parte)
 - **Contexto:** `pnpm verify` falhou uma vez em `src/core/reveal/tokenize.test.ts` ("tokenize(s).join("") é s sem espaços em branco"). Reproduz com `pnpm exec vitest run src/core/reveal/tokenize.test.ts` repetido até sortear o caractere (2 falhas em 7 rodadas nesta sessão; semente `-1101114649`, contraexemplo `["\u202f0", "pt"]`). O `Intl.Segmenter` classifica o U+202F (espaço fino sem quebra, que o macOS e o iOS inserem em horários como "8:00 AM") como parte da palavra quando ele encosta num dígito ou letra, então o token sai como `"\u202f0"` e carrega um espaço. Isso também quebra a regra "nenhum token contém espaço" do teste vizinho. Efeito para o usuário: pequeno (um "12 h" com esse espaço vira uma palavra só no embaralhado e na contagem), nenhum vazamento. Efeito no projeto: o `pnpm verify` e o CI falham de forma intermitente.
 - **Dúvida:** corrigir o `tokenize` ou o teste?
 - **Opções:** (a) no `tokenize`, trocar todo caractere `\s` por um espaço comum antes de segmentar (`text.replace(/\s/g, " ")`), de modo que nenhum token tenha espaço; (b) tirar o U+202F do gerador do teste; (c) deixar como está.
 - **Minha sugestão:** (a). O `prepareNote` grava as palavras e as permutações na hora de salvar o bilhete e nada no servidor reexecuta o `tokenize` na leitura (só `prepare.ts` e a contagem do editor o chamam), então os bilhetes já salvos não mudam; só `editor-state.noteWords` (a contagem para o aviso de bilhete curto) e os bilhetes salvos daqui em diante passam a contar certo. Como é o motor de embaralhar, que 04 marca para revisão humana, deixei sem tocar.
-- **Status:** aberta
-
-## Decididas
+- **Status:** decidida em 2026-10-30 **pela pessoa**: opção (a). `tokenize` troca todo `\s` por um espaço comum antes de segmentar. A busca por todos os pontos de código `\s` achou dois que o segmentador cola numa palavra: o U+202F e o U+FEFF; os dois ficam cobertos. Teste novo com os dois e com os outros espaços do JS, mais uma varredura de todos os `\s` de 16 bits; três mutantes (sem a troca, só o U+202F, apagar em vez de trocar) derrubados e 20 rodadas seguidas do teste de propriedade sem falha.
 
 ### D-010 · Idiomas oferecidos para a letra e o que "Nenhuma" faz na tradução
 - **Tarefa:** T43

@@ -8,7 +8,9 @@ export function tokenize(text: string, lang = "pt"): string[] {
   let pending = "";
   let afterSpace = true;
   const segmenter = new Intl.Segmenter(lang, { granularity: "word" });
-  for (const s of segmenter.segment(text)) {
+  // O segmentador cola o U+202F e o U+FEFF (ambos `\s` no JS) numa palavra vizinha, e o token sairia com
+  // um espaço dentro. Trocar todo `\s` por um espaço comum garante que nenhum token tenha espaço (D-011).
+  for (const s of segmenter.segment(text.replace(/\s/g, " "))) {
     if (s.isWordLike) {
       out.push(pending + s.segment);
       pending = "";
