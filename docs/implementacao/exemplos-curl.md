@@ -162,7 +162,36 @@ curl -sS -X PATCH "$BASE/api/edit/$TOKEN/tracks/$A" -H "x-sereno-now: $DEPOIS" \
 curl -sS "$BASE/api/p/$SLUG" -H "x-sereno-now: $DEPOIS" | jq '.tracks | map({position, phase, title})'
 ```
 
-## 11. Apagar
+## 11. Denunciar e moderar
+
+A denúncia é pública, sem token. A moderação só existe com `ADMIN_TOKEN` (24 caracteres ou mais) na instância: suba o app com `ADMIN_TOKEN=moderacao-teste-0123456789 pnpm dev`. Sem ele, tudo daqui para baixo dá `404`.
+
+```bash
+SLUG=$(curl -sS "$BASE/api/edit/$TOKEN" | jq -r .playlist.slug)
+
+# Denunciar (5 por hora por IP). Os detalhes são opcionais.
+curl -sS -X POST "$BASE/api/reports" -H 'Content-Type: application/json' \
+  -d "{\"slug\":\"$SLUG\",\"reason\":\"copyright\",\"details\":\"a letra da faixa 2 é minha\"}"
+# {"ok":true}  (201)
+
+ADMIN=moderacao-teste-0123456789
+ID=$(curl -sS "$BASE/api/edit/$TOKEN" | jq -r .playlist.id)
+
+# Remover: o ouvinte passa a ver 410. Sem o Bearer certo seria 401.
+curl -sS -X POST "$BASE/api/admin/playlists/$ID" -H "Authorization: Bearer $ADMIN" \
+  -H 'Content-Type: application/json' -d '{"action":"remove"}'
+# {"ok":true,"status":"removed"}
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/p/$SLUG"   # 410
+
+# Restaurar:
+curl -sS -X POST "$BASE/api/admin/playlists/$ID" -H "Authorization: Bearer $ADMIN" \
+  -H 'Content-Type: application/json' -d '{"action":"restore"}'
+# {"ok":true,"status":"published"}
+```
+
+A página `http://127.0.0.1:3000/admin?token=<ADMIN_TOKEN>` lista as denúncias abertas e tem os mesmos botões. Com o token errado ou sem ele, é uma `404` comum.
+
+## 12. Apagar
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$BASE/api/edit/$TOKEN"
@@ -188,6 +217,7 @@ Todo erro tem o mesmo formato, `{"error":{"code","message","details"}}`:
 | Link que não é de faixa, ou alternativo da mesma plataforma | `422 LINK_UNSUPPORTED` |
 | Vídeo privado, removido ou serviço fora do ar | `502 LINK_UNREACHABLE` |
 | Playlist removida pela moderação | `410 GONE` (o `GET` ainda funciona) |
+| Moderação sem o `Bearer` certo | `401 UNAUTHORIZED` (sem `ADMIN_TOKEN` na instância, `404`) |
 | Limite por IP estourado | `429 RATE_LIMITED` com `Retry-After` (segundos) |
 
 ```bash

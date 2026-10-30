@@ -283,7 +283,12 @@ Entrada: `{ endpoint }`. Saída 204.
 
 ### `POST /api/reports`
 
-Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "other", "details"?: string(≤500) }`. Saída 201.
+Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "other", "details"?: string(≤500) }`. Saída 201 `{ "ok": true }`.
+
+- `details` sai aparado, e em branco vira nulo. Campo desconhecido é 400.
+- Rascunho, slug inexistente ou fora do formato: 404 (não confirma que o rascunho existe). Playlist removida: 410.
+- 5 por hora por IP, contando toda tentativa (a inválida também). Pedido que nasceu em outro site: 403.
+- **Uma denúncia não muda a playlist.** Só a moderação a remove.
 
 ---
 
@@ -301,6 +306,11 @@ Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "othe
 
 ### Moderação: `GET /admin?token=…` (página) e `POST /api/admin/playlists/:id`
 
-- Só existem se `ADMIN_TOKEN` estiver definido. Comparação em tempo constante (`crypto.timingSafeEqual`).
-- A página lista as denúncias abertas com o link da playlist.
-- Ações: `{ "action": "remove" | "restore" | "resolve-report", "reportId"?: string }`.
+- Só existem se `ADMIN_TOKEN` estiver definido (mínimo de 24 caracteres). Comparação em tempo constante (`crypto.timingSafeEqual`). Sem `ADMIN_TOKEN`, a página e a rota respondem 404.
+- **A página** lista as denúncias abertas, agrupadas por playlist (a mais antiga primeiro, no máximo 200 de uma vez), com o link da playlist e os botões; e, à parte, as playlists removidas que não têm denúncia aberta, para poderem ser restauradas. Token ausente, errado ou repetido na consulta: 404, igual a qualquer endereço que não existe. Responde com `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow` e `no-store`, e o `next dev` não registra o endereço (o token vai na consulta). **Atrás de um proxy que registra a consulta (Caddy com `log`, a Vercel), o token fica nesse registro:** não registre `/admin` ou gire o `ADMIN_TOKEN` depois de usá-lo num lugar assim.
+- **A rota** exige `Authorization: Bearer <ADMIN_TOKEN>`; sem ele ou com outro, 401 `UNAUTHORIZED`. A autenticação vem antes de tudo (id, corpo): quem não tem o token não descobre sequer quais ids existem. Pedido que nasceu em outro site: 403.
+- Ações: `{ "action": "remove" }`, `{ "action": "restore" }` ou `{ "action": "resolve-report", "reportId": uuid }` (só esta leva `reportId`; campo a mais é 400). Resposta 200 `{ "ok": true, "status": "published" | "removed" }`. Id fora do formato ou inexistente: 404.
+  - `remove`: só de `published` para `removed` (guarda `removed_at`); repetir não muda nada. Rascunho: 409 `LOCKED`, para nunca ser público por aqui.
+  - `restore`: só de `removed` para `published` (limpa `removed_at`); repetir não muda nada. Rascunho: 409 `LOCKED`.
+  - `resolve-report`: marca a denúncia **desta playlist** (a de outra, ou inexistente, é 404); repetir não muda a data da primeira vez. Remover **não** resolve as denúncias: resolver é uma ação à parte.
+  - Enquanto removida, a playlist dá 410 ao ouvinte (página, API, `.ics`, imagem), não recebe avisos de push e o criador só a lê (D-005).

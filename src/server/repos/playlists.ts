@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { playlists, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -42,6 +42,26 @@ export async function lockByEditTokenHash(
     .limit(1)
     .for("update");
   return row;
+}
+
+/** Como `lockByEditTokenHash`, mas pelo id (a moderação). Só dentro de `db.transaction`. */
+export async function lockById(db: Executor, id: string): Promise<Playlist | undefined> {
+  const [row] = await db
+    .select()
+    .from(playlists)
+    .where(eq(playlists.id, id))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+/** As removidas pela moderação, a mais recente primeiro. */
+export async function listRemoved(db: Executor): Promise<Playlist[]> {
+  return db
+    .select()
+    .from(playlists)
+    .where(eq(playlists.status, "removed"))
+    .orderBy(desc(playlists.removedAt));
 }
 
 export async function findBySlug(db: Executor, slug: string): Promise<Playlist | undefined> {

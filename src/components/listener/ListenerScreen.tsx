@@ -9,6 +9,8 @@ import { createListenerFormat, isLatestToday } from "./format";
 import { InAppNotice } from "./InAppNotice";
 import { NextCard } from "./NextCard";
 import { PlaylistHero } from "./PlaylistHero";
+import { reportLabels } from "./report-state";
+import { ReportLink } from "./ReportLink";
 import { StartButton } from "./StartButton";
 import { TodayCard } from "./TodayCard";
 
@@ -48,7 +50,9 @@ export function ListenerScreen({
             />
           </section>
         </main>
-        <AppFooter t={t} />
+        <AppFooter t={t}>
+          <ReportLink slug={playlist.slug} labels={reportLabels(t)} />
+        </AppFooter>
       </>
     );
   }
@@ -130,7 +134,9 @@ export function ListenerScreen({
           />
         </section>
       </main>
-      <AppFooter t={t} />
+      <AppFooter t={t}>
+        <ReportLink slug={playlist.slug} labels={reportLabels(t)} />
+      </AppFooter>
     </>
   );
 }

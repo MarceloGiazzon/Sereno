@@ -4,18 +4,23 @@ import {
   MAX_DESCRIPTION,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
+  MAX_REPORT_DETAILS,
   MAX_TRACKS,
   MAX_TRACK_ARTIST,
   MAX_TRACK_TEXT,
   MAX_TRACK_TITLE,
   MAX_URL,
+  REPORT_REASONS,
 } from "../../core/limits";
+import { reportReason } from "../db/schema";
 import { resetEnvForTests } from "../env";
 import {
   addTrackBody,
+  adminAction,
   createPlaylistBody,
   playlistPatch,
   reorderBody,
+  reportBody,
   resolveLinkBody,
   trackPatch,
 } from "./schemas";
@@ -275,5 +280,67 @@ describe("resolveLinkBody", () => {
     expect(ok(resolveLinkBody, { url: "" })).toBe(false);
     expect(ok(resolveLinkBody, { url: "a".repeat(MAX_URL + 1) })).toBe(false);
     expect(ok(resolveLinkBody, { url: "x", extra: 1 })).toBe(false);
+  });
+});
+
+describe("reportBody", () => {
+  const base = { slug: "lista-k7qx9m2p", reason: "spam" };
+
+  it("os motivos são os do enum do banco, na mesma ordem", () => {
+    expect([...REPORT_REASONS]).toEqual([...reportReason.enumValues]);
+  });
+
+  it("slug e motivo bastam; detalhes são opcionais e podem ser nulos", () => {
+    expect(ok(reportBody, base)).toBe(true);
+    expect(ok(reportBody, { ...base, details: null })).toBe(true);
+    expect(ok(reportBody, { ...base, details: "" })).toBe(true);
+    for (const reason of REPORT_REASONS) expect(ok(reportBody, { ...base, reason })).toBe(true);
+  });
+
+  it("motivo fora da lista, em outra caixa ou que não é texto não passa", () => {
+    for (const reason of ["odio", "SPAM", "Spam", " spam", "", 1, null, undefined]) {
+      expect(ok(reportBody, { ...base, reason }), String(reason)).toBe(false);
+    }
+  });
+
+  it("detalhes: até 500 caracteres, sem o caractere nulo", () => {
+    expect(ok(reportBody, { ...base, details: "x".repeat(MAX_REPORT_DETAILS) })).toBe(true);
+    expect(ok(reportBody, { ...base, details: "x".repeat(MAX_REPORT_DETAILS + 1) })).toBe(false);
+    expect(ok(reportBody, { ...base, details: `a${NUL}b` })).toBe(false);
+    expect(ok(reportBody, { ...base, details: 5 })).toBe(false);
+  });
+
+  it("slug de 1 a 80 caracteres, sem campo a mais", () => {
+    expect(ok(reportBody, { ...base, slug: "" })).toBe(false);
+    expect(ok(reportBody, { ...base, slug: "a".repeat(80) })).toBe(true);
+    expect(ok(reportBody, { ...base, slug: "a".repeat(81) })).toBe(false);
+    expect(ok(reportBody, { ...base, playlistId: "x" })).toBe(false);
+    expect(ok(reportBody, { reason: "spam" })).toBe(false);
+  });
+});
+
+describe("adminAction", () => {
+  const id = "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11";
+
+  it("remover e restaurar não levam mais nada", () => {
+    expect(ok(adminAction, { action: "remove" })).toBe(true);
+    expect(ok(adminAction, { action: "restore" })).toBe(true);
+    expect(ok(adminAction, { action: "remove", reportId: id })).toBe(false);
+    expect(ok(adminAction, { action: "restore", extra: 1 })).toBe(false);
+  });
+
+  it("resolver exige o id da denúncia, em formato de uuid", () => {
+    expect(ok(adminAction, { action: "resolve-report", reportId: id })).toBe(true);
+    expect(ok(adminAction, { action: "resolve-report" })).toBe(false);
+    expect(ok(adminAction, { action: "resolve-report", reportId: "1" })).toBe(false);
+    expect(ok(adminAction, { action: "resolve-report", reportId: `${id}x` })).toBe(false);
+    expect(ok(adminAction, { action: "resolve-report", reportId: id, extra: 1 })).toBe(false);
+  });
+
+  it("outra ação, em outra caixa, ou nenhuma: recusa", () => {
+    for (const action of ["delete", "REMOVE", "Restore", "", 1, null, undefined]) {
+      expect(ok(adminAction, { action }), String(action)).toBe(false);
+    }
+    expect(ok(adminAction, {})).toBe(false);
   });
 });

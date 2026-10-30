@@ -106,6 +106,11 @@ const ONE_YEAR_SECONDS = 31_536_000;
 /** Slug no formato que `makeSlug` gera. Qualquer outra coisa nem vai ao banco. */
 export const isSlug = (slug: string) => SLUG_SHAPE.test(slug);
 
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Identificador no formato de um uuid. Qualquer outra coisa nem vai ao banco. */
+export const isUuid = (id: string) => UUID_SHAPE.test(id);
+
 export const listenerCookieName = (slug: string) => `sereno_l_${slug}`;
 
 /** O token do ouvinte desta playlist, lido do cabeçalho `Cookie`. */

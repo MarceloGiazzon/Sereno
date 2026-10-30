@@ -36,6 +36,10 @@ vi.mock("@/components/listener/NotifyButton", () => ({
   NotifyButton: (p: { slug: string; labels: unknown }) =>
     createElement("i", { "data-notify-button": JSON.stringify([p.slug, p.labels]) }),
 }));
+vi.mock("@/components/listener/ReportLink", () => ({
+  ReportLink: (p: { slug: string; labels: unknown }) =>
+    createElement("i", { "data-report-link": JSON.stringify([p.slug, p.labels]) }),
+}));
 vi.mock("@/components/listener/ScrambleNote", () => ({ ScrambleNote: () => null }));
 vi.mock("@/components/shared/Countdown", () => ({
   Countdown: (p: { targetIso: string; serverNowIso: string; daysTemplate: string }) =>
@@ -173,6 +177,53 @@ describe("o que a tela entrega aos componentes cliente", () => {
       serverNow: SERVER_NOW,
     };
     expect(attr(render(needsStart), "notify-button")).toEqual([]);
+  });
+
+  it("ReportLink (T44): o slug e os textos já traduzidos, no rodapé, com os quatro motivos", () => {
+    const [raw] = attr(html, "report-link");
+    const [slug, labels] = JSON.parse(raw ?? "null");
+    expect(slug).toBe(SLUG);
+    expect(labels.open).toBe("Denunciar");
+    expect(labels.reasons.map((r: { value: string }) => r.value)).toEqual([
+      "copyright",
+      "offensive",
+      "spam",
+      "other",
+    ]);
+    expect(Object.keys(labels).sort()).toEqual(
+      [
+        "cancel",
+        "close",
+        "count",
+        "details",
+        "done",
+        "errors",
+        "lead",
+        "open",
+        "reason",
+        "reasonPlaceholder",
+        "reasons",
+        "send",
+        "sending",
+        "title",
+      ].sort(),
+    );
+    const footer = html.slice(html.indexOf("<footer"));
+    expect(footer).toContain("data-report-link");
+    expect(html.slice(0, html.indexOf("<footer"))).not.toContain("data-report-link");
+  });
+
+  it("ReportLink: só o slug e os textos chegam ao cliente, nada das faixas", () => {
+    const [raw] = attr(html, "report-link");
+    for (const text of ["Título", "Artista", "yt3_AAAAAAA", "letra", "tradução", "2026-12-04"]) {
+      expect(raw, text).not.toContain(text);
+    }
+  });
+
+  it("ReportLink: também na tela Começar (modo presente), que é uma página pública como as outras", () => {
+    const start = render({ kind: "needs-start", playlist, serverNow: SERVER_NOW });
+    expect(attr(start, "report-link")).toHaveLength(1);
+    expect(JSON.parse(attr(start, "report-link")[0] ?? "[]")[0]).toBe(SLUG);
   });
 
   it("InAppNotice: o texto do aviso, antes de tudo na página", () => {

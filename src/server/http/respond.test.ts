@@ -7,6 +7,7 @@ import {
   NO_STORE,
   cacheUntil,
   isSlug,
+  isUuid,
   json,
   listenerCookie,
   listenerCookieName,
@@ -287,5 +288,29 @@ describe("readJson", () => {
   it("bytes que não são UTF-8 não derrubam: viram U+FFFD", async () => {
     const bytes = new Uint8Array([...Buffer.from('{"b":"'), 0xff, 0xfe, ...Buffer.from('"}')]);
     expect(await readJson(post(bytes), schema)).toEqual({ b: "\uFFFD\uFFFD" });
+  });
+});
+
+describe("isUuid", () => {
+  it("aceita um uuid, em qualquer caixa", () => {
+    expect(isUuid("6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11")).toBe(true);
+    expect(isUuid("6F1C1D4E-0B1A-4F5E-9C1A-2B7D9A0E3F11")).toBe(true);
+    expect(isUuid("00000000-0000-4000-8000-000000000000")).toBe(true);
+  });
+
+  it("recusa o que não tem o formato, inclusive com lixo nas pontas", () => {
+    for (const id of [
+      "",
+      "abc",
+      "6f1c1d4e0b1a4f5e9c1a2b7d9a0e3f11",
+      "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f1",
+      "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f111",
+      "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f1g",
+      " 6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11",
+      "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11\n",
+      "6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11/../x",
+    ]) {
+      expect(isUuid(id), JSON.stringify(id)).toBe(false);
+    }
   });
 });

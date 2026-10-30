@@ -19,6 +19,12 @@ export const MAX_TRACK_ARTIST = 120;
 export const MAX_TRACK_TEXT = 10_000;
 /** URL colada: até 500. */
 export const MAX_URL = 500;
+/** Detalhes de uma denúncia: 0 a 500. */
+export const MAX_REPORT_DETAILS = 500;
+
+/** Motivos de denúncia. São os valores do enum `report_reason` do banco (um teste confere). */
+export const REPORT_REASONS = ["copyright", "offensive", "spam", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /**
  * O Postgres não guarda o caractere nulo (U+0000) em texto: o INSERT falha com o erro 22021 e

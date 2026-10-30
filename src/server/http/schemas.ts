@@ -6,11 +6,13 @@ import {
   MAX_DESCRIPTION,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
+  MAX_REPORT_DETAILS,
   MAX_TRACKS,
   MAX_TRACK_ARTIST,
   MAX_TRACK_TEXT,
   MAX_TRACK_TITLE,
   MAX_URL,
+  REPORT_REASONS,
   containsNul,
 } from "../../core/limits";
 import { env } from "../env";
@@ -122,7 +124,23 @@ export const reorderBody = z.strictObject({
 /** `POST /api/links/resolve` */
 export const resolveLinkBody = z.strictObject({ url: z.string().min(1).max(MAX_URL) });
 
+/** `POST /api/reports` */
+export const reportBody = z.strictObject({
+  slug: z.string().min(1).max(80),
+  reason: z.enum(REPORT_REASONS),
+  details: text(MAX_REPORT_DETAILS).nullish(),
+});
+
+/** `POST /api/admin/playlists/:id`. Só `resolve-report` leva `reportId`. */
+export const adminAction = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("remove") }),
+  z.strictObject({ action: z.literal("restore") }),
+  z.strictObject({ action: z.literal("resolve-report"), reportId: z.uuid() }),
+]);
+
 export type CreatePlaylistInput = z.infer<typeof createPlaylistBody>;
 export type PlaylistPatch = z.infer<typeof playlistPatch>;
 export type AddTrackInput = z.infer<typeof addTrackBody>;
 export type TrackPatch = z.infer<typeof trackPatch>;
+export type ReportInput = z.infer<typeof reportBody>;
+export type AdminAction = z.infer<typeof adminAction>;
