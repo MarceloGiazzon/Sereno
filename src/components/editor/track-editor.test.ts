@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getDictionary } from "@/i18n";
 import type { EditorTrack, EditorView } from "@/server/views/editor";
+import { createListenerFormat } from "../listener/format";
 import { AddTrack } from "./AddTrack";
 import { editorApi } from "./api";
 import { EditorContext, type EditorContextValue } from "./EditorContext";
@@ -17,6 +18,7 @@ import { TrackEditor } from "./TrackEditor";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
 
 const t = makeT(pickEditorMessages(getDictionary("pt-BR")));
+const NOW = "2026-12-01T00:00:00.000Z";
 
 function context(
   view: EditorView,
@@ -24,6 +26,10 @@ function context(
     errors?: Record<string, string>;
     drafts?: Record<string, string>;
     readOnly?: boolean;
+    /** Como depois da hidratação: os nomes dos idiomas saem do `Intl`, não o código. */
+    hydrated?: boolean;
+    /** Cada `bind` pedido, com o `encode` que a faixa passou. */
+    binds?: { field: string; encode?: (value: string) => unknown }[];
   } = {},
 ): EditorContextValue {
   let state = { ...initialState(view), errors: options.errors ?? {}, drafts: options.drafts ?? {} };
@@ -41,9 +47,11 @@ function context(
     snapshot: queue.getSnapshot(),
     queue,
     api: editorApi(TOKEN, async () => new Response("{}")),
-    format: null,
+    format: options.hydrated ? createListenerFormat("pt-BR", "America/Sao_Paulo", NOW) : null,
     readOnly: options.readOnly ?? false,
-    bind: (scope, field) => {
+    locale: "pt-BR",
+    bind: (scope, field, encode) => {
+      options.binds?.push({ field, encode });
       const key = fieldKey(scope, field);
       return {
         value: valueOf(state, key),
@@ -122,7 +130,7 @@ describe("faixa aberta e editável", () => {
     expect(html.match(/>Remover</g)).toHaveLength(2);
     expect(html).toContain(">YouTube<");
     expect(html).toContain(">Spotify<");
-    expect(html).not.toContain("(opcional)");
+    expect(html.split("<details")[0]).not.toContain("(opcional)"); // a letra é que é opcional
   });
 
   it("com um link só: 'Trocar' mas não 'Remover' (a faixa precisa de um link)", () => {
@@ -249,5 +257,165 @@ describe("AddTrack", () => {
     expect(html).not.toContain("máximo de");
     expect(html).not.toMatch(/id="new-link"[^>]*disabled=""/);
     expect(html).toContain("Adicionar o dia 60");
+  });
+});
+
+describe("letra e tradução", () => {
+  const body = "Cuando calienta el sol";
+  /** O `<option>` marcado de um `<select>`, ou `undefined` se nenhum. */
+  const selected = (html: string, id: string) => {
+    const select = new RegExp(`<select[^>]*id="${id}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1];
+    return /<option value="([^"]*)"[^>]*selected=""/.exec(select ?? "")?.[1];
+  };
+  const optionTag = (html: string, id: string, value: string) => {
+    const select = new RegExp(`<select[^>]*id="${id}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1];
+    return new RegExp(`<option value="${value}"[^>]*>`).exec(select ?? "")?.[0];
+  };
+  const textarea = (html: string, id: string) =>
+    new RegExp(`<textarea[^>]*id="${id}"[^>]*>([^<]*)</textarea>`).exec(html);
+
+  const track = makeTrack(2);
+  const open = (over: Partial<EditorTrack> = {}, options?: Parameters<typeof context>[1]) => {
+    const t2 = { ...track, ...over };
+    return renderTrack(makeView([makeTrack(1), t2]), t2, options);
+  };
+  const ids = (id: string) => ({
+    lang: `t-${id}-lyrics-lang`,
+    tlang: `t-${id}-translation-lang`,
+    lyrics: `t-${id}-lyrics`,
+    translation: `t-${id}-translation`,
+  });
+
+  it("é uma seção recolhida, '(opcional)', como no protótipo", () => {
+    const html = open();
+    expect(html).toContain('<details class="disclosure disclosure--field">');
+    expect(html).not.toMatch(/<details[^>]*open/);
+    expect(html).toContain("Letra e tradução");
+    expect(html).toContain("Idioma original");
+    expect(html).toContain("Tradução para");
+    expect(html).toContain("Publique só letras que você tem direito de compartilhar.");
+  });
+
+  it("sem texto: o idioma da interface, nenhuma tradução e nenhum campo de tradução", () => {
+    const html = open();
+    const f = ids(track.id);
+    expect(selected(html, f.lang)).toBe("pt");
+    expect(selected(html, f.tlang)).toBe("");
+    expect(textarea(html, f.lyrics)?.[1]).toBe("");
+    expect(textarea(html, f.translation)).toBeNull();
+    expect(html).toContain('placeholder="Cole a letra aqui"');
+    expect(html).toContain(`lang="pt"`);
+  });
+
+  it("antes da hidratação o idioma aparece como código; depois, pelo nome (Intl.DisplayNames)", () => {
+    const f = ids(track.id);
+    const before = open();
+    expect(before).toMatch(/<option value="es"[^>]*>ES<\/option>/);
+    const after = open({}, { hydrated: true });
+    expect(after).toMatch(/<option value="pt"[^>]*>Português<\/option>/);
+    expect(after).toMatch(/<option value="es"[^>]*>Espanhol<\/option>/);
+    expect(after).toMatch(/<option value="en"[^>]*>Inglês<\/option>/);
+    expect(after).toMatch(/<option value=""[^>]*>Nenhuma<\/option>/);
+    expect(selected(after, f.lang)).toBe("pt");
+  });
+
+  it("com texto guardado: mostra o texto, o idioma e o campo da tradução", () => {
+    const html = open({
+      lyrics: { lang: "es", body },
+      translation: { lang: "pt-BR", body: "Quando o sol esquenta" },
+    });
+    const f = ids(track.id);
+    expect(textarea(html, f.lyrics)?.[1]).toBe(body);
+    expect(textarea(html, f.translation)?.[1]).toBe("Quando o sol esquenta");
+    expect(selected(html, f.lang)).toBe("es");
+    expect(selected(html, f.tlang)).toBe("pt"); // pt-BR cai na opção "pt"
+    expect(html).toMatch(
+      new RegExp(`<textarea[^>]*id="${f.lyrics}"[^>]*lang="es"|lang="es"[^>]*id="${f.lyrics}"`),
+    );
+    expect(html).toContain("Para tirar a tradução, apague o texto dela");
+  });
+
+  it("um idioma guardado fora da lista continua escolhível e marcado", () => {
+    const f = ids(track.id);
+    const html = open({ lyrics: { lang: "sw", body: "Jambo" } });
+    expect(selected(html, f.lang)).toBe("sw");
+  });
+
+  it("'Nenhuma' fica desabilitada enquanto a tradução tem texto (para não apagá-la com um toque)", () => {
+    const f = ids(track.id);
+    const withText = open({ translation: { lang: "en", body: "Hello" } });
+    expect(optionTag(withText, f.tlang, "")).toContain('disabled=""');
+    const none = open();
+    expect(optionTag(none, f.tlang, "")).not.toContain("disabled");
+    // Apagou o texto e o servidor ainda não respondeu: a escolha volta a ser possível.
+    const key = fieldKey(trackScope(track.id), "translation");
+    const cleared = open({ translation: { lang: "en", body: "Hello" } }, { drafts: { [key]: "" } });
+    expect(optionTag(cleared, f.tlang, "")).not.toContain("disabled");
+  });
+
+  it("o que está sendo digitado vale mais que o do servidor", () => {
+    const f = ids(track.id);
+    const key = fieldKey(trackScope(track.id), "lyrics");
+    const html = open({ lyrics: { lang: "es", body } }, { drafts: { [key]: "Otra letra" } });
+    expect(textarea(html, f.lyrics)?.[1]).toBe("Otra letra");
+  });
+
+  it("o erro do servidor aparece no campo da letra", () => {
+    const f = ids(track.id);
+    const key = fieldKey(trackScope(track.id), "lyrics");
+    const html = open({}, { errors: { [key]: "Letra longa demais." } });
+    expect(html).toContain("Letra longa demais.");
+    expect(html).toMatch(new RegExp(`id="${f.lyrics}"[^>]*aria-invalid="true"`));
+  });
+
+  it("o contador só aparece perto do limite de 10 000 caracteres", () => {
+    const f = ids(track.id);
+    const key = fieldKey(trackScope(track.id), "lyrics");
+    expect(open()).not.toContain(" / 10000");
+    const near = open({}, { drafts: { [key]: "a".repeat(8000) } });
+    expect(near).toContain("8000 / 10000");
+    expect(near).toMatch(
+      new RegExp(`id="${f.lyrics}"[^>]*maxLength="10000"|maxLength="10000"[^>]*id="${f.lyrics}"`),
+    );
+  });
+
+  it("depois da liberação a letra e a tradução continuam editáveis; o resto, não", () => {
+    const released = { editable: false, note: "Um bilhete com várias palavras." };
+    const html = open({ ...released, translation: { lang: "en", body: "Hello" } });
+    const f = ids(track.id);
+    expect(html).toMatch(new RegExp(`id="t-${track.id}-title"[^>]*disabled=""`));
+    for (const id of [f.lang, f.tlang, f.lyrics, f.translation]) {
+      expect(html, id).not.toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
+    }
+    expect(html).toContain("A letra e a tradução ainda podem mudar.");
+  });
+
+  it("numa playlist removida tudo fica desabilitado", () => {
+    const f = ids(track.id);
+    const html = open({ translation: { lang: "en", body: "Hello" } }, { readOnly: true });
+    for (const id of [f.lang, f.tlang, f.lyrics, f.translation]) {
+      expect(html, id).toMatch(new RegExp(`id="${id}"[^>]*disabled=""`));
+    }
+  });
+
+  it("o texto vai ao servidor como { lang, body } com o idioma que a tela mostra; em branco, null", () => {
+    const encoders = (over: Partial<EditorTrack>) => {
+      const binds: NonNullable<Parameters<typeof context>[1]>["binds"] = [];
+      open(over, { binds });
+      const of = (field: string) => binds.find((b) => b.field === field)?.encode;
+      return { lyrics: of("lyrics")!, translation: of("translation")! };
+    };
+
+    const fresh = encoders({});
+    expect(fresh.lyrics("la la")).toEqual({ lang: "pt", body: "la la" });
+    expect(fresh.lyrics("  \n ")).toBeNull();
+    expect(fresh.lyrics("")).toBeNull();
+
+    const saved = encoders({
+      lyrics: { lang: "es", body },
+      translation: { lang: "pt-BR", body: "x" },
+    });
+    expect(saved.lyrics("nueva")).toEqual({ lang: "es", body: "nueva" });
+    expect(saved.translation("nova")).toEqual({ lang: "pt-BR", body: "nova" });
   });
 });

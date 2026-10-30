@@ -17,9 +17,10 @@ import { errorMessage, shouldRefresh } from "./errors";
 import { TextField } from "./fields";
 import { releaseLabel } from "./labels";
 import { LinkSlot } from "./LinkSlot";
+import { LyricsFields } from "./LyricsFields";
 import { fieldKey } from "./save-queue";
 
-/** A faixa aberta: links, título, artista e bilhete, com as ações de mover e remover. */
+/** A faixa aberta: links, título, artista, bilhete, letra e tradução, com as ações de mover e remover. */
 export function TrackEditor({ track }: { track: EditorTrack }) {
   const { t, state, dispatch, bind, queue, api, format, readOnly } = useEditor();
   const [confirming, setConfirming] = useState(false);
@@ -187,6 +188,8 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
             <span>{t("editor.noteShort")}</span>
           </div>
         ) : null}
+
+        <LyricsFields track={track} />
       </div>
     </article>
   );

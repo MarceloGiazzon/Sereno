@@ -58,6 +58,10 @@ export function serverValue(view: EditorView, key: string): string {
       return track.artist;
     case "note":
       return track.note;
+    case "lyrics":
+      return track.lyrics?.body ?? "";
+    case "translation":
+      return track.translation?.body ?? "";
     case "youtubeUrl":
       return track.youtube?.url ?? "";
     case "spotifyUrl":

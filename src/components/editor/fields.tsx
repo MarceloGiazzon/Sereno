@@ -26,6 +26,8 @@ export function TextField({
   className,
   inputMode,
   autoComplete = "off",
+  placeholder,
+  lang,
 }: {
   id: string;
   label: string;
@@ -48,6 +50,9 @@ export function TextField({
   className?: string;
   inputMode?: "text" | "url" | "numeric";
   autoComplete?: string;
+  placeholder?: string;
+  /** O idioma do texto digitado: o corretor ortográfico do navegador segue o `lang` do campo. */
+  lang?: string;
 }) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -58,6 +63,8 @@ export function TextField({
     maxLength,
     autoFocus,
     autoComplete,
+    placeholder,
+    lang,
     "aria-invalid": bound.error ? true : undefined,
     "aria-describedby": ids(hint && hintId, bound.error && errorId),
     onFocus: bound.onFocus,
@@ -123,7 +130,7 @@ export function SelectField({
   id: string;
   label: string;
   bound: Bound;
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; disabled?: boolean }[];
   disabled?: boolean;
   hint?: string;
 }) {
@@ -146,7 +153,7 @@ export function SelectField({
         onChange={(event) => bound.onChange(event.target.value, true)}
       >
         {options.map((option) => (
-          <option key={option.id} value={option.id}>
+          <option key={option.id} value={option.id} disabled={option.disabled}>
             {option.label}
           </option>
         ))}

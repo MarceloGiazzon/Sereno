@@ -48,7 +48,22 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Minha sugestão:** (b), numa tarefa pequena depois do M2: é o caso comum de quem ganha duas playlists, e o custo é uma migration e uma condição no botão. Deixei a T42 como 03 e 05 pedem.
 - **Status:** aberta
 
+### D-011 · `tokenize` deixa um espaço fino (U+202F) dentro de uma palavra, e o teste de propriedade cai de vez em quando
+- **Tarefa:** T12 (achado na T43; nada disso muda na T43)
+- **Contexto:** `pnpm verify` falhou uma vez em `src/core/reveal/tokenize.test.ts` ("tokenize(s).join("") é s sem espaços em branco"). Reproduz com `pnpm exec vitest run src/core/reveal/tokenize.test.ts` repetido até sortear o caractere (2 falhas em 7 rodadas nesta sessão; semente `-1101114649`, contraexemplo `["\u202f0", "pt"]`). O `Intl.Segmenter` classifica o U+202F (espaço fino sem quebra, que o macOS e o iOS inserem em horários como "8:00 AM") como parte da palavra quando ele encosta num dígito ou letra, então o token sai como `"\u202f0"` e carrega um espaço. Isso também quebra a regra "nenhum token contém espaço" do teste vizinho. Efeito para o usuário: pequeno (um "12 h" com esse espaço vira uma palavra só no embaralhado e na contagem), nenhum vazamento. Efeito no projeto: o `pnpm verify` e o CI falham de forma intermitente.
+- **Dúvida:** corrigir o `tokenize` ou o teste?
+- **Opções:** (a) no `tokenize`, trocar todo caractere `\s` por um espaço comum antes de segmentar (`text.replace(/\s/g, " ")`), de modo que nenhum token tenha espaço; (b) tirar o U+202F do gerador do teste; (c) deixar como está.
+- **Minha sugestão:** (a). O `prepareNote` grava as palavras e as permutações na hora de salvar o bilhete e nada no servidor reexecuta o `tokenize` na leitura (só `prepare.ts` e a contagem do editor o chamam), então os bilhetes já salvos não mudam; só `editor-state.noteWords` (a contagem para o aviso de bilhete curto) e os bilhetes salvos daqui em diante passam a contar certo. Como é o motor de embaralhar, que 04 marca para revisão humana, deixei sem tocar.
+- **Status:** aberta
+
 ## Decididas
+
+### D-010 · Idiomas oferecidos para a letra e o que "Nenhuma" faz na tradução
+- **Tarefa:** T43
+- **Contexto:** o servidor aceita qualquer tag BCP 47 como idioma da letra e da tradução, mas o editor precisa de uma tela para escolher. O protótipo (`criador.html`) só mostra Português, Espanhol e Inglês, e uma lista "Nenhuma" para a tradução. Escolher "Nenhuma" num toque, com a tradução já escrita, apagaria o texto.
+- **Dúvida:** que idiomas listar, qual é o padrão, e o que acontece ao escolher "Nenhuma" com texto?
+- **Opções:** (a) lista fixa curta, padrão no idioma da interface, "Nenhuma" bloqueada enquanto há texto; (b) campo livre para a tag; (c) "Nenhuma" apaga a tradução na hora.
+- **Minha sugestão:** (a). **Status:** decidida em 2026-10-30, **provisoriamente e pela IA**. Dez idiomas em `LYRIC_LANGUAGES` (`pt es en fr it de ca ja ko ru`), com o nome vindo do `Intl.DisplayNames` na língua da interface; um idioma já guardado fora da lista (vindo do seed ou da API) continua escolhível. O padrão da letra é o idioma da interface. "Nenhuma" fica desabilitada enquanto a tradução tem texto, e a dica diz como tirá-la (apagar o texto). Quem quiser outro idioma na tela acrescenta o código em `src/components/editor/lyrics.ts`. **A pessoa deve confirmar a lista.**
 
 ### D-009 · Quais serviços de push o servidor aceita, e o `subject` do VAPID
 - **Tarefa:** T42

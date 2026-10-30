@@ -62,6 +62,21 @@ describe("serverValue e valueOf", () => {
     );
   });
 
+  it("letra e tradução: o texto, sem o idioma; ausente vira vazio", () => {
+    const withTexts = makeView([
+      makeTrack(1, {
+        lyrics: { lang: "es", body: "Hola" },
+        translation: { lang: "pt", body: "Olá" },
+      }),
+      makeTrack(2),
+    ]);
+    const [a, b] = withTexts.tracks.map((t) => trackScope(t.id));
+    expect(serverValue(withTexts, fieldKey(a!, "lyrics"))).toBe("Hola");
+    expect(serverValue(withTexts, fieldKey(a!, "translation"))).toBe("Olá");
+    expect(serverValue(withTexts, fieldKey(b!, "lyrics"))).toBe("");
+    expect(serverValue(withTexts, fieldKey(b!, "translation"))).toBe("");
+  });
+
   it("faixa que não existe e campo desconhecido dão vazio, sem lançar", () => {
     expect(serverValue(view, fieldKey("track:nao-existe", "title"))).toBe("");
     expect(serverValue(view, fieldKey(trackScope(view.tracks[0]!.id), "inexistente"))).toBe("");

@@ -75,7 +75,7 @@ export function Editor({
     rememberPlaylist(entry);
   }, [state.view, token]);
 
-  const bind = (scope: string, field: string): Bound => {
+  const bind = (scope: string, field: string, encode?: (value: string) => unknown): Bound => {
     const key = fieldKey(scope, field);
     return {
       value: valueOf(state, key),
@@ -86,7 +86,7 @@ export function Editor({
         const unchanged =
           value === serverValue(state.view, key) && !queue.getSnapshot().pending.has(key);
         if (unchanged || !isSendable(key, value)) return;
-        queue.set(scope, field, value, { immediate });
+        queue.set(scope, field, encode ? encode(value) : value, { immediate });
       },
       onFocus: () => dispatch({ type: "focus", key }),
       onBlur: () => {
@@ -110,6 +110,7 @@ export function Editor({
     api,
     format,
     readOnly,
+    locale,
     bind,
   };
 

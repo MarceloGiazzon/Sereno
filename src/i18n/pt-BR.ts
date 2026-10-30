@@ -156,7 +156,7 @@ export const messages = {
   "editor.noteReady": "bilhete pronto",
   "editor.released": "Liberada",
   "editor.trackLocked":
-    "Esta faixa já chegou a quem ouve: o link, o título, o artista e o bilhete não mudam mais.",
+    "Esta faixa já chegou a quem ouve: o link, o título, o artista e o bilhete não mudam mais. A letra e a tradução ainda podem mudar.",
   "editor.platform.youtube": "YouTube",
   "editor.platform.ytMusic": "YouTube Music",
   "editor.platform.spotify": "Spotify",
@@ -182,6 +182,17 @@ export const messages = {
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
     "Com menos de 3 palavras o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
+  "editor.lyricsSummary": "Letra e tradução",
+  "editor.lyricsLang": "Idioma original",
+  "editor.translationLang": "Tradução para",
+  "editor.translationNone": "Nenhuma",
+  "editor.lyrics": "Letra",
+  "editor.lyricsPlaceholder": "Cole a letra aqui",
+  "editor.lyricsHint":
+    "Publique só letras que você tem direito de compartilhar. Playlists são não listadas: só quem tem o link vê.",
+  "editor.translation": "Tradução",
+  "editor.translationPlaceholder": "Cole a tradução aqui",
+  "editor.translationHint": "Para tirar a tradução, apague o texto dela e escolha “Nenhuma”.",
   "editor.add": "Adicionar faixa",
   "editor.adding": "Adicionando…",
   "editor.addHint": "Aceita youtube.com, youtu.be, music.youtube.com e open.spotify.com/track.",

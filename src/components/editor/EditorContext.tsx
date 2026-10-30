@@ -31,7 +31,13 @@ export type EditorContextValue = {
   format: ListenerFormat | null;
   /** A playlist foi removida pela moderação: nada mais muda (D-005). */
   readOnly: boolean;
-  bind: (scope: string, field: string) => Bound;
+  /** O idioma da interface (nomes de idiomas, idioma padrão da letra). */
+  locale: string;
+  /**
+   * `encode` troca o texto digitado pelo valor que a fila manda no campo (a letra vai como
+   * `{ lang, body }`, não como texto); o rascunho e o erro seguem sendo o texto.
+   */
+  bind: (scope: string, field: string, encode?: (value: string) => unknown) => Bound;
 };
 
 export const EditorContext = createContext<EditorContextValue | null>(null);
