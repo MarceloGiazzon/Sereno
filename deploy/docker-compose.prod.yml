@@ -24,6 +24,7 @@ services:
       INTERNAL_SCHEDULER: "1"
       CREATOR_INVITE_CODE: ${CREATOR_INVITE_CODE:-}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ALLOW_SHORT_DAYS: ${ALLOW_SHORT_DAYS:-0}
 
   caddy:
     image: caddy:2-alpine

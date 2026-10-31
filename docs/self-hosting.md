@@ -1,0 +1,172 @@
+# Hospedar o Sereno
+
+Este guia leva uma instância do zero até o ar. Ninguém precisa de conta em serviço de terceiros nem de chave de API: a única coisa obrigatória é um banco PostgreSQL.
+
+Escolha um caminho:
+
+| Caminho | Para quem | Custo | Avisos push |
+|---|---|---|---|
+| **A. VPS com Docker** | Quem tem (ou quer ter) um servidor e um domínio | Uma VPS pequena (cerca de US$ 5 por mês) e o domínio | No horário certo de cada playlist |
+| **B. Vercel + Neon** | Quem quer o mais simples e de graça | Grátis | Uma vez por dia (limite do plano Hobby da Vercel) |
+
+Tempo esperado: de 15 a 30 minutos, sem contar a espera do DNS.
+
+---
+
+## Caminho A: VPS com Docker
+
+### O que você precisa
+
+- Uma VPS Linux com **Docker** e **Docker Compose v2** instalados (`docker compose version` deve funcionar). O build da imagem é o passo que mais usa memória: o ideal são 2 GB; com 1 GB, crie antes um arquivo de swap.
+- Um **domínio** (ou subdomínio) cujo DNS aponte para o IP da VPS. **Faça isso antes de subir**: o Caddy, que vem junto, só consegue o certificado HTTPS se o domínio já chegar na máquina.
+- As portas **80 e 443** liberadas no firewall da VPS.
+- O `git` e o `openssl` (já vêm na maioria das VPS).
+
+### 1. Baixe o código e crie o `.env`
+
+```bash
+git clone https://github.com/MarceloGiazzon/Sereno.git
+cd Sereno/deploy
+printf "DOMAIN=sereno.seudominio.com\nPOSTGRES_PASSWORD=%s\n" "$(openssl rand -hex 24)" > .env
+```
+
+Troque `sereno.seudominio.com` pelo seu domínio. O arquivo `deploy/.env` guarda a senha do banco: não o publique e faça cópia dele junto com o backup.
+
+### 2. Suba
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+A primeira vez demora alguns minutos (é quando a imagem é construída). Três contêineres sobem: o banco (`db`), o app (`app`) e o Caddy (`caddy`, que cuida do HTTPS). As tabelas são criadas sozinhas no primeiro boot.
+
+### 3. Confira
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+curl -s https://sereno.seudominio.com/api/health
+```
+
+Os três serviços devem estar `running` (o `app` passa a `healthy` em até um minuto), e o `curl` deve responder um JSON com `"ok":true`. Depois abra `https://sereno.seudominio.com` no celular: a página inicial aparece, e **Criar playlist** leva ao editor.
+
+Pronto. A instância está no ar.
+
+---
+
+## Caminho B: Vercel + Neon
+
+O banco é um Postgres grátis da Neon, ligado ao projeto pela própria Vercel.
+
+1. Faça um *fork* do repositório no GitHub.
+2. Na Vercel, crie um projeto: **Add New → Project**, e importe o seu fork. (Não precisa mudar nenhuma configuração de build: o `vercel.json` e o script `vercel-build` já cuidam de tudo.)
+3. Antes do primeiro deploy, abra **Storage**, escolha **Neon** no marketplace e crie o banco, ligando-o a esse projeto. A Vercel preenche a variável `DATABASE_URL` sozinha.
+4. Em **Settings → Environment Variables**, crie **`CRON_SECRET`** com um valor aleatório (por exemplo, o resultado de `openssl rand -hex 24`). **Sem ela, os avisos push e a checagem de links não rodam**: as rotas de agendamento só existem quando essa variável está definida, e a Vercel manda o valor sozinha ao chamá-las.
+5. Faça o **Deploy**. As tabelas são criadas durante o build (`pnpm db:migrate`).
+
+Limites do plano grátis (Hobby): o agendamento roda **uma vez por dia**. O aviso push sai às 11:05 UTC (08:05 em Brasília) e a checagem de links, às 04:00 UTC. Se o horário das suas playlists for outro, o aviso chega no horário do agendamento, não no da faixa. Quem precisa do aviso no minuto certo deve usar o caminho A.
+
+---
+
+## Variáveis de ambiente
+
+A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compose; no B, pela Neon.
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `DATABASE_URL` | — (obrigatória) | Conexão com o Postgres |
+| `PUBLIC_URL` | A: `https://<DOMAIN>`; B: o domínio de produção da Vercel | Endereço usado nos links absolutos (imagem de compartilhamento, `.ics`, push) |
+| `CREATOR_INVITE_CODE` | vazio = qualquer um cria | Se definida (mínimo de 4 caracteres), quem cria uma playlist precisa digitar este código. Útil para uma instância só sua e de quem você convidar |
+| `ADMIN_TOKEN` | vazio = moderação desligada | Liga a página `/admin?token=…`, onde se vê as denúncias e se remove uma playlist. Mínimo de 24 caracteres: `openssl rand -hex 16` serve |
+| `CRON_SECRET` | — | Só no caminho B (veja acima). No A não é preciso: os jobs rodam dentro do app |
+| `ALLOW_SHORT_DAYS` | `0` | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo) |
+| `SPOTIFY_OG_METADATA` | `1` | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa |
+
+**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN` e `ALLOW_SHORT_DAYS`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
+
+---
+
+## Operação do dia a dia (caminho A)
+
+Rode os comandos abaixo dentro da pasta `Sereno/deploy`.
+
+**Ver o que está acontecendo**
+
+```bash
+docker compose -f docker-compose.prod.yml logs -f app
+```
+
+**Atualizar** para a versão mais nova (as tabelas novas, se houver, são criadas no boot):
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+**Backup.** Todos os dados estão no banco. Guarde o arquivo gerado em outro lugar (não só na VPS):
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_dump -U sereno --clean --if-exists sereno > backup-$(date +%F).sql
+```
+
+**Restaurar** um backup (por exemplo, numa VPS nova, depois de subir tudo uma vez). Isto **substitui** o conteúdo do banco:
+
+```bash
+docker compose -f docker-compose.prod.yml stop app
+docker compose -f docker-compose.prod.yml exec -T db psql -U sereno -d sereno < backup-2026-12-01.sql
+docker compose -f docker-compose.prod.yml start app
+```
+
+**Parar** (os dados ficam guardados): `docker compose -f docker-compose.prod.yml down`. Acrescentar `-v` apagaria também o banco e os certificados; não use sem backup.
+
+Os links de edição (`/e/…`) das playlists existem **só** com quem as criou: o servidor guarda apenas uma impressão digital deles e não consegue recuperá-los.
+
+---
+
+## Teste a instância com a demonstração
+
+`scripts/examples/demo.json` é uma playlist de 6 faixas no modo presente em que cada "dia" dura **5 minutos**: quem abre toca em **Começar** e recebe uma faixa nova a cada 5 minutos, com o bilhete da próxima se organizando na tela. Dá para ver o produto inteiro em meia hora.
+
+1. Ligue os dias curtos: acrescente `ALLOW_SHORT_DAYS=1` ao `deploy/.env` e rode `docker compose -f docker-compose.prod.yml up -d`.
+2. Crie a playlist (ainda na pasta `Sereno/deploy`). O comando usa um contêiner descartável com Node só para rodar o script; ele demora um minuto, porque instala as dependências:
+
+```bash
+set -a; . ./.env; set +a
+NET=$(docker inspect "$(docker compose -f docker-compose.prod.yml ps -q db)" \
+  -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')
+docker run --rm --network "$NET" -v "$(cd .. && pwd)":/app -v /app/node_modules -w /app \
+  -e DATABASE_URL="postgres://sereno:$POSTGRES_PASSWORD@db:5432/sereno" \
+  -e PUBLIC_URL="https://$DOMAIN" -e ALLOW_SHORT_DAYS=1 -e npm_config_store_dir=/tmp/pnpm-store \
+  node:24-alpine sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm seed:json scripts/examples/demo.json"
+```
+
+3. O comando imprime o **Link público** (`…/p/demonstracao-…`). Abra no celular e toque em **Começar**.
+4. Quando terminar, tire `ALLOW_SHORT_DAYS` do `.env` e rode o `up -d` de novo. Para apagar a playlist de demonstração, use o **Link de edição** impresso no passo 2 (a parte depois de `/e/` é o token):
+
+```bash
+curl -X DELETE https://sereno.seudominio.com/api/edit/TOKEN
+```
+
+Em uma máquina de desenvolvimento, o mesmo arquivo funciona com `ALLOW_SHORT_DAYS=1 pnpm seed:json scripts/examples/demo.json`.
+
+---
+
+## Segurança da instância
+
+- **Sempre atrás de HTTPS e de um proxy que reescreve `X-Forwarded-For`.** O Caddy do caminho A e a Vercel fazem isso. Se você colocar o app direto na internet, qualquer pessoa escolhe o próprio IP e foge dos limites de uso.
+- O `ADMIN_TOKEN` viaja na barra de endereços de `/admin`. Se você pôs outro proxy na frente que registra os endereços, o token ficará no registro dele: troque-o se isso for um problema.
+- O servidor só fala com `www.youtube.com`, `open.spotify.com`, `spotify.link` e com os serviços de push dos navegadores. Não há outros destinos.
+- Nada que revele uma faixa ainda fechada sai do servidor antes da hora. Isso é parte do produto, e há testes que o garantem (`pnpm test:e2e`).
+
+---
+
+## Problemas comuns
+
+| Sintoma | Causa provável |
+|---|---|
+| O Caddy não consegue o certificado (`caddy` reinicia ou o navegador reclama) | O DNS ainda não aponta para a VPS, ou as portas 80 e 443 estão fechadas. Corrija e rode `docker compose -f docker-compose.prod.yml restart caddy` |
+| `defina DOMAIN no .env` ou `defina POSTGRES_PASSWORD no .env` ao subir | O arquivo `.env` precisa estar em `Sereno/deploy`, ao lado do `docker-compose.prod.yml` |
+| O build para por falta de memória | Crie um swap de 2 GB ou construa em outra máquina |
+| O app reinicia sem parar | `docker compose -f docker-compose.prod.yml logs app`: costuma ser a senha do banco diferente da usada no primeiro boot (o volume do banco guarda a primeira) |
+| A demonstração recusa o `dayLengthSeconds` | `ALLOW_SHORT_DAYS=1` não chegou ao app: confira o `.env` e rode o `up -d` de novo |
+| Na Vercel, o aviso push nunca chega | Falta `CRON_SECRET`, ou o horário do agendamento diário (11:05 UTC) não bate com o da playlist |

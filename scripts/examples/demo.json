@@ -1,0 +1,49 @@
+{
+  "title": "Demonstração: uma música a cada 5 minutos",
+  "description": "Playlist de demonstração: cada \"dia\" dura 5 minutos. Toque em Começar e acompanhe o bilhete da próxima faixa se organizando.",
+  "creatorName": "Sereno",
+  "timezone": "UTC",
+  "releaseTime": "00:00",
+  "startDate": "2026-01-01",
+  "calendarMode": "per_listener",
+  "dayLengthSeconds": 300,
+  "publish": true,
+  "tracks": [
+    {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+      "title": "Primeira faixa",
+      "artist": "Banda de Demonstração",
+      "note": "Esta é a primeira faixa. Daqui a cinco minutos chega a próxima, e o bilhete dela já vai estar se organizando na tela."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "title": "Segunda faixa",
+      "artist": "Coletivo de Exemplo",
+      "note": "Para ouvir sem pressa, com a tela bloqueada e o fone no ouvido, enquanto as palavras procuram o lugar certo."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=9bZkp7q19f0",
+      "title": "Terceira faixa",
+      "artist": "Lua de Demonstração",
+      "note": "No dia de verdade cada faixa chega às oito da manhã. Aqui o dia dura só o tempo de um café."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=kJQP7kiw5Fk",
+      "title": "Quarta faixa",
+      "artist": "Rua Sem Nome",
+      "note": "Quem ouve não precisa de conta, de aplicativo nem de senha: basta abrir o link e voltar quando quiser."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=60ItHLz5WEA",
+      "title": "Quinta faixa",
+      "artist": "Os Exemplos",
+      "note": "Falta pouco. Esta é a penúltima, e a última guarda uma surpresa pequena para quem ficou até o fim."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=JGwWNGJdvx8",
+      "title": "Sexta faixa",
+      "artist": "Fim de Demonstração",
+      "note": "Chegou ao fim da demonstração. Para fazer uma playlist de verdade, abra a página inicial e toque em Criar."
+    }
+  ]
+}

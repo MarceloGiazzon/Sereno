@@ -19,6 +19,10 @@ const example = JSON.parse(
   readFileSync(path.resolve(__dirname, "../../../scripts/examples/advento.json"), "utf8"),
 ) as Record<string, unknown>;
 
+const demo = JSON.parse(
+  readFileSync(path.resolve(__dirname, "../../../scripts/examples/demo.json"), "utf8"),
+) as Record<string, unknown>;
+
 afterEach(() => {
   vi.unstubAllEnvs();
   resetEnvForTests();
@@ -58,6 +62,25 @@ async function issuesOf(input: unknown) {
   }
   return [];
 }
+
+describe("seedPlaylistFromJson: o exemplo de demonstração", () => {
+  it("o JSON de scripts/examples/demo.json só vale com ALLOW_SHORT_DAYS=1", async () => {
+    expect(await issuesOf(demo)).toEqual([
+      expect.stringContaining("dayLengthSeconds: dias mais curtos que 24 h"),
+    ]);
+  });
+
+  it("com ALLOW_SHORT_DAYS=1 cria uma playlist do modo presente, de 5 em 5 minutos", async () => {
+    vi.stubEnv("ALLOW_SHORT_DAYS", "1");
+    resetEnvForTests();
+    const result = await seedPlaylistFromJson(demo);
+    expect(result).toMatchObject({ status: "published", trackCount: 6 });
+    const playlist = (await playlistsRepo.findBySlug(db, result.slug))!;
+    expect(playlist).toMatchObject({ calendarMode: "per_listener", dayLengthSeconds: 300 });
+    // O modo presente começa fechado: sem "Começar", nenhuma faixa aparece.
+    expect((await getListenerPage(result.slug, new Date())).kind).toBe("needs-start");
+  });
+});
 
 describe("seedPlaylistFromJson: o exemplo do advento", () => {
   it("o JSON entregue em scripts/examples/advento.json é válido e cria a playlist", async () => {

@@ -50,6 +50,14 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-018 · Titular da licença MIT e botão de deploy da Vercel
+- **Tarefa:** T54
+- **Contexto:** 02 manda ter um `LICENSE` (MIT), mas o arquivo não existia, e o README precisa citar a licença. O botão "Deploy na Vercel" de 09 traz um parâmetro `stores` (Neon) que, segundo o próprio 09, "muda de tempos em tempos".
+- **Dúvida:** (1) quem é o titular do copyright; (2) se o botão com `stores` funciona hoje.
+- **Opções:** (1) o nome da pessoa dona do repositório, ou outro (organização, "Contribuidores do Sereno"); (2) botão com `stores`, ou só `repository-url` e o passo do Neon explicado no guia.
+- **Minha sugestão:** (1) "Marcelo Giazzon", tirado do usuário do Git e do GitHub, a confirmar; (2) só `repository-url`, porque não consigo testar o botão aqui.
+- **Status:** aberta; aplicada **provisoriamente e pela IA**: `LICENSE` MIT com "Copyright (c) 2026 Marcelo Giazzon" e botão só com `repository-url`. Trocar o nome é uma linha no `LICENSE`.
+
 ### D-017 · O orçamento de 120 kB de JS não cabe no Next 16, e a nota 90 de desempenho depende da máquina
 - **Tarefa:** T53
 - **Contexto:** o orçamento da T53 é desempenho ≥ 90, acessibilidade ≥ 95, boas práticas ≥ 95 e JS inicial ≤ 120 kB comprimido, na página do ouvinte (celular). Medi com o Lighthouse CI 0.15.1 num build de produção (`next start`, gzip), 3 execuções, mediana, uma playlist com faixa de hoje, faixa em revelação e faixa fechada. **Acessibilidade 1,00 e boas práticas 0,96: passam.** **JS: 149,7 kB.** O que não é nosso: só o framework (React DOM 72 kB, roteador do Next 48 kB, runtime do Turbopack e dois chunks pequenos) já soma **136 kB** (medido em `/nova` e em `/`, que chegam a 141 kB com o código das duas telas); o código do ouvinte e o `next/link` acrescentam ~11 kB. **Desempenho: 0,79 a 0,82.** O gargalo é o tempo de bloqueio (TBT ~700 ms com CPU 4x mais lenta): a avaliação do runtime (~460 ms) e do payload RSC (~180 ms) e a hidratação. As páginas mais simples do app (`/nova`, `/`) tiram 0,80 a 0,87 na mesma máquina. Esta máquina tem `benchmarkIndex` 773 (o Lighthouse escala pela CPU de quem mede), então a nota aqui é pessimista; a da CI só se sabe depois de rodar lá.
