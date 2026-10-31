@@ -104,7 +104,13 @@ describe("getPreview", () => {
     const json = JSON.stringify(view);
     for (const n of [3, 4, 5])
       for (const secret of secrets(n)) expect(json, secret).not.toContain(secret);
-    expect(Object.keys(view.tracks[3]!).sort()).toEqual(["phase", "position", "releaseAt"]);
+    // `revealStartAt` é só horário (T66): o mesmo que a rota do bilhete diz da faixa fechada.
+    expect(Object.keys(view.tracks[3]!).sort()).toEqual([
+      "phase",
+      "position",
+      "releaseAt",
+      "revealStartAt",
+    ]);
   });
 
   it("o slug é o da prévia, nunca o verdadeiro, e nada do token de edição sai", async () => {
