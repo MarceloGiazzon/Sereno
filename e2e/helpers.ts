@@ -39,3 +39,36 @@ export async function removePlaylist(playlist: SeededPlaylist): Promise<void> {
   const { deletePlaylist } = await server();
   await deletePlaylist(playlist.editToken);
 }
+
+export interface SeedTrack {
+  /** Os 11 caracteres do vídeo do YouTube. */
+  id: string;
+  title: string;
+  artist: string;
+  note: string;
+}
+
+/**
+ * Uma playlist de calendário fixo em UTC: a faixa N chega às 08:00 do dia `2026-12-0N`, com um dia
+ * de intervalo. Com ela os relógios dos testes ficam fáceis de ler: `Date.UTC(2026, 11, 2, 12)` é
+ * "a faixa 2 já chegou e a 3 chega daqui a 20 h".
+ */
+export function fixedPlaylist(title: string, tracks: SeedTrack[]) {
+  return {
+    title,
+    creatorName: "Ana",
+    timezone: "UTC",
+    releaseTime: "08:00",
+    startDate: "2026-12-01",
+    calendarMode: "fixed",
+    dayLengthSeconds: 86_400,
+    publish: true,
+    tracks: tracks.map(({ id, ...track }) => ({
+      url: `https://www.youtube.com/watch?v=${id}`,
+      ...track,
+    })),
+  };
+}
+
+/** O instante (UTC) do dia `day` de dezembro de 2026, nas horas dadas. */
+export const dec = (day: number, hour = 0, minute = 0) => Date.UTC(2026, 11, day, hour, minute);

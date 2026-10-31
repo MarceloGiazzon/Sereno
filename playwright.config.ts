@@ -4,6 +4,7 @@ const BASE_URL = "http://127.0.0.1:3000";
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
   // Todas as specs falam com o mesmo servidor e o mesmo banco; cada uma semeia a própria playlist.
   fullyParallel: false,
   workers: 1,
@@ -26,6 +27,6 @@ export default defineConfig({
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { SERENO_TEST_CLOCK: "1", ALLOW_SHORT_DAYS: "1" },
+    env: { SERENO_TEST_CLOCK: "1", ALLOW_SHORT_DAYS: "1", SERENO_FAKE_OEMBED: "1" },
   },
 });
