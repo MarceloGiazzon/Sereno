@@ -4,7 +4,8 @@ import { env } from "../env";
 import * as pushRepo from "../repos/push";
 import type { PushSender } from "../services/push";
 import { calendarConfigOf } from "../views/listener";
-import { notifyReleases } from "./notify-releases";
+import { recordNextWake, recordRun } from "./health";
+import { notifyReleases, type NotifyResult } from "./notify-releases";
 
 // Aviso no instante exato (T62). Em vez de espiar de tempos em tempos (cron), calcula-se o próximo instante
 // em que uma faixa chega para alguém que pediu aviso e agenda-se **um** despertar para ele. Ao acordar, o
@@ -152,10 +153,14 @@ export async function ensureWake(
 ): Promise<WakePlan | null> {
   if (!backend) return null;
   const plan = planWake(await pushRepo.listPending(db), now);
-  if (!plan) return null;
+  if (!plan) {
+    await recordNextWake(now, backend.name, null);
+    return null;
+  }
   const horizon = new Date(now.getTime() + WAKE_HORIZON_MS);
   const at = plan.at < horizon ? plan.at : horizon;
   await backend.schedule(at, now);
+  await recordNextWake(now, backend.name, at);
   return { ...plan, at };
 }
 
@@ -194,13 +199,14 @@ export async function runWake(
   backend: WakeBackend | null = defaultBackend(),
   sleep: (ms: number) => Promise<void> = sleepMs,
   send?: PushSender,
-): Promise<{ sent: number }> {
+): Promise<NotifyResult> {
   const plan = planWake(await pushRepo.listPending(db), clock());
   if (plan?.kind === "release") {
     const wait = plan.at.getTime() - clock().getTime();
     if (wait > 0 && wait <= WAKE_MAX_WAIT_MS) await sleepUntil(plan.at, clock, sleep);
   }
   const result = await notifyReleases(clock(), send);
+  await recordRun("wake", clock(), result);
   await ensureWake(clock(), backend);
   return result;
 }

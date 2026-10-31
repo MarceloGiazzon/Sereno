@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { createT } from "@/i18n";
-import type { AdminView } from "@/server/views/admin";
+import type { AdminNotices, AdminView } from "@/server/views/admin";
 import { AdminScreen } from "./AdminScreen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -35,8 +35,18 @@ const TOKEN = "moderacao-0123456789-abcdefghij";
 const ID_A = "00000000-0000-4000-8000-00000000000a";
 const ID_B = "00000000-0000-4000-8000-00000000000b";
 
-const render = (view: AdminView) =>
-  renderToStaticMarkup(createElement(AdminScreen, { view, token: TOKEN, t, locale: "pt-BR" }));
+const idle: AdminNotices = {
+  status: "idle",
+  subscriptions: 0,
+  failing: 0,
+  runs: [],
+  nextWake: null,
+};
+
+const render = (view: AdminView, notices: AdminNotices = idle) =>
+  renderToStaticMarkup(
+    createElement(AdminScreen, { view, notices, token: TOKEN, t, locale: "pt-BR" }),
+  );
 
 const buttons = (html: string) =>
   [...html.matchAll(/data-admin-button="([^"]*)"/g)].map((m) => (m[1] ?? "").split("|"));
@@ -240,5 +250,65 @@ describe("removidas e corte", () => {
     expect(noDate).toContain("Lista B");
     expect(noDate).not.toContain("Removida em");
     expect(buttons(noDate)).toHaveLength(1);
+  });
+});
+
+describe("avisos de faixa nova (T65)", () => {
+  const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+  it("sem assinaturas: diz que ninguém assinou e que nada rodou, sem alerta", () => {
+    const html = render(empty);
+    expect(html).toContain("Avisos de faixa nova");
+    expect(html).toContain("Ninguém assinou");
+    expect(html).toContain("Nenhum aviso rodou ainda.");
+    expect(html).toContain("Assinaturas: 0 · com falha: 0");
+    expect(html).not.toContain("callout");
+    expect(html).not.toContain("Próximo despertar");
+  });
+
+  it("em dia: cada origem com a hora em UTC e as contagens, e o próximo despertar", () => {
+    const html = render(empty, {
+      status: "ok",
+      subscriptions: 4,
+      failing: 0,
+      runs: [
+        { source: "wake", at: "2026-12-02T08:00:01.000Z", due: 3, sent: 2, failed: 0, gone: 1 },
+        { source: "cron", at: "2026-12-02T10:30:00.000Z", due: 0, sent: 0, failed: 0, gone: 0 },
+      ],
+      nextWake: { at: "2026-12-03T08:00:00.000Z", plannedAt: "2026-12-02T08:00:02.000Z" },
+    });
+    const plain = text(html);
+    expect(plain).toContain("Em dia");
+    expect(plain).toContain("Assinaturas: 4 · com falha: 0");
+    expect(plain).toMatch(/Último despertar 2 de dez\. de 2026,? 08:00 UTC/);
+    expect(plain).toContain("A avisar: 3 · enviados: 2 · falhas: 0 · aparelhos que sumiram: 1");
+    expect(plain).toMatch(/Último cron diário 2 de dez\. de 2026,? 10:30 UTC/);
+    expect(plain).not.toContain("Última checagem periódica");
+    expect(plain).toMatch(/Próximo despertar: 3 de dez\. de 2026,? 08:00 UTC/);
+    expect(html).not.toContain("badge--warn");
+  });
+
+  it("atrasado e com falhas: selo de alerta e a explicação de cada um", () => {
+    const late = render(empty, { ...idle, status: "late", subscriptions: 2 });
+    expect(late).toContain("Atrasado");
+    expect(late).toContain("badge--warn");
+    expect(text(late)).toContain("Nenhum aviso rodou nas últimas 26 horas");
+    expect(late).not.toContain("Algum aviso falhou");
+
+    const failing = render(empty, { ...idle, status: "failing", subscriptions: 2, failing: 1 });
+    expect(failing).toContain("Com falhas");
+    expect(failing).toContain("badge--warn");
+    expect(text(failing)).toContain("Algum aviso falhou");
+    expect(text(failing)).toContain("Assinaturas: 2 · com falha: 1");
+  });
+
+  it("despertar registrado sem nada a esperar", () => {
+    const html = render(empty, {
+      ...idle,
+      status: "ok",
+      subscriptions: 1,
+      nextWake: { at: null, plannedAt: "2026-12-02T08:00:02.000Z" },
+    });
+    expect(html).toContain("Nenhum despertar agendado: não há faixa a avisar.");
   });
 });

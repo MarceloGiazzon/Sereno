@@ -103,6 +103,9 @@ describe("dicionários", () => {
   ];
   const sameWords = {
     es: [
+      "admin.noticesNext",
+      "admin.noticesRun.wake",
+      "admin.noticesStatus.late",
       "admin.statusPublished",
       "editor.cancel",
       "editor.chordsPlaceholder",

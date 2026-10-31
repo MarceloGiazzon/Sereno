@@ -10,7 +10,7 @@ playlists 1───* tracks 1───1 track_notes
     ├───* listeners       (modo presente)
     ├───* push_subscriptions ───? listeners
     └───* reports
-instance_settings          (chave-valor: chaves VAPID)
+instance_settings          (chave-valor: chaves VAPID e o registro dos avisos, T65)
 ```
 
 ## Schema completo (`src/server/db/schema.ts`)

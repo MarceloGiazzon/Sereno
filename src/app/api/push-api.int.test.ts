@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { listeners, pushSubscriptions } from "@/server/db/schema";
 import { resetEnvForTests } from "@/server/env";
+import { readNoticeHealth } from "@/server/jobs/health";
 import { createWebPushSender, getVapidKeys } from "@/server/services/push";
 import { startListener } from "@/server/services/listener";
 import { DAY, T0, at, noteBody, secrets, seedPlaylist } from "@/server/test/fixtures";
@@ -320,7 +321,7 @@ describe("GET /api/cron/notify", () => {
     expect(sendNotification).not.toHaveBeenCalled();
   });
 
-  it("com o segredo certo roda o aviso: envia pelo web-push e responde { sent }", async () => {
+  it("com o segredo certo roda o aviso: envia pelo web-push, responde as contagens e as registra", async () => {
     const { slug } = await seedPlaylist();
     const payload = body();
     await post(slug, payload, { now: at(T0 + HOUR) });
@@ -331,7 +332,15 @@ describe("GET /api/cron/notify", () => {
     });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await data(response)).toEqual({ sent: 1 });
+    expect(await data(response)).toEqual({ due: 1, sent: 1, failed: 0, gone: 0 });
+    // Fica no banco para o /admin (T65): os logs da Vercel duram 1 h.
+    expect((await readNoticeHealth()).runs.cron).toEqual({
+      at: at(T0 + DAY + HOUR).toISOString(),
+      due: 1,
+      sent: 1,
+      failed: 0,
+      gone: 0,
+    });
 
     expect(sendNotification).toHaveBeenCalledOnce();
     const [subscription, text] = sendNotification.mock.calls[0]!;
@@ -349,7 +358,8 @@ describe("GET /api/cron/notify", () => {
       now: at(T0 + DAY + 2 * HOUR),
       headers: { authorization: `Bearer ${SECRET}` },
     });
-    expect(await data(again)).toEqual({ sent: 0 });
+    expect(await data(again)).toEqual({ due: 0, sent: 0, failed: 0, gone: 0 });
+    expect((await readNoticeHealth()).runs.cron?.at).toBe(at(T0 + DAY + 2 * HOUR).toISOString());
     expect(sendNotification).toHaveBeenCalledOnce();
   });
 
@@ -363,7 +373,7 @@ describe("GET /api/cron/notify", () => {
       now: at(T0 + DAY + HOUR),
       headers: { authorization: `Bearer ${SECRET}` },
     });
-    expect(await data(response)).toEqual({ sent: 0 });
+    expect(await data(response)).toEqual({ due: 1, sent: 0, failed: 0, gone: 1 });
     expect(await rowOf(payload.endpoint)).toBeUndefined();
   });
 });

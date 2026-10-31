@@ -1,3 +1,4 @@
+import { recordRun } from "./health";
 import { notifyReleases } from "./notify-releases";
 import { revalidateLinks } from "./revalidate-links";
 import { enableTimerWake, ensureWake } from "./wake";
@@ -40,7 +41,8 @@ export function singleFlight(name: string, job: () => Promise<unknown>): () => P
  */
 export function startScheduler(): () => void {
   const notify = singleFlight("notify", async () => {
-    await notifyReleases(new Date());
+    const now = new Date();
+    await recordRun("interval", now, await notifyReleases(now));
     await ensureWake(new Date());
   });
   const revalidate = singleFlight("revalidate-links", () => revalidateLinks(new Date()));

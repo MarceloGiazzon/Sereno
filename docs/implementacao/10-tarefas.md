@@ -496,3 +496,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Passos:** deslize proporcional ao intervalo entre passos; barra do bilhete pelo relógio; na liberação o servidor manda o bilhete inteiro (só com `now ≥ releaseAt`), o cartão assenta, segura e só então recarrega; a contagem espera essa folga; sem vão no modo letras.
 - **Aceite:** testes de `slideDuration`, `meterValue` e `releasedReveal`; integração prova que 1 ms antes não há ordem certa e em R ela vem com os mesmos ids, sem nada da música; E2E em tempo real (dia de 60 s) prova a barra no tempo, deslizes curtos e o bilhete completo no cartão antes de a página mudar; `reveal`, `reveal-letters`, `anti-spoiler` e `listener-day` seguem verdes.
 
+### T65 🤖 Saúde dos avisos no `/admin`
+- **Depende de:** T62, T63
+- **Ler antes:** [05](05-api.md) (cron e moderação), [proximos-passos.md](proximos-passos.md) (fase 2, item 6).
+- **Arquivos:** `src/server/jobs/health.ts` (novo), `notify-releases.ts`, `wake.ts`, `scheduler.ts`, a rota do cron, `src/server/repos/settings.ts` (`put`) e `push.ts` (`countHealth`), `src/server/views/admin.ts` (`toAdminNotices`), `src/server/services/reports.ts`, `src/app/admin/page.tsx`, `src/components/admin/AdminScreen.tsx`, os três dicionários e testes.
+- **Passos:** `notifyReleases` devolve `due`, `sent`, `failed` e `gone`; cada origem grava a última execução em `instance_settings` e `ensureWake` grava o despertar planejado, sem nunca derrubar o aviso; o `/admin` mostra cada origem, o próximo despertar, as assinaturas e um selo (em dia, ninguém assinou, atrasado, com falhas).
+- **Aceite:** testes da regra do selo (26 h, 15 min, falhas), da tela e do registro com o banco (uma linha por chave, valor estranho ignorado, falha ao gravar não escapa); o cron responde e registra as contagens; sem migration.
+

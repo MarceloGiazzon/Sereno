@@ -11,6 +11,9 @@ vi.mock("./revalidate-links", () => ({
   revalidateLinks: (...args: unknown[]) => revalidateLinks(...args),
 }));
 
+const recordRun = vi.fn();
+vi.mock("./health", () => ({ recordRun: (...args: unknown[]) => recordRun(...args) }));
+
 const ensureWake = vi.fn();
 const disableWake = vi.fn();
 const enableTimerWake = vi.fn(() => disableWake);
@@ -68,7 +71,8 @@ describe("startScheduler", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-01T11:00:00Z"));
-    notifyReleases.mockReset().mockResolvedValue({ sent: 0 });
+    notifyReleases.mockReset().mockResolvedValue({ due: 0, sent: 0, failed: 0, gone: 0 });
+    recordRun.mockReset();
     revalidateLinks.mockReset().mockResolvedValue({ checked: 0 });
     ensureWake.mockReset().mockResolvedValue(null);
     disableWake.mockReset();
@@ -89,6 +93,13 @@ describe("startScheduler", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(notifyReleases).toHaveBeenCalledTimes(1);
     expect(notifyReleases.mock.calls[0]![0]).toEqual(new Date("2026-12-01T11:05:00Z"));
+    // Cada execução fica registrada para o /admin (T65), com o instante e o resultado dela.
+    expect(recordRun).toHaveBeenCalledWith("interval", new Date("2026-12-01T11:05:00Z"), {
+      due: 0,
+      sent: 0,
+      failed: 0,
+      gone: 0,
+    });
 
     await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
     expect(notifyReleases).toHaveBeenCalledTimes(2);

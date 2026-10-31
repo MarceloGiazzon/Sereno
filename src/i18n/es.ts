@@ -139,6 +139,26 @@ export const messages: Dictionary = {
   "admin.working": "Espera…",
   "admin.error": "No fue posible. Inténtalo de nuevo.",
   "admin.errorAuth": "Se rechazó el token.",
+  "admin.noticesTitle": "Avisos de canción nueva",
+  "admin.noticesLead":
+    "Lo último que hizo el envío de avisos. Queda guardado aquí porque los registros del alojamiento pueden durar poco.",
+  "admin.noticesStatus.ok": "Al día",
+  "admin.noticesStatus.idle": "Nadie se suscribió",
+  "admin.noticesStatus.late": "Atrasado",
+  "admin.noticesStatus.failing": "Con fallos",
+  "admin.noticesLate":
+    "Ningún aviso se ejecutó en las últimas 26 horas, o un despertar programado no ocurrió. Revisa que el servidor esté en línea (Docker) o el cron y la cola (Vercel).",
+  "admin.noticesFailing":
+    "Algún aviso falló. Se vuelve a intentar; con 5 fallos seguidos, la suscripción se elimina.",
+  "admin.noticesSubscriptions": "Suscripciones: {n} · con fallo: {failing}",
+  "admin.noticesRun.wake": "Último despertar",
+  "admin.noticesRun.cron": "Último cron diario",
+  "admin.noticesRun.interval": "Última revisión periódica",
+  "admin.noticesCounts":
+    "Por avisar: {due} · enviados: {sent} · fallos: {failed} · dispositivos que desaparecieron: {gone}",
+  "admin.noticesNone": "Ningún aviso se ejecutó todavía.",
+  "admin.noticesNext": "Próximo despertar: {date}",
+  "admin.noticesNextNone": "Ningún despertar programado: no hay canción por avisar.",
   "open.youtubeApp": "Abrir en la app de YouTube",
   "open.ytMusicApp": "Abrir en YouTube Music",
   "open.browser": "Abrir en el navegador",

@@ -354,11 +354,11 @@ describe("POST /api/admin/playlists/:id: remover e restaurar", () => {
     const now = at(T0 + 2 * DAY);
 
     await admin(id, { action: "remove" }, { now });
-    expect(await notifyReleases(now, send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(now, send)).toMatchObject({ sent: 0 });
     expect(send).not.toHaveBeenCalled();
 
     await admin(id, { action: "restore" }, { now });
-    expect(await notifyReleases(now, send)).toEqual({ sent: 1 });
+    expect(await notifyReleases(now, send)).toMatchObject({ sent: 1 });
     expect(send).toHaveBeenCalledTimes(1);
   });
 });

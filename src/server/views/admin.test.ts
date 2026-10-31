@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Playlist } from "../db/schema";
-import { toAdminView } from "./admin";
+import type { NoticeHealth } from "../jobs/health";
+import { NOTICE_LATE_MS, NOTICE_WAKE_GRACE_MS, toAdminNotices, toAdminView } from "./admin";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 0, minutes));
 
@@ -131,5 +132,114 @@ describe("toAdminView", () => {
       removed: [playlist(2, { status: "removed" }), playlist(1, { status: "removed" })],
     });
     expect(view.removed.map((r) => r.slug)).toEqual(["lista-2", "lista-1"]);
+  });
+});
+
+describe("toAdminNotices", () => {
+  const DAY_MS = 86_400_000;
+  const now = new Date("2026-12-10T12:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  const run = (atIso: string, over: Partial<{ failed: number }> = {}) => ({
+    at: atIso,
+    due: 2,
+    sent: 2,
+    failed: 0,
+    gone: 0,
+    ...over,
+  });
+  const health = (over: Partial<NoticeHealth> = {}): NoticeHealth => ({
+    runs: { cron: run(ago(60_000)) },
+    nextWake: null,
+    subscriptions: { total: 3, failing: 0 },
+    ...over,
+  });
+
+  it("lista as execuções na ordem fixa das origens, campo a campo", () => {
+    const view = toAdminNotices(
+      health({
+        runs: { interval: run(ago(1000)), wake: run(ago(5000)), cron: run(ago(9000)) },
+        nextWake: { plannedAt: ago(1000), at: "2026-12-11T08:00:00.000Z", backend: "timer" },
+      }),
+      now,
+    );
+    expect(view).toEqual({
+      status: "ok",
+      subscriptions: 3,
+      failing: 0,
+      runs: [
+        { source: "wake", ...run(ago(5000)) },
+        { source: "cron", ...run(ago(9000)) },
+        { source: "interval", ...run(ago(1000)) },
+      ],
+      // O nome do despertador não sai: não diz nada a quem modera.
+      nextWake: { at: "2026-12-11T08:00:00.000Z", plannedAt: ago(1000) },
+    });
+  });
+
+  it("sem assinaturas não há o que vigiar, mesmo sem execução nenhuma", () => {
+    const view = toAdminNotices(health({ runs: {}, subscriptions: { total: 0, failing: 0 } }), now);
+    expect(view.status).toBe("idle");
+    expect(view.runs).toEqual([]);
+  });
+
+  it("com assinaturas e nenhuma execução registrada, está atrasado", () => {
+    expect(toAdminNotices(health({ runs: {} }), now).status).toBe("late");
+  });
+
+  it("atrasado só depois de 26 h sem execução: vale a mais recente de todas as origens", () => {
+    expect(toAdminNotices(health({ runs: { cron: run(ago(NOTICE_LATE_MS)) } }), now).status).toBe(
+      "ok",
+    );
+    expect(
+      toAdminNotices(health({ runs: { cron: run(ago(NOTICE_LATE_MS + 1)) } }), now).status,
+    ).toBe("late");
+    expect(
+      toAdminNotices(
+        health({ runs: { cron: run(ago(NOTICE_LATE_MS + 1)), wake: run(ago(1000)) } }),
+        now,
+      ).status,
+    ).toBe("ok");
+  });
+
+  it("um despertar planejado que passou 15 min sem acontecer deixa atrasado", () => {
+    const wake = (msAgo: number) => ({ plannedAt: ago(DAY_MS), at: ago(msAgo), backend: "queue" });
+    expect(toAdminNotices(health({ nextWake: wake(NOTICE_WAKE_GRACE_MS) }), now).status).toBe("ok");
+    expect(toAdminNotices(health({ nextWake: wake(NOTICE_WAKE_GRACE_MS + 1) }), now).status).toBe(
+      "late",
+    );
+    // Nada a esperar não é atraso.
+    const none = { plannedAt: ago(DAY_MS), at: null, backend: "queue" };
+    expect(toAdminNotices(health({ nextWake: none }), now)).toMatchObject({
+      status: "ok",
+      nextWake: { at: null },
+    });
+  });
+
+  it("com falha na última execução ou assinatura com falha pendente, tem falhas", () => {
+    expect(
+      toAdminNotices(health({ runs: { cron: run(ago(1000), { failed: 1 }) } }), now).status,
+    ).toBe("failing");
+    expect(toAdminNotices(health({ subscriptions: { total: 3, failing: 1 } }), now).status).toBe(
+      "failing",
+    );
+    // Uma falha antiga, de uma origem que não rodou por último, já passou.
+    expect(
+      toAdminNotices(
+        health({ runs: { cron: run(ago(9000), { failed: 1 }), wake: run(ago(1000)) } }),
+        now,
+      ).status,
+    ).toBe("ok");
+  });
+
+  it("atrasado vale mais que falhas: o que importa primeiro é rodar", () => {
+    expect(
+      toAdminNotices(
+        health({
+          runs: { cron: run(ago(NOTICE_LATE_MS + 1), { failed: 1 }) },
+          subscriptions: { total: 3, failing: 1 },
+        }),
+        now,
+      ).status,
+    ).toBe("late");
   });
 });

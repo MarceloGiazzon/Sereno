@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { instanceSettings } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -22,4 +22,12 @@ export async function insertIfAbsent(db: Executor, key: string, value: unknown):
     .onConflictDoNothing()
     .returning({ key: instanceSettings.key });
   return rows.length > 0;
+}
+
+/** Grava ou substitui o valor da chave (para o que muda sempre, como o registro dos avisos). */
+export async function put(db: Executor, key: string, value: unknown): Promise<void> {
+  await db
+    .insert(instanceSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: instanceSettings.key, set: { value, updatedAt: sql`now()` } });
 }

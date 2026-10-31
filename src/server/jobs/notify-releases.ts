@@ -24,6 +24,18 @@ function releasedFor(sub: pushRepo.PendingSubscription, now: Date): number {
 }
 
 /**
+ * O que uma execução fez: quantas assinaturas tinham aviso devido, quantos saíram, quantos falharam (a
+ * próxima execução tenta de novo; um erro inesperado também conta aqui) e quantas foram descartadas
+ * porque o serviço de push disse que o aparelho não existe mais.
+ */
+export interface NotifyResult {
+  due: number;
+  sent: number;
+  failed: number;
+  gone: number;
+}
+
+/**
  * Manda **um** aviso a cada assinatura que tem faixa nova liberada desde o último, mesmo que
  * tenham chegado várias entre duas execuções. Só conta o que já foi liberado (`now` vem de quem
  * chama) e o texto é neutro: posição e título da playlist, nada da faixa, na língua de quem assinou.
@@ -31,18 +43,17 @@ function releasedFor(sub: pushRepo.PendingSubscription, now: Date): number {
  * Se o envio dá certo, anota até onde avisou. 404 e 410 removem a assinatura; outra falha soma ao
  * `failedCount` (sem anotar nada, então a próxima execução tenta de novo) e, com 5, remove.
  */
-export async function notifyReleases(now: Date, send?: PushSender): Promise<{ sent: number }> {
+export async function notifyReleases(now: Date, send?: PushSender): Promise<NotifyResult> {
   const due = (await pushRepo.listPending(db)).flatMap((sub) => {
     const released = releasedFor(sub, now);
     return released > sub.lastNotifiedPosition ? [{ sub, released }] : [];
   });
-  if (due.length === 0) return { sent: 0 };
+  if (due.length === 0) return { due: 0, sent: 0, failed: 0, gone: 0 };
 
   // O remetente de verdade só nasce se há o que enviar: sem assinaturas não grava chaves VAPID.
   const sender = send ?? (await createWebPushSender());
   const publicUrl = env().publicUrl;
 
-  let sent = 0;
   const deliver = async ({ sub, released }: (typeof due)[number]) => {
     const { playlist } = sub;
     const t = createT(localeOf(sub.locale));
@@ -54,21 +65,26 @@ export async function notifyReleases(now: Date, send?: PushSender): Promise<{ se
     });
     if (result === "sent") {
       await pushRepo.markNotified(db, sub.id, released);
-      sent += 1;
     } else if (result === "gone") {
       await pushRepo.removeById(db, sub.id);
     } else if ((await pushRepo.bumpFailed(db, sub.id)) >= MAX_FAILURES) {
       await pushRepo.removeById(db, sub.id);
     }
+    return result;
   };
 
+  const counts = { sent: 0, failed: 0, gone: 0 };
   for (let i = 0; i < due.length; i += CONCURRENCY) {
     // Um erro inesperado numa assinatura (o banco, por exemplo) não impede o aviso das outras.
     const settled = await Promise.allSettled(due.slice(i, i + CONCURRENCY).map(deliver));
     for (const outcome of settled) {
-      if (outcome.status === "rejected")
+      if (outcome.status === "fulfilled") {
+        counts[outcome.value] += 1;
+      } else {
+        counts.failed += 1;
         console.error("Falha ao avisar uma assinatura.", outcome.reason);
+      }
     }
   }
-  return { sent };
+  return { due: due.length, ...counts };
 }

@@ -1,9 +1,10 @@
 import { db } from "../db/client";
 import type { Playlist } from "../db/schema";
 import type { AdminAction, ReportInput } from "../http/schemas";
+import { readNoticeHealth } from "../jobs/health";
 import * as playlistsRepo from "../repos/playlists";
 import * as reportsRepo from "../repos/reports";
-import { toAdminView, type AdminView } from "../views/admin";
+import { toAdminNotices, toAdminView, type AdminNotices, type AdminView } from "../views/admin";
 import { loadPlaylist } from "./listener";
 
 // Denúncias e moderação. O serviço não conhece HTTP: devolve resultados tipados e a rota traduz
@@ -43,6 +44,11 @@ export async function getAdminView(): Promise<AdminView> {
     playlistsRepo.listRemoved(db),
   ]);
   return toAdminView({ open, openCount, removed });
+}
+
+/** Se os avisos de faixa nova estão saindo (T65): o que cada origem fez por último e o próximo despertar. */
+export async function getAdminNotices(now: Date): Promise<AdminNotices> {
+  return toAdminNotices(await readNoticeHealth(), now);
 }
 
 // --- As ações ---

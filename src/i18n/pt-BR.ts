@@ -138,6 +138,26 @@ export const messages = {
   "admin.working": "Aguarde…",
   "admin.error": "Não foi possível. Tente de novo.",
   "admin.errorAuth": "O token foi recusado.",
+  "admin.noticesTitle": "Avisos de faixa nova",
+  "admin.noticesLead":
+    "O que o envio dos avisos fez por último. Fica gravado aqui porque os registros da hospedagem podem durar pouco.",
+  "admin.noticesStatus.ok": "Em dia",
+  "admin.noticesStatus.idle": "Ninguém assinou",
+  "admin.noticesStatus.late": "Atrasado",
+  "admin.noticesStatus.failing": "Com falhas",
+  "admin.noticesLate":
+    "Nenhum aviso rodou nas últimas 26 horas, ou um despertar planejado não aconteceu. Confira se o servidor está no ar (Docker) ou o cron e a fila (Vercel).",
+  "admin.noticesFailing":
+    "Algum aviso falhou. Quem falhou é tentado de novo; com 5 falhas seguidas, a assinatura é removida.",
+  "admin.noticesSubscriptions": "Assinaturas: {n} · com falha: {failing}",
+  "admin.noticesRun.wake": "Último despertar",
+  "admin.noticesRun.cron": "Último cron diário",
+  "admin.noticesRun.interval": "Última checagem periódica",
+  "admin.noticesCounts":
+    "A avisar: {due} · enviados: {sent} · falhas: {failed} · aparelhos que sumiram: {gone}",
+  "admin.noticesNone": "Nenhum aviso rodou ainda.",
+  "admin.noticesNext": "Próximo despertar: {date}",
+  "admin.noticesNextNone": "Nenhum despertar agendado: não há faixa a avisar.",
   "open.youtubeApp": "Abrir no app do YouTube",
   "open.ytMusicApp": "Abrir no YouTube Music",
   "open.browser": "Abrir no navegador",

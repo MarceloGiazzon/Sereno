@@ -1,5 +1,5 @@
 import type { TFunction } from "@/i18n";
-import type { AdminView } from "@/server/views/admin";
+import type { AdminNotices, AdminView } from "@/server/views/admin";
 import { AppFooter } from "../layout/AppFooter";
 import { AppHeader } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
@@ -21,11 +21,13 @@ function formatter(locale: string) {
  */
 export function AdminScreen({
   view,
+  notices,
   token,
   t,
   locale,
 }: {
   view: AdminView;
+  notices: AdminNotices;
   token: string;
   t: TFunction;
   locale: string;
@@ -163,8 +165,78 @@ export function AdminScreen({
             </article>
           ))}
         </section>
+
+        <NoticesSection notices={notices} t={t} date={date} />
       </main>
       <AppFooter t={t} />
     </>
+  );
+}
+
+/** Se os avisos de faixa nova estão saindo (T65). Nada de playlist nem de faixa: só horários e contagens. */
+function NoticesSection({
+  notices,
+  t,
+  date,
+}: {
+  notices: AdminNotices;
+  t: TFunction;
+  date: (iso: string) => string;
+}) {
+  const warn = notices.status === "late" || notices.status === "failing";
+  return (
+    <section className="stack" style={stackGap(3)} aria-labelledby="admin-notices">
+      <div className="section-head">
+        <h2 className="section-title" id="admin-notices">
+          {t("admin.noticesTitle")}
+        </h2>
+        <span className={`badge${warn ? " badge--warn" : ""}`}>
+          {t(`admin.noticesStatus.${notices.status}`)}
+        </span>
+      </div>
+      <p className="muted text-s">{t("admin.noticesLead")}</p>
+      {notices.status === "late" ? (
+        <p className="callout callout--warn" role="note">
+          {t("admin.noticesLate")}
+        </p>
+      ) : null}
+      {notices.status === "failing" ? (
+        <p className="callout callout--warn" role="note">
+          {t("admin.noticesFailing")}
+        </p>
+      ) : null}
+      <p className="text-s">
+        {t("admin.noticesSubscriptions", { n: notices.subscriptions, failing: notices.failing })}
+      </p>
+      {notices.runs.length === 0 ? (
+        <p className="muted text-s">{t("admin.noticesNone")}</p>
+      ) : (
+        <ul className="stack" style={{ ...stackGap(2), listStyle: "none", margin: 0, padding: 0 }}>
+          {notices.runs.map((run) => (
+            <li className="card card--quiet stack" style={stackGap(1)} key={run.source}>
+              <p>
+                <strong>{t(`admin.noticesRun.${run.source}`)}</strong>{" "}
+                <span className="text-s subtle">{date(run.at)}</span>
+              </p>
+              <p className="text-s">
+                {t("admin.noticesCounts", {
+                  due: run.due,
+                  sent: run.sent,
+                  failed: run.failed,
+                  gone: run.gone,
+                })}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {notices.nextWake ? (
+        <p className="text-s">
+          {notices.nextWake.at
+            ? t("admin.noticesNext", { date: date(notices.nextWake.at) })
+            : t("admin.noticesNextNone")}
+        </p>
+      ) : null}
+    </section>
   );
 }

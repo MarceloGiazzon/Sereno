@@ -114,3 +114,14 @@ export async function bumpFailed(db: Executor, id: string): Promise<number> {
     .returning({ failedCount: pushSubscriptions.failedCount });
   return row?.failedCount ?? 0;
 }
+
+/** Quantas assinaturas há e quantas falharam no último envio (contam até dar certo ou serem removidas). */
+export async function countHealth(db: Executor): Promise<{ total: number; failing: number }> {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      failing: sql<number>`(count(*) filter (where ${pushSubscriptions.failedCount} > 0))::int`,
+    })
+    .from(pushSubscriptions);
+  return { total: row?.total ?? 0, failing: row?.failing ?? 0 };
+}

@@ -12,6 +12,13 @@ const notifyReleases = vi.fn();
 vi.mock("./notify-releases", () => ({
   notifyReleases: (...args: unknown[]) => notifyReleases(...args),
 }));
+// O registro para o `/admin` (T65) é testado com o banco; aqui só se confere o que lhe é passado.
+const recordRun = vi.fn();
+const recordNextWake = vi.fn();
+vi.mock("./health", () => ({
+  recordRun: (...args: unknown[]) => recordRun(...args),
+  recordNextWake: (...args: unknown[]) => recordNextWake(...args),
+}));
 const vercel = { value: undefined as string | undefined };
 vi.mock("../env", () => ({ env: () => ({ VERCEL: vercel.value }) }));
 
@@ -134,7 +141,7 @@ describe("timerBackend", () => {
     vi.useFakeTimers();
     vi.setSystemTime(at("2026-12-01T07:00:00Z"));
     listPending.mockReset().mockResolvedValue([]);
-    notifyReleases.mockReset().mockResolvedValue({ sent: 0 });
+    notifyReleases.mockReset().mockResolvedValue({ due: 0, sent: 0, failed: 0, gone: 0 });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -182,14 +189,16 @@ describe("ensureWake", () => {
   beforeEach(() => {
     backend.schedule.mockReset().mockResolvedValue(undefined);
     listPending.mockReset();
+    recordNextWake.mockReset();
   });
 
-  it("agenda o instante planejado", async () => {
+  it("agenda o instante planejado e o registra para o /admin", async () => {
     listPending.mockResolvedValue([sub()]);
     const now = at("2026-11-30T12:00:00Z");
     const plan = await ensureWake(now, backend);
     expect(plan?.at).toEqual(at("2026-12-01T08:00:00Z"));
     expect(backend.schedule).toHaveBeenCalledWith(at("2026-12-01T08:00:00Z"), now);
+    expect(recordNextWake).toHaveBeenCalledWith(now, "fake", at("2026-12-01T08:00:00Z"));
   });
 
   it("um instante além do que a fila segura vira um ponto de controle dentro do limite", async () => {
@@ -202,9 +211,13 @@ describe("ensureWake", () => {
   it("sem despertador ou sem o que esperar, não faz nada (nem consulta o banco sem despertador)", async () => {
     expect(await ensureWake(new Date(), null)).toBeNull();
     expect(listPending).not.toHaveBeenCalled();
+    expect(recordNextWake).not.toHaveBeenCalled();
     listPending.mockResolvedValue([]);
-    expect(await ensureWake(new Date(), backend)).toBeNull();
+    const now = new Date();
+    expect(await ensureWake(now, backend)).toBeNull();
     expect(backend.schedule).not.toHaveBeenCalled();
+    // Com despertador e nada a esperar, o /admin fica sabendo que não há despertar pendente.
+    expect(recordNextWake).toHaveBeenCalledWith(now, "fake", null);
   });
 
   it("na Vercel o despertador padrão é a fila", () => {
@@ -238,7 +251,8 @@ describe("sleepUntil e runWake: o aviso sai no instante, não antes", () => {
     sleep.mockClear();
     backend.schedule.mockReset().mockResolvedValue(undefined);
     listPending.mockReset();
-    notifyReleases.mockReset().mockResolvedValue({ sent: 1 });
+    notifyReleases.mockReset().mockResolvedValue({ due: 1, sent: 1, failed: 0, gone: 0 });
+    recordRun.mockReset();
   });
 
   it("sleepUntil só volta quando o relógio chegou ao instante", async () => {
@@ -257,12 +271,18 @@ describe("sleepUntil e runWake: o aviso sai no instante, não antes", () => {
     let noticeAt = 0;
     notifyReleases.mockImplementation(async () => {
       noticeAt = now;
-      return { sent: 1 };
+      return { due: 1, sent: 1, failed: 0, gone: 0 };
     });
     await runWake(clock, backend, sleep);
     expect(noticeAt).toBeGreaterThanOrEqual(at("2026-12-01T08:00:00Z").getTime());
     expect(noticeAt).toBeLessThan(at("2026-12-01T08:00:00Z").getTime() + 5);
     expect(backend.schedule).toHaveBeenCalledOnce();
+    expect(recordRun).toHaveBeenCalledWith("wake", new Date(noticeAt), {
+      due: 1,
+      sent: 1,
+      failed: 0,
+      gone: 0,
+    });
   });
 
   it("não espera por uma faixa distante: avisa o que há e reagenda", async () => {

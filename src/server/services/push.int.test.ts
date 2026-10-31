@@ -279,7 +279,7 @@ describe("notifyReleases", () => {
   it("sem assinaturas: não envia nem grava chaves VAPID", async () => {
     await seed();
     const { send, calls } = fakeSender();
-    expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(at(T0 + 3 * DAY), send)).toMatchObject({ sent: 0 });
     expect(calls).toHaveLength(0);
     expect(await db.select().from(instanceSettings)).toHaveLength(0);
   });
@@ -292,7 +292,7 @@ describe("notifyReleases", () => {
     await subscribe(second.slug, input(target), at(T0 + HOUR));
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 2 });
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toMatchObject({ sent: 2 });
     expect(calls.map((c) => c.payload.tag).sort()).toEqual([first.slug, second.slug].sort());
     expect(calls.map((c) => c.payload.body).sort()).toEqual([
       "Faixa 2 de “Primeira”",
@@ -328,7 +328,7 @@ describe("notifyReleases", () => {
       .where(eq(pushSubscriptions.endpoint, odd.endpoint));
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 4 });
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toMatchObject({ sent: 4 });
     const by = (target: PushTarget) => calls.find((c) => c.target.endpoint === target.endpoint)!;
     expect(by(es).payload).toMatchObject({
       title: "Llegó una canción nueva",
@@ -348,8 +348,8 @@ describe("notifyReleases", () => {
     await subscribe(playlist.slug, input(target), at(T0 + HOUR)); // faixa 1 já chegou
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + HOUR), send)).toEqual({ sent: 0 });
-    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+    expect(await notifyReleases(at(T0 + HOUR), send)).toMatchObject({ sent: 0 });
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toMatchObject({ sent: 1 });
 
     expect(calls).toHaveLength(1);
     expect(calls[0]!.target).toMatchObject(target);
@@ -362,7 +362,7 @@ describe("notifyReleases", () => {
     expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(2);
 
     // Rodar de novo, sem faixa nova, não repete.
-    expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toMatchObject({ sent: 0 });
     expect(calls).toHaveLength(1);
   });
 
@@ -371,10 +371,10 @@ describe("notifyReleases", () => {
     await subscribe(playlist.slug, input(device()), at(T0 + HOUR));
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + DAY - 12 * HOUR), send)).toEqual({ sent: 0 }); // em revelação
-    expect(await notifyReleases(at(T0 + DAY - 1), send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(at(T0 + DAY - 12 * HOUR), send)).toMatchObject({ sent: 0 }); // em revelação
+    expect(await notifyReleases(at(T0 + DAY - 1), send)).toMatchObject({ sent: 0 });
     expect(calls).toHaveLength(0);
-    expect(await notifyReleases(at(T0 + DAY), send)).toEqual({ sent: 1 });
+    expect(await notifyReleases(at(T0 + DAY), send)).toMatchObject({ sent: 1 });
   });
 
   it("várias faixas liberadas entre duas execuções geram um aviso só, com a posição mais nova", async () => {
@@ -383,7 +383,7 @@ describe("notifyReleases", () => {
     await subscribe(playlist.slug, input(target), at(T0 + HOUR));
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + 3 * DAY + HOUR), send)).toEqual({ sent: 1 });
+    expect(await notifyReleases(at(T0 + 3 * DAY + HOUR), send)).toMatchObject({ sent: 1 });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.payload.body).toBe("Faixa 4 de “Doze canções”");
     expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(4);
@@ -393,7 +393,7 @@ describe("notifyReleases", () => {
     const playlist = await seed();
     await subscribe(playlist.slug, input(device()), at(T0 + 4 * DAY + HOUR)); // todas liberadas
     const { send, calls } = fakeSender();
-    expect(await notifyReleases(at(T0 + 30 * DAY), send)).toEqual({ sent: 0 });
+    expect(await notifyReleases(at(T0 + 30 * DAY), send)).toMatchObject({ sent: 0 });
     expect(calls).toHaveLength(0);
   });
 
@@ -433,7 +433,12 @@ describe("notifyReleases", () => {
 
     for (const status of ["removed", "draft"] as const) {
       await db.update(playlists).set({ status });
-      expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({ sent: 0 });
+      expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({
+        due: 0,
+        sent: 0,
+        failed: 0,
+        gone: 0,
+      });
     }
     expect(calls).toHaveLength(0);
   });
@@ -449,7 +454,12 @@ describe("notifyReleases", () => {
         target.endpoint === gone.endpoint ? "gone" : "sent",
       );
 
-      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({
+        due: 2,
+        sent: 1,
+        failed: 0,
+        gone: 1,
+      });
       expect(await rowOf(gone.endpoint)).toBeUndefined();
       expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
     });
@@ -461,16 +471,21 @@ describe("notifyReleases", () => {
       let answer: SendResult = "failed";
       const { send, calls } = fakeSender(() => answer);
 
-      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 0 });
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({
+        due: 1,
+        sent: 0,
+        failed: 1,
+        gone: 0,
+      });
       expect(await rowOf(target.endpoint)).toMatchObject({
         failedCount: 1,
         lastNotifiedPosition: 1,
       });
-      expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toEqual({ sent: 0 });
+      expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toMatchObject({ sent: 0 });
       expect((await rowOf(target.endpoint))!.failedCount).toBe(2);
 
       answer = "sent";
-      expect(await notifyReleases(at(T0 + DAY + 3 * HOUR), send)).toEqual({ sent: 1 });
+      expect(await notifyReleases(at(T0 + DAY + 3 * HOUR), send)).toMatchObject({ sent: 1 });
       expect(calls).toHaveLength(3);
       // Deu certo: o contador volta a zero.
       expect(await rowOf(target.endpoint)).toMatchObject({
@@ -505,7 +520,13 @@ describe("notifyReleases", () => {
         return "sent";
       });
 
-      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      // O erro inesperado conta como falha, uma vez só.
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({
+        due: 2,
+        sent: 1,
+        failed: 1,
+        gone: 0,
+      });
       expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
       expect((await rowOf(broken.endpoint))!.lastNotifiedPosition).toBe(1);
       expect(error).toHaveBeenCalled();
@@ -519,7 +540,7 @@ describe("notifyReleases", () => {
     for (const target of targets) await subscribe(playlist.slug, input(target), at(T0 + HOUR));
     const { send, calls } = fakeSender();
 
-    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 25 });
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toMatchObject({ sent: 25 });
     expect(new Set(calls.map((c) => c.target.endpoint)).size).toBe(25);
   });
 
@@ -537,13 +558,13 @@ describe("notifyReleases", () => {
       const { send, calls } = fakeSender();
 
       // Um dia depois do início de cada uma: a faixa 2 chegou para a Ana, mas não para a Bia.
-      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 1 });
+      expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toMatchObject({ sent: 1 });
       expect(calls.map((c) => c.target.endpoint)).toEqual([anaDevice.endpoint]);
 
       // Seis dias e uma hora depois de T0: a Ana está na faixa 5 (todas) e a Bia, um dia e uma
       // hora depois do início dela, na faixa 2. Cada uma recebe a sua posição.
       calls.length = 0;
-      expect(await notifyReleases(at(T0 + 6 * DAY + HOUR), send)).toEqual({ sent: 2 });
+      expect(await notifyReleases(at(T0 + 6 * DAY + HOUR), send)).toMatchObject({ sent: 2 });
       const bodies = new Map(calls.map((c) => [c.target.endpoint, c.payload.body]));
       expect(bodies.get(anaDevice.endpoint)).toBe("Faixa 5 de “Doze canções”");
       expect(bodies.get(biaDevice.endpoint)).toBe("Faixa 2 de “Doze canções”");
@@ -559,7 +580,7 @@ describe("notifyReleases", () => {
       await db.update(pushSubscriptions).set({ listenerId: null });
       const { send, calls } = fakeSender();
 
-      expect(await notifyReleases(at(T0 + 5 * DAY), send)).toEqual({ sent: 0 });
+      expect(await notifyReleases(at(T0 + 5 * DAY), send)).toMatchObject({ sent: 0 });
       expect(calls).toHaveLength(0);
       expect(await listenersRepo.countByPlaylist(db, playlist.id)).toBe(1);
     });
