@@ -9,8 +9,10 @@ Todas as rotas ficam em `src/app/api/**/route.ts` (Route Handlers), com `export 
 - **Erro:** sempre no formato abaixo, gerado por `src/server/http/errors.ts`.
 
 ```json
-{ "error": { "code": "VALIDATION", "message": "Texto legível em pt-BR", "details": { } } }
+{ "error": { "code": "VALIDATION", "message": "Texto legível", "details": { } } }
 ```
+
+**Desde a T67, `message` sai na língua de quem pediu:** o cookie `sereno_locale`, senão o `Accept-Language`, senão português (a mesma escolha das páginas, `getLocale`). Os textos são as chaves `error.*` dos dicionários; quem lança passa a chave e as variáveis (`limit("error.trackLimit", { max })`), e `HttpError.message` fica em português para os logs. Cliente que decide pelo texto está errado: o contrato é o `code`.
 
 | `code` | HTTP | Quando |
 |---|---|---|
@@ -28,10 +30,11 @@ Todas as rotas ficam em `src/app/api/**/route.ts` (Route Handlers), com `export 
 ```ts
 // src/server/http/errors.ts — referência
 export class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); }
+  // T67: `key` é uma chave `error.*` do dicionário; `handle` a traduz na língua do pedido.
+  constructor(public status: number, public code: string, public key: ErrorKey, public vars?: TranslateVars, public details?: unknown) { super(portuguese(key, vars)); }
 }
-export const notFound = () => new HttpError(404, "NOT_FOUND", "Não encontrado.");
-export const locked = (m: string) => new HttpError(409, "LOCKED", m);
+export const notFound = () => new HttpError(404, "NOT_FOUND", "error.notFound");
+export const locked = (key: ErrorKey, vars?: TranslateVars) => new HttpError(409, "LOCKED", key, vars);
 
 export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response>) {
   return async (...args: T): Promise<Response> => {

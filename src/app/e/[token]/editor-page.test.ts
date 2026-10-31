@@ -49,7 +49,7 @@ describe("/e/[token]", () => {
   });
 
   it("token que o serviço não conhece (404) é a página de não encontrada", async () => {
-    getEditor.mockRejectedValue(new HttpError(404, "NOT_FOUND", "Não encontrado."));
+    getEditor.mockRejectedValue(new HttpError(404, "NOT_FOUND", "error.notFound"));
     await expect(run(TOKEN)).rejects.toMatchObject({ digest: expect.stringContaining("404") });
   });
 
@@ -57,7 +57,7 @@ describe("/e/[token]", () => {
     const boom = new Error("banco fora do ar");
     getEditor.mockRejectedValue(boom);
     await expect(run(TOKEN)).rejects.toBe(boom);
-    getEditor.mockRejectedValue(new HttpError(500, "INTERNAL", "x"));
+    getEditor.mockRejectedValue(new HttpError(500, "INTERNAL", "error.internal"));
     await expect(run(TOKEN)).rejects.toMatchObject({ status: 500 });
   });
 

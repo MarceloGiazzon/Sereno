@@ -44,7 +44,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
   if (result.kind === "needs-start") {
-    throw validation("Comece a playlist antes de ativar os avisos.");
+    throw validation("error.startFirst");
   }
   await wakeAfterChange(); // quem acabou de assinar pode ter a próxima faixa antes de todos
   return json({ ok: true }, { status: 201 });

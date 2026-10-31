@@ -47,7 +47,7 @@ export function noContent(): Response {
  */
 export const MAX_BODY_BYTES = 256 * 1024;
 
-const tooBig = () => validation("O pedido é grande demais.");
+const tooBig = () => validation("error.tooBig");
 
 async function readText(request: Request): Promise<string> {
   const declared = Number(request.headers.get("content-length"));
@@ -83,7 +83,7 @@ export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promi
     try {
       raw = JSON.parse(text);
     } catch {
-      throw validation("O corpo do pedido precisa ser um JSON válido.");
+      throw validation("error.badJson");
     }
   }
   return schema.parse(raw);

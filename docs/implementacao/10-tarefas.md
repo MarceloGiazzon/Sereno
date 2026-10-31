@@ -510,3 +510,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Passos:** a faixa fechada leva `revealStartAt` (só horário, que a rota do bilhete já dava); "O bilhete aparece {lead} antes" e a dica do editor dizem a antecedência de verdade: 24 h, ou a de um dia curto, em horas, minutos ou segundos exatos.
 - **Aceite:** `formatLead` testado; ouvinte e editor com dia de 300 s dizem "5 min"; o formato exato da faixa fechada e a propriedade anti-spoiler atualizados; `anti-spoiler` e `listener-day` verdes.
 
+### T67 🤖 Mensagens de erro do servidor na língua de quem pediu
+- **Depende de:** T07, T57
+- **Ler antes:** [05](05-api.md) (formato de erro), [proximos-passos.md](proximos-passos.md) (fase 2, item 7).
+- **Arquivos:** `src/server/http/errors.ts`, todos os pontos que lançam erro com texto (`services/editor.ts`, `services/links.ts`, `http/respond.ts`, as rotas de começar, de push e de moderação), os três dicionários (`error.*`) e testes.
+- **Passos:** cada erro passa a ter uma chave `error.*`; `handle` escolhe a língua pelo pedido (cookie, `Accept-Language`, português) e traduz com as variáveis; `HttpError.message` segue em português para os logs.
+- **Aceite:** o mesmo erro sai em espanhol, inglês e português conforme o pedido; o cookie vale mais que o navegador; sem língua, português (os testes que conferem o texto em português seguem verdes); o erro interno também traduzido.
+

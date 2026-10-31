@@ -10,7 +10,7 @@ import {
 } from "../../core/links";
 import { MAX_TRACK_ARTIST, MAX_TRACK_TITLE, MAX_URL } from "../../core/limits";
 import { env } from "../env";
-import { linkUnreachable, linkUnsupported } from "../http/errors";
+import { linkUnreachable, linkUnsupported, type ErrorKey } from "../http/errors";
 
 // Interpreta o link colado no editor e busca título, artista e capa (05, "Serviço de links").
 // Toda chamada de rede sai daqui, só para hosts fixos e com tempo limite: o servidor nunca busca
@@ -48,7 +48,7 @@ export async function resolveLink(input: string): Promise<ResolvedLink> {
     parsed = await followShortLink(parsed.shortUrl);
   }
   if (!parsed || parsed.id === null) {
-    throw linkUnsupported("Cole o link de uma faixa do YouTube ou do Spotify.");
+    throw linkUnsupported("error.linkPaste");
   }
 
   if (parsed.platform === "youtube") {
@@ -102,11 +102,11 @@ async function followShortLink(shortUrl: string): Promise<ParsedLink | null> {
     try {
       response = await request(current, { redirect: "manual" });
     } catch {
-      throw linkUnreachable("O Spotify não respondeu. Tente de novo em instantes.");
+      throw linkUnreachable("error.serviceDown", { service: "Spotify" });
     }
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
-      throw linkUnreachable("Este link curto do Spotify não abriu. Cole o link da faixa.");
+      throw linkUnreachable("error.spotifyShortLink");
     }
     const next = parseMusicLink(URL.parse(location, current)?.toString() ?? "");
     if (next?.platform !== "spotify") return null;
@@ -127,12 +127,7 @@ type Meta = Pick<ResolvedLink, "title" | "artist" | "coverUrl">;
 
 async function youtubeMeta(id: string): Promise<Meta> {
   const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(youtubeUrl(id))}&format=json`;
-  const data = await oembed(
-    url,
-    youtubeOembed,
-    "YouTube",
-    "Este vídeo é privado, foi removido ou não pode ser incorporado.",
-  );
+  const data = await oembed(url, youtubeOembed, "YouTube", "error.youtubeMissing");
   const guess = guessFromYouTube(data.title, data.author_name);
   return { ...cleanMeta(guess.title, guess.artist), coverUrl: cover(data.thumbnail_url) };
 }
@@ -140,7 +135,7 @@ async function youtubeMeta(id: string): Promise<Meta> {
 async function spotifyMeta(id: string): Promise<Meta> {
   const url = `https://open.spotify.com/oembed?url=${encodeURIComponent(spotifyUrl(id))}`;
   const [data, artist] = await Promise.all([
-    oembed(url, spotifyOembed, "Spotify", "Esta faixa não foi encontrada no Spotify."),
+    oembed(url, spotifyOembed, "Spotify", "error.spotifyMissing"),
     env().SPOTIFY_OG_METADATA ? spotifyArtist(id) : Promise.resolve(""),
   ]);
   return { ...cleanMeta(data.title, artist), coverUrl: cover(data.thumbnail_url) };
@@ -150,18 +145,17 @@ async function oembed<T>(
   url: string,
   schema: z.ZodType<T>,
   service: string,
-  missing: string,
+  missing: ErrorKey,
 ): Promise<T> {
   let response: Response;
   try {
     response = await request(url, { redirect: "error" });
   } catch {
-    throw linkUnreachable(`O ${service} não respondeu. Tente de novo em instantes.`);
+    throw linkUnreachable("error.serviceDown", { service });
   }
   if ([401, 403, 404].includes(response.status)) throw linkUnreachable(missing);
   const data = response.ok ? schema.safeParse(await response.json().catch(() => null)) : null;
-  if (!data?.success)
-    throw linkUnreachable(`O ${service} não respondeu. Tente de novo em instantes.`);
+  if (!data?.success) throw linkUnreachable("error.serviceDown", { service });
   return data.data;
 }
 

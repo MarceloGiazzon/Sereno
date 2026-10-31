@@ -23,15 +23,15 @@ const body = async (response: Response) => (await response.json()) as Record<str
 
 describe("os erros da tabela de 05-api.md", () => {
   it.each([
-    [validation("x"), 400, "VALIDATION"],
+    [validation("error.invalid"), 400, "VALIDATION"],
     [forbidden(), 403, "FORBIDDEN"],
     [inviteRequired(), 403, "INVITE_REQUIRED"],
     [notFound(), 404, "NOT_FOUND"],
     [gone(), 410, "GONE"],
-    [locked("x"), 409, "LOCKED"],
-    [limit("x"), 409, "LIMIT"],
-    [linkUnsupported("x"), 422, "LINK_UNSUPPORTED"],
-    [linkUnreachable("x"), 502, "LINK_UNREACHABLE"],
+    [locked("error.trackReleased"), 409, "LOCKED"],
+    [limit("error.trackLimit", { max: 365 }), 409, "LIMIT"],
+    [linkUnsupported("error.linkPaste"), 422, "LINK_UNSUPPORTED"],
+    [linkUnreachable("error.serviceDown", { service: "YouTube" }), 502, "LINK_UNREACHABLE"],
     [rateLimited(7), 429, "RATE_LIMITED"],
   ])("%#: HTTP %i, código %s", (error, status, code) => {
     expect(error).toBeInstanceOf(HttpError);
@@ -69,11 +69,53 @@ describe("handle", () => {
 
   it("os detalhes do erro vão no corpo", async () => {
     const response = await handle(async () => {
-      throw validation("Corpo inválido.", { campo: "título" });
+      throw validation("error.badJson", { campo: "título" });
     })();
     expect(await body(response)).toEqual({
-      error: { code: "VALIDATION", message: "Corpo inválido.", details: { campo: "título" } },
+      error: {
+        code: "VALIDATION",
+        message: "O corpo do pedido precisa ser um JSON válido.",
+        details: { campo: "título" },
+      },
     });
+  });
+
+  it("o texto sai na língua de quem pediu, com as variáveis; o código não muda (T67)", async () => {
+    const handler = handle(async (_request: Request) => {
+      throw limit("error.trackLimit", { max: 365 });
+    });
+    const ask = async (headers: Record<string, string>) =>
+      body(await handler(new Request("http://sereno.test/api", { headers })));
+    expect(await ask({ "accept-language": "es-AR,es;q=0.9" })).toEqual({
+      error: { code: "LIMIT", message: "Una playlist tiene como máximo 365 canciones." },
+    });
+    expect(await ask({ "accept-language": "en-US" })).toEqual({
+      error: { code: "LIMIT", message: "A playlist has at most 365 tracks." },
+    });
+    // O cookie da língua escolhida vale mais que o navegador.
+    expect(await ask({ "accept-language": "en-US", cookie: "sereno_locale=pt-BR" })).toEqual({
+      error: { code: "LIMIT", message: "Uma playlist tem no máximo 365 faixas." },
+    });
+    // Língua que não existe, ou nenhuma: português.
+    expect(await ask({ "accept-language": "de-DE" })).toEqual({
+      error: { code: "LIMIT", message: "Uma playlist tem no máximo 365 faixas." },
+    });
+  });
+
+  it("o erro interno também é traduzido, e `message` do objeto fica em português para os logs", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = handle(async (_request: Request) => {
+      throw new Error("boom");
+    });
+    const response = await handler(
+      new Request("http://sereno.test/api", { headers: { "accept-language": "en" } }),
+    );
+    expect(await body(response)).toEqual({
+      error: { code: "INTERNAL", message: "Internal error." },
+    });
+    expect(locked("error.removeReleased").message).toBe(
+      "Esta faixa já foi liberada e não pode ser removida.",
+    );
   });
 
   it("429 leva o Retry-After e continua sem cache", async () => {

@@ -45,7 +45,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
     case "gone":
       throw gone();
     case "not-per-listener":
-      throw validation("Esta playlist libera as faixas em datas fixas: não há o que começar.");
+      throw validation("error.fixedCalendar");
     case "already-started":
       return json({ ok: true });
     case "started":

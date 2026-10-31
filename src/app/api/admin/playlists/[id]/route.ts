@@ -29,9 +29,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "wrong-state") {
     throw locked(
-      action.action === "remove"
-        ? "Só uma playlist publicada pode ser removida."
-        : "Só uma playlist removida pode ser restaurada.",
+      action.action === "remove" ? "error.onlyPublishedRemove" : "error.onlyRemovedRestore",
     );
   }
   await wakeAfterChange(); // restaurar devolve as assinaturas da playlist à fila de avisos

@@ -734,3 +734,42 @@ describe("60 consultas de link por hora por IP", () => {
     expect((await api.resolve({ url: yt(1) }, { ip: freshIp() })).status).toBe(200);
   });
 });
+
+describe("a mensagem de erro na língua de quem pediu (T67)", () => {
+  it("o mesmo erro sai em espanhol, inglês ou português; o código não muda", async () => {
+    const token = await draft();
+    const publish = async (headers: Record<string, string>) =>
+      (await data(await api.publish(token, { now: BEFORE, headers }))).error as unknown;
+
+    expect(await publish({ "accept-language": "es-419" })).toEqual({
+      code: "VALIDATION",
+      message: "Ponle un título a la playlist antes de publicar.",
+    });
+    expect(await publish({ "accept-language": "en-GB,en;q=0.8" })).toEqual({
+      code: "VALIDATION",
+      message: "Give the playlist a title before publishing.",
+    });
+    expect(await publish({ cookie: "sereno_locale=es", "accept-language": "en" })).toMatchObject({
+      message: "Ponle un título a la playlist antes de publicar.",
+    });
+    expect(await publish({})).toMatchObject({
+      message: "Dê um título à playlist antes de publicar.",
+    });
+  });
+
+  it("com variável: o campo que é de outra plataforma", async () => {
+    const token = await draft(1);
+    const view = await data(await api.get(token, { now: BEFORE }));
+    const trackId = view.tracks[0].id as string;
+    const response = await api.patchTrack(
+      token,
+      trackId,
+      { spotifyUrl: yt(2) },
+      { now: BEFORE, headers: { "accept-language": "en" } },
+    );
+    expect((await data(response)).error).toEqual({
+      code: "LINK_UNSUPPORTED",
+      message: "This field is for a Spotify link.",
+    });
+  });
+});

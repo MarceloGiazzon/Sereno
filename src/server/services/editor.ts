@@ -130,11 +130,11 @@ export async function createPlaylist(
 ): Promise<{ editToken: string; editUrl: string }> {
   if (!checkInvite(input.inviteCode)) throw inviteRequired();
   const timezone = input.timezone ?? DEFAULT_TIMEZONE;
-  if (!isValidTimezone(timezone)) throw validation("Fuso horário inválido.");
+  if (!isValidTimezone(timezone)) throw validation("error.timezone");
 
   // "Amanhã" é amanhã onde a pessoa está: às 23h em São Paulo já é outro dia em UTC.
   const startDate = DateTime.fromJSDate(now, { zone: timezone }).plus({ days: 1 }).toISODate();
-  if (!startDate) throw validation("Fuso horário inválido.");
+  if (!startDate) throw validation("error.timezone");
 
   const editToken = newToken();
   await playlistsRepo.insert(db, {
@@ -176,13 +176,13 @@ export async function updatePlaylist(
       if (!open) {
         throw locked(
           playlist.calendarMode === "per_listener"
-            ? "Alguém já começou a ouvir: o calendário não pode mais mudar."
-            : "A primeira faixa já foi liberada: o calendário não pode mais mudar.",
+            ? "error.calendarStarted"
+            : "error.calendarReleased",
         );
       }
     }
     if (playlist.status === "published" && patch.title !== undefined && blank(patch.title)) {
-      throw validation("Uma playlist publicada precisa de título.");
+      throw validation("error.titleRequired");
     }
 
     const values: playlistsRepo.PlaylistPatch = {};
@@ -215,9 +215,9 @@ export async function publish(token: string, now: Date): Promise<EditorView> {
     // Idempotente: publicar de novo não troca o slug nem a data.
     if (playlist.status === "published") return readView(tx, playlist, now);
 
-    if (blank(playlist.title)) throw validation("Dê um título à playlist antes de publicar.");
+    if (blank(playlist.title)) throw validation("error.publishTitle");
     if ((await tracksRepo.countByPlaylist(tx, playlist.id)) === 0) {
-      throw validation("Adicione ao menos uma faixa antes de publicar.");
+      throw validation("error.publishTracks");
     }
     const published = await playlistsRepo.update(tx, playlist.id, {
       slug: makeSlug(playlist.title, cryptoRandom),
@@ -239,7 +239,7 @@ export async function deletePlaylist(token: string): Promise<void> {
 
 // --- Faixas ---
 
-const limitReached = () => limit(`Uma playlist tem no máximo ${MAX_TRACKS} faixas.`);
+const limitReached = () => limit("error.trackLimit", { max: MAX_TRACKS });
 
 export async function addTrack(
   token: string,
@@ -251,14 +251,13 @@ export async function addTrack(
 
   // O que dá para recusar sem rede vem antes dela.
   const url = parseMusicLink(input.url);
-  if (!url) throw linkUnsupported("Cole o link de uma faixa do YouTube ou do Spotify.");
+  if (!url) throw linkUnsupported("error.linkPaste");
   const altUrl = blank(input.altUrl) ? null : input.altUrl!;
   if (altUrl !== null) {
     const alt = parseMusicLink(altUrl);
-    if (!alt)
-      throw linkUnsupported("O link alternativo não é de uma faixa do YouTube nem do Spotify.");
+    if (!alt) throw linkUnsupported("error.altNotTrack");
     if (alt.platform === url.platform) {
-      throw linkUnsupported("O link alternativo precisa ser de outra plataforma.");
+      throw linkUnsupported("error.altSamePlatform");
     }
   }
   if ((await tracksRepo.countByPlaylist(db, draft.id)) >= MAX_TRACKS) throw limitReached();
@@ -313,9 +312,9 @@ async function linkEdit(
   wantMeta: boolean,
 ): Promise<LinkEdit> {
   const parsed = parseMusicLink(url);
-  if (!parsed) throw linkUnsupported("Cole o link de uma faixa do YouTube ou do Spotify.");
+  if (!parsed) throw linkUnsupported("error.linkPaste");
   if (parsed.platform !== platform) {
-    throw linkUnsupported(`Este campo é para um link do ${PLATFORM_NAME[platform]}.`);
+    throw linkUnsupported("error.wrongPlatform", { platform: PLATFORM_NAME[platform] });
   }
   if (!wantMeta && parsed.id !== null) {
     return parsed.platform === "youtube"
@@ -337,9 +336,7 @@ async function requireOpenFields(
   const track = await findTrack(x, playlist, trackId);
   const touchesLocked = LOCKED_TRACK_FIELDS.some((field) => patch[field] !== undefined);
   if (touchesLocked && track.position <= (await lockedPrefix(x, playlist, now))) {
-    throw locked(
-      "Esta faixa já foi liberada: só a letra, a tradução e as cifras ainda podem mudar.",
-    );
+    throw locked("error.trackReleased");
   }
   return track;
 }
@@ -401,7 +398,7 @@ function trackValues(
       ? null
       : track.spotifyId;
   if (youtubeId === null && spotifyId === null) {
-    throw validation("A faixa precisa de pelo menos um link: não dá para tirar o único.");
+    throw validation("error.lastLink");
   }
   if (patch.youtubeUrl !== undefined) {
     values.youtubeId = youtubeId;
@@ -467,7 +464,7 @@ export async function deleteTrack(token: string, trackId: string, now: Date): Pr
     assertNotRemoved(playlist);
     const track = await findTrack(tx, playlist, trackId);
     if (track.position <= (await lockedPrefix(tx, playlist, now))) {
-      throw locked("Esta faixa já foi liberada e não pode ser removida.");
+      throw locked("error.removeReleased");
     }
     await tracksRepo.remove(tx, track.id);
     await tracksRepo.renumber(tx, playlist.id);
@@ -496,7 +493,7 @@ export async function reorderTracks(token: string, ids: string[], now: Date): Pr
       new Set(ids).size !== ids.length ||
       !ids.every((id) => movable.has(id))
     ) {
-      throw validation("Mande exatamente as faixas que ainda podem mudar de lugar, uma vez cada.");
+      throw validation("error.reorderSet");
     }
     await tracksRepo.reorder(tx, playlist.id, [...stay.map((track) => track.id), ...ids]);
     return readView(tx, playlist, now);
