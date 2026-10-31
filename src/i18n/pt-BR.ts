@@ -75,6 +75,7 @@ export const messages = {
   "listener.moreTracks": "Mais {n} faixas",
   "listener.until": "Até {date}",
   "listener.noteProgress": "Mensagem em revelação, {pct}%.",
+  "listener.noteComplete": "Mensagem completa.",
   "listener.days": "{n} dias",
   "listener.gone": "Esta playlist foi removida.",
   "listener.notFound": "Não encontramos esta playlist.",

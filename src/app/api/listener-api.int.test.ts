@@ -328,10 +328,16 @@ describe("GET /api/p/:slug/tracks/:position/note", () => {
     }
   });
 
-  it("faixa liberada: só { phase: released }", async () => {
+  it("faixa liberada: o bilhete inteiro para assentar, sem nada da música e sem cache", async () => {
     const { slug } = await seedPlaylist();
     const response = await note(slug, 2, { now: at(T0 + 9 * DAY) });
-    expect(await data(response)).toEqual({ phase: "released" });
+    const body = await data(response);
+    expect(body.phase).toBe("released");
+    expect(body.reveal.tokens.map((token: { t: string }) => token.t).join(" ")).toBe(noteBody(2));
+    const text = JSON.stringify(body);
+    for (const secret of secrets(2).filter((value) => value !== noteBody(2))) {
+      expect(text).not.toContain(secret);
+    }
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
@@ -360,7 +366,7 @@ describe("GET /api/p/:slug/tracks/:position/note", () => {
     const started = await start(slug, { now: at(T0 + 10 * DAY) });
     const cookie = `sereno_l_${slug}=${tokenFrom(started)}`;
     const now = at(T0 + 10 * DAY + 3_600_000);
-    expect(await data(await note(slug, 1, { now, cookie }))).toEqual({ phase: "released" });
+    expect((await data(await note(slug, 1, { now, cookie }))).phase).toBe("released");
     expect((await data(await note(slug, 2, { now, cookie }))).phase).toBe("revealing");
     expect((await data(await note(slug, 3, { now, cookie }))).phase).toBe("locked");
   });

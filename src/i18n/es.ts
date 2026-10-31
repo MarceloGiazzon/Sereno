@@ -75,6 +75,7 @@ export const messages: Dictionary = {
   "listener.moreTracks": "{n} canciones más",
   "listener.until": "Hasta el {date}",
   "listener.noteProgress": "Mensaje en revelación, {pct}%.",
+  "listener.noteComplete": "Mensaje completo.",
   "listener.days": "{n} días",
   "listener.gone": "Esta playlist fue eliminada.",
   "listener.notFound": "No encontramos esta playlist.",

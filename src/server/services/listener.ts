@@ -8,7 +8,12 @@ import * as playlistsRepo from "../repos/playlists";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { hashToken, newToken } from "../security/tokens";
-import { calendarConfigOf, toListenerView, type ListenerView } from "../views/listener";
+import {
+  calendarConfigOf,
+  releasedReveal,
+  toListenerView,
+  type ListenerView,
+} from "../views/listener";
 
 // Este serviço não conhece HTTP: devolve resultados tipados e a rota traduz (not-found → 404,
 // gone → 410). Tudo o que sai para o ouvinte passa por `toListenerView`.
@@ -19,7 +24,8 @@ export type ListenerPageResult = ListenerView | { kind: "not-found" } | { kind: 
 export type NoteState =
   | { phase: "locked"; revealStartAt: string }
   | { phase: "revealing"; reveal: RevealPayload | null }
-  | { phase: "released" };
+  /** `reveal`: o bilhete inteiro, para o cartão assentar as últimas peças (R-13). Nunca traz a música. */
+  | { phase: "released"; reveal?: RevealPayload };
 
 export type NoteStateResult =
   { kind: "not-found" } | { kind: "gone" } | { kind: "ok"; state: NoteState };
@@ -74,7 +80,7 @@ async function loadView(slug: string, now: Date, listenerToken?: string | null) 
   }
 
   const view = toListenerView({ playlist, tracks, notes, texts, listenerStartedAt, now });
-  return { view, playlist, listenerStartedAt };
+  return { view, playlist, listenerStartedAt, tracks, notes };
 }
 
 export async function getListenerPage(
@@ -94,26 +100,34 @@ export async function getNoteState(
 ): Promise<NoteStateResult> {
   const loaded = await loadView(slug, now, listenerToken);
   if (!("view" in loaded)) return loaded;
-  const { view, playlist, listenerStartedAt } = loaded;
+  const { view, playlist, listenerStartedAt, tracks, notes } = loaded;
 
   // Modo presente sem início: não há faixa nenhuma para consultar.
   if (view.kind !== "ready") return { kind: "not-found" };
   const track = view.tracks.find((candidate) => candidate.position === position);
   if (!track) return { kind: "not-found" };
 
+  const opensAt = revealStartAt(
+    calendarConfigOf(playlist),
+    position,
+    listenerStartedAt ?? undefined,
+  );
   if (track.phase === "locked") {
-    const opensAt = revealStartAt(
-      calendarConfigOf(playlist),
-      position,
-      listenerStartedAt ?? undefined,
-    );
     return { kind: "ok", state: { phase: "locked", revealStartAt: opensAt.toISOString() } };
   }
   if (track.phase === "revealing") {
     return { kind: "ok", state: { phase: "revealing", reveal: track.reveal } };
   }
-  // Liberada: a página recarrega e recebe a faixa pela view. Este endpoint não devolve a música.
-  return { kind: "ok", state: { phase: "released" } };
+  // Liberada: a página recarrega e recebe a faixa pela view. Este endpoint não devolve a música, só o
+  // bilhete na ordem certa (o mesmo texto que a faixa liberada já traz), para o cartão assentar.
+  const row = tracks.slice().sort((a, b) => a.position - b.position)[position - 1];
+  const reveal = releasedReveal(
+    row ? notes.get(row.id) : undefined,
+    opensAt,
+    new Date(track.releaseAt),
+    now,
+  );
+  return { kind: "ok", state: reveal ? { phase: "released", reveal } : { phase: "released" } };
 }
 
 /**

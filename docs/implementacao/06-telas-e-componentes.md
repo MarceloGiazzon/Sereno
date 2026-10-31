@@ -7,7 +7,7 @@
 1. Copie `mockup/assets/css/tokens.css`, `base.css` e `components.css` para `src/styles/`, **sem alterar** as classes.
 2. Importe os três, nessa ordem, em `src/app/layout.tsx`.
 3. Remova de `components.css` as seções "Somente demonstração" (`.demo`) e "Galeria de telas" (`.devices`, `.device`).
-4. Em produção, `--reveal-duration` vale **45000ms**. Defina em `tokens.css`: `--reveal-duration: 45000ms;`. O protótipo usa 1400ms só para demonstração.
+4. Em produção, `--reveal-duration` vale **45000ms**. Defina em `tokens.css`: `--reveal-duration: 45000ms;`. O protótipo usa 1400ms só para demonstração. Desde a T64 é um **teto**: cada deslize dura metade do tempo até o próximo passo (`slideDuration`, de 400 ms a 45 s), e as barras de progresso usam `--meter-duration` (1400ms); a do bilhete anda pelo relógio, sem transição (`LiveMeter`).
 5. CSS novo vai **no fim** de `components.css`, seguindo a convenção bloco/elemento/variante e usando apenas tokens.
 
 ## Ícones
@@ -239,6 +239,13 @@ Observações:
 - O `Math.random()` aqui é só um atraso para espalhar requisições, não segurança. O ESLint não bloqueia `src/components`.
 - `srLabel` não pode ser uma função vinda do servidor. Passe a string modelo (`"Mensagem em revelação, {pct}%."`) e formate no cliente.
 - O React reordena os `<span>` pela `key` (`tk.id`). Isso é o que torna o FLIP possível.
+
+
+**Desde a T64 (R-13):**
+- o deslize de cada passo dura `slideDuration(nextChangeAt)`, e as peças em voo (`.is-moving`) passam por cima das paradas;
+- a barra anda pelo relógio entre os passos (`meterValue`) e só chega a 100% com o bilhete completo vindo do servidor;
+- na liberação, o endpoint do bilhete devolve `released` com o bilhete inteiro (mesmos ids); o cartão assenta as últimas peças (1,2 s), segura o bilhete inteiro (2,5 s) e só então faz `router.refresh()`. A contagem do cartão espera `RELEASE_GRACE_MS` depois de zerar, como rede de segurança;
+- no modo letras, o bilhete não reserva as três linhas do modo palavras (`.scramble--letters`).
 
 ### `Countdown`
 

@@ -5,6 +5,7 @@ import { planNote, prepareNote } from "../../core/reveal";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
 import {
   calendarConfigOf,
+  releasedReveal,
   toListenerView,
   toPublicPlaylist,
   type ListenerInput,
@@ -380,6 +381,37 @@ describe("toListenerView: IDs opacos e nunca completo antes da hora", () => {
         `semente ${seed}`,
       ).not.toEqual(body.split(" "));
     }
+  });
+});
+
+describe("releasedReveal: o bilhete inteiro só depois da hora (T64)", () => {
+  const body = "um dois tres quatro cinco seis";
+  const note = (text = body): TrackNote => ({
+    trackId: "t",
+    body: text,
+    ...prepareNote(text, seededRandom(7)),
+    updatedAt: new Date(),
+  });
+  const start = new Date(T0 - DAY);
+  const release = new Date(T0);
+
+  it("antes da liberação, nada; a partir dela, todas as peças na ordem certa", () => {
+    expect(releasedReveal(note(), start, release, new Date(T0 - 1))).toBeNull();
+    const reveal = releasedReveal(note(), start, release, release)!;
+    expect(reveal.tokens.map((token) => token.t).join(" ")).toBe(body);
+    expect(reveal.tokens.every((token) => token.settled)).toBe(true);
+    expect(reveal).toMatchObject({ settled: 6, total: 6, progress: 1, nextChangeAt: null });
+  });
+
+  it("os ids são os da revelação, para a tela assentar as mesmas peças", () => {
+    const prepared = note();
+    const reveal = releasedReveal(prepared, start, release, new Date(T0 + 5))!;
+    expect(reveal.tokens.map((token) => token.id)).toEqual(prepared.tokenIds);
+  });
+
+  it("sem bilhete, ou bilhete que não se embaralha, nada", () => {
+    expect(releasedReveal(undefined, start, release, release)).toBeNull();
+    expect(releasedReveal(note("Oi"), start, release, release)).toBeNull();
   });
 });
 

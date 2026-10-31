@@ -94,6 +94,21 @@ function linksOf(track: Track): ListenerLinks {
   return links;
 }
 
+/**
+ * O bilhete inteiro, na ordem certa, para o cartão "Próxima" assentar as últimas peças no instante da
+ * liberação (R-13), com os mesmos ids opacos da revelação. `null` antes da hora (o servidor decide) e
+ * para bilhete que não se embaralha. Depois da hora não há segredo: a faixa liberada já traz o texto.
+ */
+export function releasedReveal(
+  note: TrackNote | undefined,
+  revealStart: Date,
+  releaseAt: Date,
+  now: Date,
+): RevealPayload | null {
+  if (!note || !canScramble(note) || now.getTime() < releaseAt.getTime()) return null;
+  return revealPayload(note, now, revealStart, releaseAt);
+}
+
 export function toListenerView(input: ListenerInput): ListenerView {
   const { playlist, notes, texts, listenerStartedAt, now } = input;
   const tracks = input.tracks.slice().sort((a, b) => a.position - b.position);

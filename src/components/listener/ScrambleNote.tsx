@@ -5,44 +5,60 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RevealPayload } from "@/core/reveal";
 import { cssVars } from "../shared/css";
 import { chunkTokens, groupsFit } from "./scramble-layout";
-import { retryWait, unitRandom, waitUntil } from "./scramble-timing";
+import {
+  meterTick,
+  meterValue,
+  RELEASE_HOLD_MS,
+  retryWait,
+  slideDuration,
+  unitRandom,
+  waitUntil,
+} from "./scramble-timing";
 
 /** O que `GET /api/p/:slug/tracks/:position/note` devolve (05-api.md). */
 type NoteResponse =
   | { phase: "locked"; revealStartAt: string }
   | { phase: "revealing"; reveal: RevealPayload | null }
-  | { phase: "released" };
+  | { phase: "released"; reveal?: RevealPayload };
 
-const WORD_TRANSITION =
-  "transform var(--reveal-duration) var(--ease-reveal), color var(--dur) var(--ease)";
+const wordTransition = (ms: number) =>
+  `transform ${Math.round(ms)}ms var(--ease-reveal), color var(--dur) var(--ease)`;
 
 /**
  * O bilhete em revelação: as palavras se arrumam sozinhas até a hora de a música chegar.
  *
  * Quem calcula o estado é o servidor. Aqui só se busca o próximo estado quando ele muda
- * (`nextChangeAt`), se anima a troca de lugar (FLIP) e, na liberação, se pede à página que
- * se recarregue com a faixa inteira. `srTemplate` é o texto para leitores de tela com `{pct}`
- * (uma função não atravessa de servidor para cliente).
+ * (`nextChangeAt`), se anima a troca de lugar (FLIP) no ritmo dos passos e, na liberação, se
+ * assentam as últimas peças com o bilhete inteiro que o servidor mandou, se segura um instante e
+ * se pede à página que se recarregue com a faixa. `srTemplate` é o texto para leitores de tela
+ * com `{pct}` (uma função não atravessa de servidor para cliente).
  */
 export function ScrambleNote({
   slug,
   position,
   initial,
   serverNow,
+  releaseAt,
   srTemplate,
+  srComplete,
 }: {
   slug: string;
   position: number;
   initial: RevealPayload;
   /** A hora do servidor quando a página foi montada: o relógio do aparelho pode estar errado. */
   serverNow: string;
+  /** A hora da liberação desta faixa (pública: a contagem já a mostra). Só move a barra. */
+  releaseAt: string;
   srTemplate: string;
+  /** O que o leitor de tela anuncia quando o bilhete fica inteiro. */
+  srComplete: string;
 }) {
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [seen, setSeen] = useState(initial);
   const container = useRef<HTMLParagraphElement>(null);
   const rects = useRef(new Map<string, DOMRect>());
+  const slideMs = useRef(0);
 
   // Depois de `router.refresh()` a página manda um estado novo: ele vale mais que o guardado.
   if (initial !== seen) {
@@ -51,7 +67,7 @@ export function ScrambleNote({
   }
 
   // FLIP: `fetchNext` guardou onde cada palavra estava; agora que o React reordenou, cada uma
-  // parte da posição antiga e desliza até a nova.
+  // parte da posição antiga e desliza até a nova, em `slideMs` (metade do tempo até o próximo passo).
   useLayoutEffect(() => {
     const el = container.current;
     const before = rects.current;
@@ -66,6 +82,7 @@ export function ScrambleNote({
     for (const node of words) {
       node.style.transition = "none";
       node.style.transform = "";
+      node.classList.remove("is-moving");
     }
     const moves: { node: HTMLElement; dx: number; dy: number }[] = [];
     for (const node of words) {
@@ -84,10 +101,17 @@ export function ScrambleNote({
     if (moves.length === 0) return;
 
     void el.offsetWidth; // fixa a posição de partida antes de ligar a transição
+    const transition = wordTransition(slideMs.current);
     for (const { node } of moves) {
-      node.style.transition = WORD_TRANSITION;
+      // A peça em voo passa por cima das paradas, em vez de se misturar com elas.
+      node.classList.add("is-moving");
+      node.style.transition = transition;
       node.style.transform = "";
     }
+    const landed = window.setTimeout(() => {
+      for (const { node } of moves) node.classList.remove("is-moving");
+    }, slideMs.current);
+    return () => window.clearTimeout(landed);
   }, [state]);
 
   useEffect(() => {
@@ -101,6 +125,16 @@ export function ScrambleNote({
     const schedule = (ms: number) => {
       window.clearTimeout(timer);
       if (!stopped) timer = window.setTimeout(() => void fetchNext(), ms);
+    };
+
+    /** Guarda onde cada palavra está e aplica o estado novo, que desliza em `ms`. */
+    const apply = (reveal: RevealPayload, ms: number) => {
+      rects.current.clear();
+      container.current?.querySelectorAll<HTMLElement>("[data-id]").forEach((node) => {
+        rects.current.set(node.dataset.id ?? "", node.getBoundingClientRect());
+      });
+      slideMs.current = ms;
+      setState(reveal);
     };
 
     async function fetchNext() {
@@ -119,19 +153,24 @@ export function ScrambleNote({
         if (stopped) return;
         failures = 0;
 
+        if (data.phase === "released" && data.reveal) {
+          // A hora chegou (o servidor disse): as últimas peças assentam aqui mesmo, o bilhete
+          // inteiro fica à vista um instante e só então a página passa à faixa liberada.
+          const ms = slideDuration(null, Date.now() + offset);
+          apply(data.reveal, ms);
+          timer = window.setTimeout(() => router.refresh(), ms + RELEASE_HOLD_MS);
+          return;
+        }
         if (data.phase !== "revealing" || !data.reveal) {
-          // Liberada, ou o criador mudou o calendário ou o bilhete: a página sabe o que mostrar.
+          // Liberada sem bilhete a assentar, ou o criador mudou o calendário ou o bilhete: a página sabe o que mostrar.
           router.refresh();
           return;
         }
 
-        rects.current.clear();
-        container.current?.querySelectorAll<HTMLElement>("[data-id]").forEach((node) => {
-          rects.current.set(node.dataset.id ?? "", node.getBoundingClientRect());
-        });
-        setState(data.reveal);
+        const serverNowMs = Date.now() + offset;
+        apply(data.reveal, slideDuration(data.reveal.nextChangeAt, serverNowMs));
         if (data.reveal.nextChangeAt) {
-          schedule(waitUntil(data.reveal.nextChangeAt, Date.now() + offset, unitRandom()));
+          schedule(waitUntil(data.reveal.nextChangeAt, serverNowMs, unitRandom()));
         }
       } catch {
         failures += 1;
@@ -156,6 +195,7 @@ export function ScrambleNote({
     };
   }, [slug, position, serverNow, initial, router]);
 
+  const complete = state.settled === state.total;
   const percent = Math.round(state.progress * 100);
   const chunks = chunkTokens(state.tokens, state.groups);
   const grouped = groupsFit(state.tokens.length, state.groups);
@@ -175,7 +215,7 @@ export function ScrambleNote({
     <>
       <p
         ref={container}
-        className={`scramble${state.settled === state.total ? " is-complete" : ""}`}
+        className={`scramble${grouped ? " scramble--letters" : ""}${complete ? " is-complete" : ""}`}
         aria-hidden="true"
       >
         {chunks.map((chunk, c) =>
@@ -189,11 +229,58 @@ export function ScrambleNote({
         )}
       </p>
       <p className="visually-hidden" aria-live="polite">
-        {srTemplate.replace("{pct}", String(percent))}
+        {complete ? srComplete : srTemplate.replace("{pct}", String(percent))}
       </p>
-      <div className="meter" style={cssVars({ "--value": `${percent}%` })}>
-        <div className="meter__bar"></div>
-      </div>
+      <LiveMeter
+        key={serverNow}
+        progress={state.progress}
+        complete={complete}
+        releaseAt={releaseAt}
+        serverNow={serverNow}
+      />
     </>
+  );
+}
+
+/**
+ * A barra de progresso, que anda com o tempo entre um passo e outro (sem transição longa, que a
+ * deixava para trás). O servidor manda o progresso a cada passo; daqui até a liberação a conta é
+ * uma reta (`meterValue`). 100% só quando o servidor manda o bilhete completo.
+ */
+function LiveMeter({
+  progress,
+  complete,
+  releaseAt,
+  serverNow,
+}: {
+  progress: number;
+  complete: boolean;
+  releaseAt: string;
+  serverNow: string;
+}) {
+  const [value, setValue] = useState(progress);
+  const offset = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (complete) return;
+    offset.current ??= Date.parse(serverNow) - Date.now();
+    const skew = offset.current;
+    const anchor = Date.now() + skew;
+    const release = Date.parse(releaseAt);
+    const timer = window.setInterval(
+      () => setValue(meterValue(progress, anchor, release, Date.now() + skew)),
+      meterTick(anchor, release),
+    );
+    return () => window.clearInterval(timer);
+  }, [progress, complete, releaseAt, serverNow]);
+
+  const shown = complete ? 1 : Math.max(progress, value);
+  return (
+    <div
+      className="meter meter--live"
+      style={cssVars({ "--value": `${(shown * 100).toFixed(1)}%` })}
+    >
+      <div className="meter__bar"></div>
+    </div>
   );
 }

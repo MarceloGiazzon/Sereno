@@ -29,7 +29,9 @@ const render = (initial: RevealPayload, srTemplate = "Mensagem em revelação, {
       position: 3,
       initial,
       serverNow: "2026-12-02T12:00:00.000Z",
+      releaseAt: "2026-12-03T00:00:00.000Z",
       srTemplate,
+      srComplete: "Mensagem completa.",
     }),
   );
 
@@ -63,12 +65,12 @@ describe("ScrambleNote (primeiro render, o que vai no HTML do servidor)", () => 
     );
   });
 
-  it("o medidor segue o progresso arredondado", () => {
+  it("o medidor começa no progresso do servidor e anda pelo relógio (sem transição longa)", () => {
     expect(html).toContain(
-      '<div class="meter" style="--value:4%"><div class="meter__bar"></div></div>',
+      '<div class="meter meter--live" style="--value:4.2%"><div class="meter__bar"></div></div>',
     );
-    expect(render(payload({ progress: 0.426 }))).toContain("--value:43%");
-    expect(render(payload({ progress: 0 }))).toContain("--value:0%");
+    expect(render(payload({ progress: 0.426 }))).toContain("--value:42.6%");
+    expect(render(payload({ progress: 0 }))).toContain("--value:0.0%");
   });
 
   it("a deriva de cada palavra começa em um ponto diferente do ciclo", () => {
@@ -81,6 +83,12 @@ describe("ScrambleNote (primeiro render, o que vai no HTML do servidor)", () => 
   it("não está completo antes da liberação", () => {
     expect(html).not.toContain("is-complete");
     expect(render(payload({ settled: 4 }))).toContain('class="scramble is-complete"');
+  });
+
+  it("completo, o leitor de tela ouve que a mensagem está inteira e a barra fica cheia", () => {
+    const done = render(payload({ settled: 4, progress: 1 }));
+    expect(done).toContain('<p class="visually-hidden" aria-live="polite">Mensagem completa.</p>');
+    expect(done).toContain("--value:100.0%");
   });
 
   it("o texto para leitor de tela vem do modelo recebido, em qualquer língua", () => {
@@ -122,8 +130,8 @@ describe("ScrambleNote por letras (D-019)", () => {
     expect(ids).toEqual(["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7"]);
   });
 
-  it("o bilhete segue escondido de leitores de tela", () => {
-    expect(html).toContain('<p class="scramble" aria-hidden="true">');
+  it("o bilhete segue escondido de leitores de tela, sem a reserva de três linhas do modo palavras", () => {
+    expect(html).toContain('<p class="scramble scramble--letters" aria-hidden="true">');
   });
 
   it("sem grupos (modo palavras) não há agrupamento", () => {

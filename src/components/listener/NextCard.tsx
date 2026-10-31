@@ -5,6 +5,7 @@ import { stackGap } from "../shared/css";
 import { Countdown } from "../shared/Countdown";
 import { isTomorrowLabel, type ListenerFormat } from "./format";
 import { ScrambleNote } from "./ScrambleNote";
+import { RELEASE_GRACE_MS } from "./scramble-timing";
 
 type Upcoming = Exclude<ListenerTrack, { phase: "released" }>;
 
@@ -56,6 +57,8 @@ export function NextCard({
             targetIso={track.releaseAt}
             serverNowIso={serverNow}
             daysTemplate={t("listener.days", { n: "{n}" })}
+            // Com bilhete, é ele que leva a página à faixa liberada, depois de assentar.
+            refreshGraceMs={reveal ? RELEASE_GRACE_MS : 0}
           />
         </div>
       </div>
@@ -67,11 +70,14 @@ export function NextCard({
             <p className="text-s muted">{t("listener.noteRevealing", { name: creatorName })}</p>
           ) : null}
           <ScrambleNote
+            key={track.position}
             slug={slug}
             position={track.position}
             initial={reveal}
             serverNow={serverNow}
+            releaseAt={track.releaseAt}
             srTemplate={t("listener.noteProgress", { pct: "{pct}" })}
+            srComplete={t("listener.noteComplete")}
           />
         </>
       ) : null}

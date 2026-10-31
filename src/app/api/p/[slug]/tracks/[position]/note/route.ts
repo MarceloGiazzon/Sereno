@@ -8,7 +8,10 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ slug: string; position: string }> };
 
-/** O próximo estado do bilhete. Nunca devolve o texto original nem dados da música. */
+/**
+ * O próximo estado do bilhete. Nunca devolve dados da música; a ordem certa do bilhete só sai depois
+ * da liberação, decidida pelo servidor (o mesmo texto que a página da faixa liberada já mostra).
+ */
 export const GET = handle(async (request: Request, { params }: Context) => {
   const { slug, position: rawPosition } = await params;
   if (!isSlug(slug) || !/^\d{1,3}$/.test(rawPosition)) throw notFound();

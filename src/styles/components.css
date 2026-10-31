@@ -917,3 +917,15 @@
 .track-slot[data-drop="above"]::after { top: calc(var(--space-3) / -2 - 1.5px); }
 .track-slot[data-drop="below"]::after { bottom: calc(var(--space-3) / -2 - 1.5px); }
 .track-list[data-dragging] { user-select: none; }
+
+/* Revelação no ritmo dos passos (T64, R-13). */
+.meter__bar { transition-duration: var(--meter-duration); }
+/* A barra do bilhete anda pelo relógio (`LiveMeter`), sem transição que a deixe para trás. */
+.meter--live .meter__bar { transition: none; }
+/* A peça em voo passa por cima das paradas, em vez de se misturar com elas. */
+.scramble__word.is-moving {
+  position: relative;
+  z-index: 1;
+}
+/* Modo letras é sempre um bilhete curto, de uma linha: sem a reserva de três linhas do modo palavras. */
+.scramble--letters { min-height: 0; }

@@ -26,6 +26,55 @@ export function retryWait(failures: number, random: number): number {
   );
 }
 
+/** O deslize de uma peça nunca dura menos que isto, para ainda se ver andar com dias de 1 minuto… */
+export const SLIDE_MIN_MS = 400;
+/** …nem mais que isto (06, "Porte do CSS"): com dias de 24 h os passos chegam com horas de folga. */
+export const SLIDE_MAX_MS = 45_000;
+/** Na liberação, as últimas peças assentam neste tempo… */
+export const RELEASE_SLIDE_MS = 1200;
+/** …e o bilhete inteiro fica à vista este tempo antes de a página passar à faixa seguinte. */
+export const RELEASE_HOLD_MS = 2500;
+/**
+ * Quanto a contagem do cartão espera, depois de zerar, para pedir a página nova. Quem comanda a
+ * passagem é o bilhete (busca com folga, assenta, segura); a contagem fica de rede de segurança.
+ */
+export const RELEASE_GRACE_MS = JITTER_MS + RELEASE_SLIDE_MS + RELEASE_HOLD_MS + 3000;
+/** A barra viva nunca chega ao fim sozinha: 100% só com o bilhete completo vindo do servidor. */
+export const METER_CAP = 0.999;
+
+/**
+ * Quanto dura o deslize até o estado que acabou de chegar: metade do tempo até o próximo passo, para
+ * a peça parar antes de o passo seguinte chegar (senão os deslizes se sobrepõem e as palavras se
+ * atravessam). `nextChangeAt` nulo é a liberação.
+ */
+export function slideDuration(nextChangeAtIso: string | null, serverNowMs: number): number {
+  if (nextChangeAtIso === null) return RELEASE_SLIDE_MS;
+  const gap = Date.parse(nextChangeAtIso) - serverNowMs;
+  if (!Number.isFinite(gap)) return SLIDE_MAX_MS;
+  return Math.min(SLIDE_MAX_MS, Math.max(SLIDE_MIN_MS, gap / 2));
+}
+
+/**
+ * Onde a barra de progresso deve estar agora. O progresso cresce em linha reta com o tempo
+ * (`revealProgress`), então do último valor do servidor (`progress`, recebido em `anchorMs`) até a
+ * liberação basta interpolar. É a mesma informação da contagem regressiva: não decide nada.
+ */
+export function meterValue(
+  progress: number,
+  anchorMs: number,
+  releaseAtMs: number,
+  nowMs: number,
+): number {
+  const span = releaseAtMs - anchorMs;
+  const walked = span > 0 ? Math.min(1, Math.max(0, nowMs - anchorMs) / span) : 1;
+  return Math.min(METER_CAP, Math.max(progress, progress + (1 - progress) * walked));
+}
+
+/** De quanto em quanto tempo a barra viva anda: uns 400 passos até a liberação, de 250 ms a 30 s. */
+export function meterTick(anchorMs: number, releaseAtMs: number): number {
+  return Math.min(30_000, Math.max(250, (releaseAtMs - anchorMs) / 400));
+}
+
 /**
  * Número em [0, 1) para a folga acima. Só espalha pedidos, mas sai de `crypto` como todo
  * aleatório do projeto: assim o checklist de 07 (T55) pode proibir o aleatório fraco em todo o código.

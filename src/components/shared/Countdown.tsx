@@ -21,6 +21,7 @@ export function Countdown({
   serverNowIso,
   daysTemplate,
   className = "countdown",
+  refreshGraceMs = 0,
 }: {
   targetIso: string;
   /** A hora do servidor quando a página foi montada. */
@@ -28,6 +29,8 @@ export function Countdown({
   /** "{n} dias": a função `t` não atravessa de servidor para cliente. */
   daysTemplate: string;
   className?: string;
+  /** Espera depois de zerar antes de pedir a página (o bilhete do cartão pode estar assentando). */
+  refreshGraceMs?: number;
 }) {
   // Uma página nova (outra faixa, outra hora do servidor) recomeça a contagem do zero.
   return (
@@ -37,6 +40,7 @@ export function Countdown({
       serverNowIso={serverNowIso}
       daysTemplate={daysTemplate}
       className={className}
+      refreshGraceMs={refreshGraceMs}
     />
   );
 }
@@ -46,11 +50,13 @@ function CountdownTicker({
   serverNowIso,
   daysTemplate,
   className,
+  refreshGraceMs,
 }: {
   targetIso: string;
   serverNowIso: string;
   daysTemplate: string;
   className: string;
+  refreshGraceMs: number;
 }) {
   const router = useRouter();
   const target = Date.parse(targetIso);
@@ -81,7 +87,7 @@ function CountdownTicker({
       if (!(left > 0)) {
         if (!atZero) {
           atZero = true;
-          requestPage();
+          retry = window.setTimeout(requestPage, refreshGraceMs);
         }
         return;
       }
@@ -107,7 +113,7 @@ function CountdownTicker({
       window.removeEventListener("pageshow", tick);
       window.removeEventListener("online", onOnline);
     };
-  }, [target, serverNowIso, daysTemplate, router]);
+  }, [target, serverNowIso, daysTemplate, refreshGraceMs, router]);
 
   return <p className={className}>{text}</p>;
 }

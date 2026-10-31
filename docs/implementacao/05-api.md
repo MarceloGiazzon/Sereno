@@ -243,9 +243,9 @@ Usado pelo componente do bilhete para buscar o próximo estado.
 |---|---|
 | `locked` | `{ "phase": "locked", "revealStartAt": "<ISO>" }` |
 | `revealing` | `{ "phase": "revealing", "reveal": RevealPayload }`, com `Cache-Control: private, max-age=<segundos até nextChangeAt, entre 1 e 300>` |
-| `released` | `{ "phase": "released" }`. O cliente faz `router.refresh()` para receber a faixa completa pela página. |
+| `released` | `{ "phase": "released", "reveal": RevealPayload }` com todas as peças assentadas, na ordem certa e com os mesmos ids (bilhete que não se embaralha: só `{ "phase": "released" }`). O cliente assenta as últimas peças no cartão, segura o bilhete inteiro um instante e faz `router.refresh()` para receber a faixa completa pela página (T64, R-13). |
 
-Este endpoint **nunca** devolve o texto original nem dados da música.
+Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só sai com `now ≥ releaseAt`, quando a faixa liberada já mostra o mesmo texto.
 
 ### `POST /api/p/:slug/start`: modo presente
 

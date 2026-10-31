@@ -251,12 +251,35 @@ describe("getNoteState", () => {
     }
   });
 
-  it("faixa liberada: só { phase: released }, sem a música nem o bilhete", async () => {
+  it("faixa liberada: o bilhete inteiro na ordem certa para assentar, e nada da música", async () => {
     const playlist = await seed();
     const result = await getNoteState(playlist.slug, 1, at(T0 + 20 * DAY));
-    expect(result).toEqual({ kind: "ok", state: { phase: "released" } });
+    if (result.kind !== "ok" || result.state.phase !== "released")
+      throw new Error("esperava released");
+    const reveal = result.state.reveal!;
+    expect(reveal.tokens.map((token) => token.t).join(" ")).toBe(noteBody(1));
+    expect(reveal.tokens.every((token) => token.settled)).toBe(true);
+    expect(reveal).toMatchObject({ settled: reveal.total, progress: 1, nextChangeAt: null });
     const json = JSON.stringify(result);
-    for (const value of secrets(1)) expect(json).not.toContain(value);
+    for (const value of secrets(1).filter((value) => value !== noteBody(1))) {
+      expect(json).not.toContain(value);
+    }
+  });
+
+  it("no instante da liberação o bilhete vem inteiro, com os mesmos ids da revelação; 1 ms antes, não", async () => {
+    const playlist = await seed();
+    const release = T0 + 2 * DAY; // faixa 3
+    const before = await getNoteState(playlist.slug, 3, at(release - 1));
+    const after = await getNoteState(playlist.slug, 3, at(release));
+    if (before.kind !== "ok" || before.state.phase !== "revealing" || !before.state.reveal) {
+      throw new Error("esperava revealing");
+    }
+    if (after.kind !== "ok" || after.state.phase !== "released")
+      throw new Error("esperava released");
+    expect(before.state.reveal.tokens.map((token) => token.t).join(" ")).not.toBe(noteBody(3));
+    expect(after.state.reveal!.tokens.map((token) => token.t).join(" ")).toBe(noteBody(3));
+    const ids = (tokens: { id: string }[]) => tokens.map((token) => token.id).sort();
+    expect(ids(after.state.reveal!.tokens)).toEqual(ids(before.state.reveal.tokens));
   });
 
   it("posição que não existe: not-found", async () => {
@@ -322,9 +345,9 @@ describe("getNoteState", () => {
 
     const started = await startListener(playlist.slug, at(T0 + 10 * DAY));
     if (started.kind !== "started") throw new Error("esperava started");
-    expect(await getNoteState(playlist.slug, 1, now, started.token)).toEqual({
+    expect(await getNoteState(playlist.slug, 1, now, started.token)).toMatchObject({
       kind: "ok",
-      state: { phase: "released" },
+      state: { phase: "released", reveal: { settled: 6, total: 6 } },
     });
     const second = await getNoteState(playlist.slug, 2, now, started.token);
     expect(second).toMatchObject({ kind: "ok", state: { phase: "revealing" } });

@@ -61,8 +61,11 @@
   --dur: 240ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-reveal: cubic-bezier(0.45, 0, 0.2, 1);
-  /* Produção: 45 s (06, "Porte do CSS"). O protótipo usa 1400ms só para demonstrar. */
+  /* Produção: teto de 45 s (06, "Porte do CSS"). O protótipo usa 1400ms só para demonstrar.
+     O deslize de cada passo dura metade do tempo até o próximo, até este teto (T64). */
   --reveal-duration: 45000ms;
+  /* Barras de progresso: o valor do protótipo (T64; antes elas herdavam os 45 s do bilhete). */
+  --meter-duration: 1400ms;
 
   /* Layout */
   --content-max: 640px;
