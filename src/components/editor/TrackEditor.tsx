@@ -6,13 +6,15 @@ import type { EditorTrack } from "@/server/views/editor";
 import { Icon } from "../icons/Icon";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
-import { canMove, editableIds, moveTrack, noteMode, trackScope } from "./editor-state";
+import { canMove, noteMode, trackScope } from "./editor-state";
 import { errorMessage, shouldRefresh } from "./errors";
 import { TextField } from "./fields";
 import { releaseLabel } from "./labels";
 import { LinkSlot } from "./LinkSlot";
 import { LyricsFields } from "./LyricsFields";
 import { fieldKey } from "./save-queue";
+import { DragHandle } from "./DragHandle";
+import { useReorder } from "./useReorder";
 
 /** A faixa aberta: links, título, artista, bilhete, letra e tradução, com as ações de mover e remover. */
 export function TrackEditor({ track }: { track: EditorTrack }) {
@@ -29,17 +31,12 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
 
   async function fail(key: string, failure: Parameters<typeof errorMessage>[0]) {
     dispatch({ type: "rejected", keys: [key], message: errorMessage(failure, t) });
-    if (shouldRefresh(failure) || key === moveKey) void queue.exec(() => api.get());
+    if (shouldRefresh(failure)) void queue.exec(() => api.get());
   }
 
-  async function move(direction: -1 | 1) {
-    const order = moveTrack(view.tracks, track.id, direction);
-    if (!order) return;
-    dispatch({ type: "clearError", key: moveKey });
-    dispatch({ type: "move", id: track.id, direction }); // na hora; a resposta do servidor confirma
-    const result = await queue.exec(() => api.reorder(editableIds(order)));
-    if (!result.ok) await fail(moveKey, result);
-  }
+  const reorder = useReorder();
+  const move = (direction: -1 | 1) =>
+    reorder(track.id, view.tracks.findIndex((t) => t.id === track.id) + direction);
 
   async function remove() {
     setConfirming(false);
@@ -53,6 +50,7 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
   return (
     <article className="card track-editor" aria-labelledby={`t-${track.id}-label`}>
       <div className="track-editor__head">
+        <DragHandle track={track} />
         <button
           className="track-editor__open"
           type="button"

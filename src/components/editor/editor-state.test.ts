@@ -7,7 +7,9 @@ import {
   initialState,
   isSendable,
   mineEntryOf,
+  dropIndex,
   moveTrack,
+  moveTrackTo,
   noteTooShortToScramble,
   noteMode,
   publishBlocker,
@@ -303,16 +305,68 @@ describe("mover faixas", () => {
     expect(moveTrack(tracks, T3.id, -1)!.map((t) => t.id)).toEqual([tracks[0]!.id, T3.id, T2.id]);
   });
 
+  it("moveTrackTo leva para qualquer lugar e renumera as posições", () => {
+    const tracks = [
+      makeTrack(1, { releaseAt: "A" }),
+      makeTrack(2, { releaseAt: "B" }),
+      makeTrack(3, { releaseAt: "C" }),
+      makeTrack(4, { releaseAt: "D" }),
+    ];
+    const down = moveTrackTo(tracks, tracks[0]!.id, 3)!;
+    expect(down.map((t) => t.title)).toEqual(["Música 2", "Música 3", "Música 4", "Música 1"]);
+    expect(down.map((t) => t.position)).toEqual([1, 2, 3, 4]);
+    expect(down.map((t) => t.releaseAt)).toEqual(["A", "B", "C", "D"]);
+    const up = moveTrackTo(tracks, tracks[3]!.id, 1)!;
+    expect(up.map((t) => t.title)).toEqual(["Música 1", "Música 4", "Música 2", "Música 3"]);
+  });
+
+  it("moveTrackTo: no mesmo lugar ou fora da lista, ajusta ou não faz nada", () => {
+    const tracks = [T1, T2, T3];
+    expect(moveTrackTo(tracks, T2.id, 1)).toBeNull();
+    expect(moveTrackTo(tracks, T1.id, -5)).toBeNull();
+    expect(moveTrackTo(tracks, T1.id, 99)!.map((t) => t.id)).toEqual([T2.id, T3.id, T1.id]);
+  });
+
+  it("moveTrackTo: para antes da travada que está no caminho", () => {
+    const locked = makeTrack(1, { editable: false });
+    const a = makeTrack(2);
+    const b = makeTrack(3);
+    const c = makeTrack(4);
+    expect(moveTrackTo([locked, a, b, c], c.id, 0)!.map((t) => t.id)).toEqual([
+      locked.id,
+      c.id,
+      a.id,
+      b.id,
+    ]);
+    // travada no meio: a de baixo não passa dela
+    const mid = makeTrack(3, { editable: false });
+    expect(moveTrackTo([a, b, mid, c], a.id, 3)!.map((t) => t.id)).toEqual([
+      b.id,
+      a.id,
+      mid.id,
+      c.id,
+    ]);
+    expect(moveTrackTo([locked, a], locked.id, 1)).toBeNull();
+  });
+
+  it("dropIndex conta as outras faixas acima do ponteiro", () => {
+    expect(dropIndex([50, 150, 250], 0)).toBe(0);
+    expect(dropIndex([50, 150, 250], 100)).toBe(1);
+    expect(dropIndex([50, 150, 250], 300)).toBe(3);
+    expect(dropIndex([], 10)).toBe(0);
+  });
+
   it("id desconhecido não faz nada", () => {
     expect(moveTrack([T1, T2], "nao-existe", 1)).toBeNull();
   });
 
   it("o reducer aplica o movimento e ignora o que não dá", () => {
     const s = initialState(makeView([T1, T2]));
-    expect(
-      reducer(s, { type: "move", id: T1.id, direction: 1 }).view.tracks.map((t) => t.id),
-    ).toEqual([T2.id, T1.id]);
-    expect(reducer(s, { type: "move", id: T1.id, direction: -1 })).toBe(s);
+    expect(reducer(s, { type: "moveTo", id: T1.id, to: 1 }).view.tracks.map((t) => t.id)).toEqual([
+      T2.id,
+      T1.id,
+    ]);
+    expect(reducer(s, { type: "moveTo", id: T1.id, to: 0 })).toBe(s);
   });
 
   it("não altera o array original", () => {

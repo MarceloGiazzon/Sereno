@@ -25,8 +25,7 @@ import { PlaylistForm } from "./PlaylistForm";
 import { rememberPlaylist } from "./myPlaylistsStore";
 import { fieldKey } from "./save-queue";
 import { SharePanel } from "./SharePanel";
-import { TrackEditor } from "./TrackEditor";
-import { TrackRow } from "./TrackRow";
+import { TrackList } from "./TrackList";
 import { useSaveQueue } from "./useSaveQueue";
 
 // Só `isSendable`/`serverValue`/`valueOf` decidem o que a tela mostra e manda; o componente só liga as peças.
@@ -164,13 +163,7 @@ export function Editor({
               <span className="text-s subtle">{tracksSummary(state.view, format, t)}</span>
             </div>
             {tracks.length === 0 ? <p className="muted text-s">{t("editor.noTracks")}</p> : null}
-            {tracks.map((track) =>
-              track.id === state.openTrackId ? (
-                <TrackEditor key={track.id} track={track} />
-              ) : (
-                <TrackRow key={track.id} track={track} />
-              ),
-            )}
+            <TrackList />
             {readOnly ? null : <AddTrack />}
           </div>
         </section>

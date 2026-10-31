@@ -693,8 +693,16 @@
 .track-editor--collapsed .track-editor__head { border-bottom: 0; }
 
 .track-editor__handle {
+  display: grid;
+  place-items: center;
+  /* A área do dedo é maior que o ícone; o resto da faixa continua rolando a página. */
+  margin: calc(var(--space-3) * -1) 0 calc(var(--space-3) * -1) calc(var(--space-2) * -1);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   color: var(--c-ink-3);
   cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
 .track-editor__day {
@@ -889,3 +897,23 @@
     font-size: 1rem;
   }
 }
+
+/* Reordenar arrastando (T61): a faixa acompanha o ponteiro e uma linha mostra onde ela cai. */
+.track-slot { position: relative; }
+.track-slot[data-dragged] {
+  z-index: 2;
+  filter: drop-shadow(var(--shadow-2));
+}
+.track-slot[data-dragged] .track-editor__handle { cursor: grabbing; }
+.track-slot[data-drop]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-accent);
+}
+.track-slot[data-drop="above"]::after { top: calc(var(--space-3) / -2 - 1.5px); }
+.track-slot[data-drop="below"]::after { bottom: calc(var(--space-3) / -2 - 1.5px); }
+.track-list[data-dragging] { user-select: none; }

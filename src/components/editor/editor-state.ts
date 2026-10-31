@@ -31,7 +31,7 @@ export type EditorAction =
   | { type: "rejected"; keys: string[]; message: string }
   | { type: "clearError"; key: string }
   | { type: "open"; id: string | null }
-  | { type: "move"; id: string; direction: -1 | 1 };
+  | { type: "moveTo"; id: string; to: number };
 
 export const firstEditable = (view: EditorView): string | null =>
   view.tracks.find((track) => track.editable)?.id ?? null;
@@ -143,36 +143,55 @@ export function reducer(state: EditorState, action: EditorAction): EditorState {
     }
     case "open":
       return { ...state, openTrackId: action.id };
-    case "move": {
-      const tracks = moveTrack(state.view.tracks, action.id, action.direction);
+    case "moveTo": {
+      const tracks = moveTrackTo(state.view.tracks, action.id, action.to);
       return tracks ? { ...state, view: { ...state.view, tracks } } : state;
     }
   }
 }
 
 /**
- * Troca a faixa `id` com a vizinha editável da direção dada. As travadas ficam onde estão, e a
- * editável nunca passa por cima delas. Cada posição guarda a data e a fase dela (quem se muda é a
- * música, não o dia). `null` se não dá para mover.
+ * Leva a faixa `id` para o índice `to`, empurrando as que estão no caminho. As travadas ficam onde
+ * estão, e a editável nunca passa por cima delas: se há uma no caminho, a faixa para antes dela.
+ * Cada posição guarda a data e a fase dela (quem se muda é a música, não o dia). `null` se a faixa
+ * não sai do lugar.
  */
+export function moveTrackTo(tracks: EditorTrack[], id: string, to: number): EditorTrack[] | null {
+  const from = tracks.findIndex((t) => t.id === id);
+  const moving = tracks[from];
+  if (!moving || !moving.editable) return null;
+  const step = to < from ? -1 : 1;
+  let end = from;
+  while (end !== to && end + step >= 0 && end + step < tracks.length) {
+    if (!tracks[end + step]!.editable) break;
+    end += step;
+  }
+  if (end === from) return null;
+  const order = tracks.slice();
+  order.splice(from, 1);
+  order.splice(end, 0, moving);
+  return order.map((track, i) => {
+    const slot = tracks[i]!;
+    return { ...track, position: slot.position, releaseAt: slot.releaseAt, phase: slot.phase };
+  });
+}
+
+/** Troca a faixa `id` com a vizinha da direção dada; `null` se não dá (ver `moveTrackTo`). */
 export function moveTrack(
   tracks: EditorTrack[],
   id: string,
   direction: -1 | 1,
 ): EditorTrack[] | null {
   const from = tracks.findIndex((t) => t.id === id);
-  const to = from + direction;
-  const moving = tracks[from];
-  const other = tracks[to];
-  if (!moving || !other || !moving.editable || !other.editable) return null;
-  const order = tracks.slice();
-  order[from] = other;
-  order[to] = moving;
-  return order.map((track, i) => {
-    const slot = tracks[i]!;
-    return { ...track, position: slot.position, releaseAt: slot.releaseAt, phase: slot.phase };
-  });
+  return from < 0 ? null : moveTrackTo(tracks, id, from + direction);
 }
+
+/**
+ * Onde a faixa arrastada cai: quantas das outras faixas (`middles` é o meio de cada uma, de cima para
+ * baixo, sem a arrastada) ficam acima do ponteiro. É o índice dela na lista depois de solta.
+ */
+export const dropIndex = (middles: readonly number[], pointerY: number): number =>
+  middles.filter((middle) => middle < pointerY).length;
 
 /** O corpo de `PUT /tracks/order`: só as faixas editáveis, na ordem em que estão. */
 export const editableIds = (tracks: EditorTrack[]): string[] =>

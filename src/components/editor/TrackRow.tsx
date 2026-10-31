@@ -3,6 +3,7 @@
 import type { EditorTrack } from "@/server/views/editor";
 import { CoverImage, coverFallback } from "../listener/CoverImage";
 import { Icon } from "../icons/Icon";
+import { DragHandle } from "./DragHandle";
 import { useEditor } from "./EditorContext";
 import { platformLabel } from "./labels";
 
@@ -20,6 +21,7 @@ export function TrackRow({ track }: { track: EditorTrack }) {
   return (
     <article className="card track-editor track-editor--collapsed">
       <div className="track-editor__head">
+        <DragHandle track={track} />
         <button
           className="track-editor__open"
           type="button"
