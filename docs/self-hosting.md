@@ -4,10 +4,10 @@ Este guia leva uma instância do zero até o ar. Ninguém precisa de conta em se
 
 Escolha um caminho:
 
-| Caminho | Para quem | Custo | Avisos push |
-|---|---|---|---|
-| **A. VPS com Docker** | Quem tem (ou quer ter) um servidor e um domínio | Uma VPS pequena (cerca de US$ 5 por mês) e o domínio | No horário certo de cada playlist |
-| **B. Vercel + Neon** | Quem quer o mais simples e de graça | Grátis | No instante exato (Vercel Queues, beta); o cron diário é a rede de segurança |
+| Caminho               | Para quem                                       | Custo                                                | Avisos push                                                                  |
+| --------------------- | ----------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **A. VPS com Docker** | Quem tem (ou quer ter) um servidor e um domínio | Uma VPS pequena (cerca de US$ 5 por mês) e o domínio | No horário certo de cada playlist                                            |
+| **B. Vercel + Neon**  | Quem quer o mais simples e de graça             | Grátis                                               | No instante exato (Vercel Queues, beta); o cron diário é a rede de segurança |
 
 Tempo esperado: de 15 a 30 minutos, sem contar a espera do DNS.
 
@@ -17,10 +17,12 @@ Tempo esperado: de 15 a 30 minutos, sem contar a espera do DNS.
 
 ### O que você precisa
 
-- Uma VPS Linux com **Docker** e **Docker Compose v2** instalados (`docker compose version` deve funcionar). O build da imagem é o passo que mais usa memória: o ideal são 2 GB; com 1 GB, crie antes um arquivo de swap.
+- Uma VPS Linux com **Docker** e o plugin **Compose** (`docker compose version` deve funcionar; o antigo `docker-compose`, com hífen, não serve). Se você não for root, use `sudo` nos comandos `docker` ou entre no grupo `docker`. O build da imagem é o passo que mais usa memória: o ideal são 2 GB; com 1 GB, crie antes um arquivo de swap.
 - Um **domínio** (ou subdomínio) cujo DNS aponte para o IP da VPS. **Faça isso antes de subir**: o Caddy, que vem junto, só consegue o certificado HTTPS se o domínio já chegar na máquina.
 - As portas **80 e 443** liberadas no firewall da VPS.
 - O `git` e o `openssl` (já vêm na maioria das VPS).
+
+**Só quer experimentar, sem domínio?** Use `DOMAIN=localhost` no `.env` (passo 1) e rode tudo na sua máquina. O Caddy cria um certificado próprio, que o navegador não reconhece: aceite o aviso no navegador e acrescente `-k` nos `curl`. Os avisos do Caddy sobre `certutil` e o certificado raiz podem ser ignorados.
 
 ### 1. Baixe o código e crie o `.env`
 
@@ -38,16 +40,16 @@ Troque `sereno.seudominio.com` pelo seu domínio. O arquivo `deploy/.env` guarda
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-A primeira vez demora alguns minutos (é quando a imagem é construída). Três contêineres sobem: o banco (`db`), o app (`app`) e o Caddy (`caddy`, que cuida do HTTPS). As tabelas são criadas sozinhas no primeiro boot.
+A primeira vez demora alguns minutos (é quando a imagem é construída). Três contêineres sobem: o banco (`db`), o app (`app`) e o Caddy (`caddy`, que cuida do HTTPS). As tabelas são criadas sozinhas no primeiro boot. O log do build pode mostrar um aviso do `QueueClient` sobre a região da Vercel: ele não afeta este caminho.
 
 ### 3. Confira
 
 ```bash
 docker compose -f docker-compose.prod.yml ps
-curl -s https://sereno.seudominio.com/api/health
+curl -sS https://sereno.seudominio.com/api/health
 ```
 
-Os três serviços devem estar `running` (o `app` passa a `healthy` em até um minuto), e o `curl` deve responder um JSON com `"ok":true`. Depois abra `https://sereno.seudominio.com` no celular: a página inicial aparece, e **Criar playlist** leva ao editor.
+Os três serviços devem aparecer como `Up` (o `app` mostra `(healthy)` em até um minuto), e o `curl` deve responder um JSON com `"ok":true`. Se ele reclamar do certificado (`SSL certificate problem`), o Caddy ainda não conseguiu o HTTPS: em geral é o DNS que ainda não chegou na VPS (veja [Problemas comuns](#problemas-comuns)). Depois abra `https://sereno.seudominio.com` no celular: a página inicial aparece, e **Criar playlist** leva ao editor.
 
 Pronto. A instância está no ar.
 
@@ -57,7 +59,7 @@ Pronto. A instância está no ar.
 
 O banco é um Postgres grátis da Neon, ligado ao projeto pela própria Vercel.
 
-1. Faça um *fork* do repositório no GitHub.
+1. Faça um _fork_ do repositório no GitHub.
 2. Na Vercel, crie um projeto: **Add New → Project**, e importe o seu fork. (Não precisa mudar nenhuma configuração de build: o `vercel.json` e o script `vercel-build` já cuidam de tudo.)
 3. Antes do primeiro deploy, abra **Storage**, escolha **Neon** no marketplace e crie o banco, ligando-o a esse projeto. A Vercel preenche a variável `DATABASE_URL` sozinha.
 4. Em **Settings → Environment Variables**, crie **`CRON_SECRET`** com um valor aleatório (por exemplo, o resultado de `openssl rand -hex 24`). **Sem ela, os avisos push e a checagem de links não rodam**: as rotas de agendamento só existem quando essa variável está definida, e a Vercel manda o valor sozinha ao chamá-las.
@@ -71,15 +73,15 @@ Limites do plano grátis (Hobby): o cron da Vercel roda **uma vez por dia e sem 
 
 A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compose; no B, pela Neon.
 
-| Variável | Padrão | Para que serve |
-|---|---|---|
-| `DATABASE_URL` | — (obrigatória) | Conexão com o Postgres |
-| `PUBLIC_URL` | A: `https://<DOMAIN>`; B: o domínio de produção da Vercel | Endereço usado nos links absolutos (imagem de compartilhamento, `.ics`, push) |
-| `CREATOR_INVITE_CODE` | vazio = qualquer um cria | Se definida (mínimo de 4 caracteres), quem cria uma playlist precisa digitar este código. Útil para uma instância só sua e de quem você convidar |
-| `ADMIN_TOKEN` | vazio = moderação desligada | Liga a página `/admin?token=…`, onde se vê as denúncias e se remove uma playlist. Mínimo de 24 caracteres: `openssl rand -hex 16` serve |
-| `CRON_SECRET` | — | Só no caminho B (veja acima). No A não é preciso: os jobs rodam dentro do app |
-| `ALLOW_SHORT_DAYS` | `0` | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo) |
-| `SPOTIFY_OG_METADATA` | `1` | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa |
+| Variável              | Padrão                                                    | Para que serve                                                                                                                                   |
+| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`        | — (obrigatória)                                           | Conexão com o Postgres                                                                                                                           |
+| `PUBLIC_URL`          | A: `https://<DOMAIN>`; B: o domínio de produção da Vercel | Endereço usado nos links absolutos (imagem de compartilhamento, `.ics`, push)                                                                    |
+| `CREATOR_INVITE_CODE` | vazio = qualquer um cria                                  | Se definida (mínimo de 4 caracteres), quem cria uma playlist precisa digitar este código. Útil para uma instância só sua e de quem você convidar |
+| `ADMIN_TOKEN`         | vazio = moderação desligada                               | Liga a página `/admin?token=…`, onde se vê as denúncias e se remove uma playlist. Mínimo de 24 caracteres: `openssl rand -hex 16` serve          |
+| `CRON_SECRET`         | —                                                         | Só no caminho B (veja acima). No A não é preciso: os jobs rodam dentro do app                                                                    |
+| `ALLOW_SHORT_DAYS`    | `0`                                                       | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo)                                             |
+| `SPOTIFY_OG_METADATA` | `1`                                                       | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa                                                 |
 
 **Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN` e `ALLOW_SHORT_DAYS`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
 
@@ -140,12 +142,16 @@ docker run --rm --network "$NET" -v "$(cd .. && pwd)":/app -v /app/node_modules 
   node:24-alpine sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm seed:json scripts/examples/demo.json"
 ```
 
+As mensagens `.env not found. Continuing without it.`, o aviso do Corepack e o de atualização do pnpm são esperados: ignore-os (não precisa atualizar nada).
+
 3. O comando imprime o **Link público** (`…/p/demonstracao-…`). Abra no celular e toque em **Começar**.
-4. Quando terminar, tire `ALLOW_SHORT_DAYS` do `.env` e rode o `up -d` de novo. Para apagar a playlist de demonstração, abra o **Link de edição** impresso no passo 2 e toque em **Apagar playlist**, no fim da tela (ela pede o título). Pela linha de comando, o mesmo vale com a parte depois de `/e/`, que é o token:
+4. Quando terminar, tire a linha do `.env` (`sed -i '/^ALLOW_SHORT_DAYS=/d' .env`) e rode o `up -d` de novo. Para apagar a playlist de demonstração, abra o **Link de edição** impresso no passo 2 e toque em **Apagar playlist**, no fim da tela (ela pede o título). Pela linha de comando, o mesmo vale com a parte depois de `/e/`, que é o token:
 
 ```bash
 curl -X DELETE https://sereno.seudominio.com/api/edit/TOKEN
 ```
+
+Quando dá certo, o `curl` não imprime nada (a resposta é 204, sem corpo); a página pública passa a dar 404.
 
 Em uma máquina de desenvolvimento, o mesmo arquivo funciona com `ALLOW_SHORT_DAYS=1 pnpm seed:json scripts/examples/demo.json`.
 
@@ -162,12 +168,12 @@ Em uma máquina de desenvolvimento, o mesmo arquivo funciona com `ALLOW_SHORT_DA
 
 ## Problemas comuns
 
-| Sintoma | Causa provável |
-|---|---|
-| O Caddy não consegue o certificado (`caddy` reinicia ou o navegador reclama) | O DNS ainda não aponta para a VPS, ou as portas 80 e 443 estão fechadas. Corrija e rode `docker compose -f docker-compose.prod.yml restart caddy` |
-| `defina DOMAIN no .env` ou `defina POSTGRES_PASSWORD no .env` ao subir | O arquivo `.env` precisa estar em `Sereno/deploy`, ao lado do `docker-compose.prod.yml` |
-| O build para por falta de memória | Crie um swap de 2 GB ou construa em outra máquina |
-| O app reinicia sem parar | `docker compose -f docker-compose.prod.yml logs app`: costuma ser a senha do banco diferente da usada no primeiro boot (o volume do banco guarda a primeira) |
-| A demonstração recusa o `dayLengthSeconds` | `ALLOW_SHORT_DAYS=1` não chegou ao app: confira o `.env` e rode o `up -d` de novo |
-| Na Vercel, o aviso push nunca chega | Falta `CRON_SECRET` (a rede de segurança diária não existe sem ela). No painel da Vercel, na observabilidade de Queues do projeto, veja se há mensagens no tópico `wake` e se o consumidor `/api/queues/wake` as recebe |
-| Na Vercel, o aviso chega só uma vez por dia | A fila não está acordando o app: confirme que o deploy registrou o consumidor `/api/queues/wake` e que o recurso Queues (beta) está disponível na sua conta |
+| Sintoma                                                                      | Causa provável                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O Caddy não consegue o certificado (`caddy` reinicia ou o navegador reclama) | O DNS ainda não aponta para a VPS, ou as portas 80 e 443 estão fechadas. Corrija e rode `docker compose -f docker-compose.prod.yml restart caddy`                                                                       |
+| `defina DOMAIN no .env` ou `defina POSTGRES_PASSWORD no .env` ao subir       | O arquivo `.env` precisa estar em `Sereno/deploy`, ao lado do `docker-compose.prod.yml`                                                                                                                                 |
+| O build para por falta de memória                                            | Crie um swap de 2 GB ou construa em outra máquina                                                                                                                                                                       |
+| O app reinicia sem parar                                                     | `docker compose -f docker-compose.prod.yml logs app`: costuma ser a senha do banco diferente da usada no primeiro boot (o volume do banco guarda a primeira)                                                            |
+| A demonstração recusa o `dayLengthSeconds`                                   | `ALLOW_SHORT_DAYS=1` não chegou ao app: confira o `.env` e rode o `up -d` de novo                                                                                                                                       |
+| Na Vercel, o aviso push nunca chega                                          | Falta `CRON_SECRET` (a rede de segurança diária não existe sem ela). No painel da Vercel, na observabilidade de Queues do projeto, veja se há mensagens no tópico `wake` e se o consumidor `/api/queues/wake` as recebe |
+| Na Vercel, o aviso chega só uma vez por dia                                  | A fila não está acordando o app: confirme que o deploy registrou o consumidor `/api/queues/wake` e que o recurso Queues (beta) está disponível na sua conta                                                             |
