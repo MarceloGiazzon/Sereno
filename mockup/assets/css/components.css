@@ -283,7 +283,7 @@
 
 .scramble__word {
   display: inline-block;
-  color: var(--c-ink-3);
+  color: var(--c-ink-2);
   will-change: transform;
   transition: color var(--dur) var(--ease);
 }
@@ -743,4 +743,29 @@
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* ---------- Toque e foco (06, "Acessibilidade") ---------- */
+/* Com o dedo, o alvo tem `--tap-min`; com o mouse, os botões compactos do protótipo ficam como são.
+   O campo de link em fonte mono sobe para 16 px: abaixo disso o iOS dá zoom ao focá-lo. */
+@media (pointer: coarse) {
+  .btn--sm,
+  .tabs__tab,
+  .brand,
+  .disclosure > summary {
+    min-height: var(--tap-min);
+  }
+
+  .icon-btn {
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+
+  input[type="range"] {
+    min-height: var(--tap-min);
+  }
+
+  .input--mono {
+    font-size: 1rem;
+  }
 }

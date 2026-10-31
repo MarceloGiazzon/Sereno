@@ -153,6 +153,7 @@ export const messages = {
   "editor.saved": "Rascunho salvo",
   "editor.saving": "Salvando…",
   "editor.error": "Não foi possível salvar",
+  "editor.actions": "Ações da playlist",
   "editor.publish": "Publicar",
   "editor.preview": "Pré-visualizar",
   "editor.addDay": "Adicionar o dia {n}",

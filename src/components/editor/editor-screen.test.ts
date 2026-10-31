@@ -331,6 +331,11 @@ describe('"Pré-visualizar" na barra de baixo (T46)', () => {
   const bar = (html: string) => html.slice(html.indexOf('class="action-bar"'));
   const preview = /<button[^>]*type="button"[^>]*>Pré-visualizar<\/button>/;
 
+  it("a barra é uma região com nome (T51): nenhum botão fica fora de um landmark", () => {
+    const html = render(makeView([makeTrack(1)], { title: "Dez" }));
+    expect(html).toMatch(/<section class="action-bar" aria-label="Ações da playlist">/);
+  });
+
   it("o rascunho tem 'Pré-visualizar' antes de 'Publicar'", () => {
     const html = bar(render(makeView([makeTrack(1)], { title: "Dez" })));
     expect(html).toMatch(preview);

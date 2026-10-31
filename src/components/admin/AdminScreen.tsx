@@ -42,10 +42,10 @@ export function AdminScreen({
     <>
       <AppHeader t={t} />
       <main className="page stack" style={stackGap(6)}>
-        <section className="stack" style={stackGap(2)}>
+        <header className="stack" style={stackGap(2)}>
           <h1 className="display">{t("admin.title")}</h1>
           <p className="muted">{t("admin.lead")}</p>
-        </section>
+        </header>
 
         <section className="stack" style={stackGap(3)} aria-labelledby="admin-open">
           <div className="section-head">

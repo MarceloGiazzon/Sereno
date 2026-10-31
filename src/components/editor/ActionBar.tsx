@@ -79,7 +79,7 @@ export function ActionBar() {
 
   return (
     <>
-      <div className="action-bar">
+      <section className="action-bar" aria-label={t("editor.actions")}>
         {hint ? (
           <p
             className="text-xs subtle center"
@@ -114,7 +114,7 @@ export function ActionBar() {
             </button>
           )}
         </div>
-      </div>
+      </section>
 
       {published ? null : (
         <dialog

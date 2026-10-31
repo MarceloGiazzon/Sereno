@@ -133,11 +133,11 @@ export function Editor({
       </AppHeader>
 
       <main className="page stack" style={stackGap(6)}>
-        <section className="stack" style={stackGap(2)}>
+        <header className="stack" style={stackGap(2)}>
           <p className="eyebrow">{t("editor.create")}</p>
           <h1 className="display">{t("editor.heading")}</h1>
           <p className="muted">{t("editor.lead")}</p>
-        </section>
+        </header>
 
         {readOnly ? (
           <div className="callout callout--warn" role="note">

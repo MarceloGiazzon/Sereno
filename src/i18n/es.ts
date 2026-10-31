@@ -154,6 +154,7 @@ export const messages: Dictionary = {
   "editor.saved": "Borrador guardado",
   "editor.saving": "Guardando…",
   "editor.error": "No se pudo guardar",
+  "editor.actions": "Acciones de la playlist",
   "editor.publish": "Publicar",
   "editor.preview": "Vista previa",
   "editor.addDay": "Añadir el día {n}",

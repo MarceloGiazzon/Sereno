@@ -153,6 +153,7 @@ export const messages: Dictionary = {
   "editor.saved": "Draft saved",
   "editor.saving": "Saving…",
   "editor.error": "Couldn’t save",
+  "editor.actions": "Playlist actions",
   "editor.publish": "Publish",
   "editor.preview": "Preview",
   "editor.addDay": "Add day {n}",
