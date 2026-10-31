@@ -180,13 +180,13 @@ Também:
 
 ## Checklist de revisão de segurança (T55)
 
-- [ ] `grep -rn "dangerouslySetInnerHTML" src` não acha nada.
-- [ ] `grep -rn "\.\.\.track\|\.\.\.note\|\.\.\.playlist" src/server/views` não acha nada.
-- [ ] Nenhum Client Component importa de `@/server` (exceto `import type` de `@/server/views`).
-- [ ] Todas as rotas da API usam `handle()` e Zod.
-- [ ] `/e/**` envia `Referrer-Policy: no-referrer`.
-- [ ] `SERENO_TEST_CLOCK` é ignorado com `NODE_ENV=production` (há teste).
-- [ ] Tokens e slugs usam `cryptoRandom` (`grep -rn "Math.random" src` só acha testes).
-- [ ] Os `fetch` do servidor só vão para os hosts permitidos.
-- [ ] O service worker não tem handler de `fetch`.
-- [ ] Os testes E2E de vazamento passam.
+- [x] `grep -rn "dangerouslySetInnerHTML" src` não acha nada. **Exceção justificada:** uma ocorrência, `src/app/layout.tsx:32`, que injeta `THEME_INIT_SCRIPT` (constante, sem dado de usuário; texto filho de `<script>` seria escapado pelo React e quebraria o JS). `security-checklist.test.ts` falha se surgir qualquer outra.
+- [x] `grep -rn "\.\.\.track\|\.\.\.note\|\.\.\.playlist" src/server/views` não acha nada.
+- [x] Nenhum Client Component importa de `@/server` (exceto `import type` de `@/server/views`).
+- [x] Todas as rotas da API usam `handle()` e Zod. **Exceção:** `GET /api/health`, que não recebe entrada e responde 503 com corpo próprio. Rota que muda dados também chama `rejectCrossSite()` e lê o corpo só por `readJson(request, schema)`; o teste varre todas as rotas.
+- [x] `/e/**` envia `Referrer-Policy: no-referrer`.
+- [x] `SERENO_TEST_CLOCK` é ignorado com `NODE_ENV=production` (há teste).
+- [x] Tokens e slugs usam `cryptoRandom` (`grep -rn "Math.random" src` só acha testes).
+- [x] Os `fetch` do servidor só vão para os hosts permitidos.
+- [x] O service worker não tem handler de `fetch`.
+- [x] Os testes E2E de vazamento passam.

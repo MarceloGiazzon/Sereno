@@ -10,7 +10,7 @@ export const RETRY_MAX_MS = 60_000;
 /**
  * Quanto esperar para buscar o estado que passa a valer em `nextChangeAt`.
  * `serverNowMs` é a hora do servidor estimada neste instante (a do aparelho mais a diferença
- * medida na página) e `random` vem de `Math.random()`, em [0, 1): só espalha pedidos, não é segurança.
+ * medida na página) e `random` vem de `unitRandom()`, em [0, 1): só espalha pedidos, não é segurança.
  */
 export function waitUntil(nextChangeAtIso: string, serverNowMs: number, random: number): number {
   const due = Date.parse(nextChangeAtIso) - serverNowMs;
@@ -24,4 +24,12 @@ export function retryWait(failures: number, random: number): number {
   return (
     Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (Math.max(failures, 1) - 1)) + random * JITTER_MS
   );
+}
+
+/**
+ * Número em [0, 1) para a folga acima. Só espalha pedidos, mas sai de `crypto` como todo
+ * aleatório do projeto: assim o checklist de 07 (T55) pode proibir o aleatório fraco em todo o código.
+ */
+export function unitRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 }

@@ -6,6 +6,7 @@ import {
   RETRY_BASE_MS,
   RETRY_MAX_MS,
   retryWait,
+  unitRandom,
   waitUntil,
 } from "./scramble-timing";
 
@@ -72,5 +73,13 @@ describe("retryWait", () => {
   it("zero ou negativo conta como a primeira falha", () => {
     expect(retryWait(0, 0)).toBe(RETRY_BASE_MS);
     expect(retryWait(-3, 0)).toBe(RETRY_BASE_MS);
+  });
+});
+
+describe("unitRandom", () => {
+  it("fica em [0, 1) e não é constante", () => {
+    const values = Array.from({ length: 200 }, () => unitRandom());
+    expect(values.every((v) => v >= 0 && v < 1)).toBe(true);
+    expect(new Set(values).size).toBeGreaterThan(150);
   });
 });

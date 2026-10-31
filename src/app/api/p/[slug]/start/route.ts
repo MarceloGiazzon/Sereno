@@ -1,7 +1,13 @@
 import { getNow } from "@/server/clock";
-import { forbidden, gone, handle, notFound, rateLimited, validation } from "@/server/http/errors";
+import { gone, handle, notFound, rateLimited, validation } from "@/server/http/errors";
 import { clientIp } from "@/server/http/ip";
-import { isSlug, json, listenerCookie, readListenerToken } from "@/server/http/respond";
+import {
+  isSlug,
+  json,
+  listenerCookie,
+  readListenerToken,
+  rejectCrossSite,
+} from "@/server/http/respond";
 import { createRateLimiter } from "@/server/security/rate-limit";
 import { startListener } from "@/server/services/listener";
 
@@ -21,7 +27,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
 
   // O navegador avisa quando o pedido nasce em outro site. Aqui isso só serviria para outra
   // página "começar a playlist" de um visitante sem ele saber.
-  if (request.headers.get("sec-fetch-site") === "cross-site") throw forbidden();
+  rejectCrossSite(request);
 
   const verdict = limiter.check(clientIp(request.headers));
   if (!verdict.ok) throw rateLimited(verdict.retryAfterSec);

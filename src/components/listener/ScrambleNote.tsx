@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RevealPayload } from "@/core/reveal";
 import { cssVars } from "../shared/css";
-import { retryWait, waitUntil } from "./scramble-timing";
+import { retryWait, unitRandom, waitUntil } from "./scramble-timing";
 
 /** O que `GET /api/p/:slug/tracks/:position/note` devolve (05-api.md). */
 type NoteResponse =
@@ -130,18 +130,18 @@ export function ScrambleNote({
         });
         setState(data.reveal);
         if (data.reveal.nextChangeAt) {
-          schedule(waitUntil(data.reveal.nextChangeAt, Date.now() + offset, Math.random()));
+          schedule(waitUntil(data.reveal.nextChangeAt, Date.now() + offset, unitRandom()));
         }
       } catch {
         failures += 1;
-        schedule(retryWait(failures, Math.random()));
+        schedule(retryWait(failures, unitRandom()));
       } finally {
         inFlight = false;
       }
     }
 
     if (initial.nextChangeAt) {
-      schedule(waitUntil(initial.nextChangeAt, Date.now() + offset, Math.random()));
+      schedule(waitUntil(initial.nextChangeAt, Date.now() + offset, unitRandom()));
     }
     // Abas em segundo plano seguram os temporizadores: ao voltar, busca na hora.
     const onVisible = () => {
