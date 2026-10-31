@@ -7,6 +7,8 @@ import {
   isValidTimezone,
   maxReachedPosition,
   phaseAt,
+  PREVIEW_REVEAL_FRACTION,
+  previewAt,
   releaseAt,
   releasedCount,
   revealStartAt,
@@ -294,5 +296,61 @@ describe("propriedade: intervalo entre faixas consecutivas", () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe("previewAt (prévia do criador)", () => {
+  it("é a abertura da janela da faixa mais 60% dela, no calendário fixo", () => {
+    const cfg = fixed();
+    expect(PREVIEW_REVEAL_FRACTION).toBe(0.6);
+    for (const day of [1, 2, 7, 12]) {
+      expect(previewAt(cfg, day).getTime()).toBe(revealStartAt(cfg, day).getTime() + 0.6 * DAY);
+    }
+    // Dia 2 (2/12 às 8 h em São Paulo = 11:00Z): a janela abre em 1/12 11:00Z; 60% de 24 h é 14 h 24 min.
+    expect(iso(previewAt(cfg, 2))).toBe("2026-12-02T01:24:00.000Z");
+  });
+
+  it("no dia N, a faixa N está em revelação, as de antes já chegaram e as de depois estão fechadas", () => {
+    for (const cfg of [fixed(), fixed({ dayLengthSeconds: 300 }), fixed({ timezone: "UTC" })]) {
+      for (let day = 1; day <= 6; day++) {
+        const now = previewAt(cfg, day);
+        const phases = timeline(cfg, 6, now).map((entry) => entry.phase);
+        expect(phases[day - 1], `dia ${day}`).toBe("revealing");
+        phases.slice(0, day - 1).forEach((phase) => expect(phase).toBe("released"));
+        phases.slice(day).forEach((phase) => expect(phase).toBe("locked"));
+      }
+    }
+  });
+
+  it("dia 1: nada chegou ainda", () => {
+    const now = previewAt(fixed(), 1);
+    expect(releasedCount(timeline(fixed(), 5, now))).toBe(0);
+  });
+
+  it("modo presente: conta a partir do início do ouvinte dado", () => {
+    const cfg = perListener();
+    const start = new Date("2026-12-05T15:30:00Z");
+    const now = previewAt(cfg, 3, start);
+    expect(now.getTime()).toBe(revealStartAt(cfg, 3, start).getTime() + 0.6 * DAY);
+    expect(timeline(cfg, 5, now, start).map((e) => e.phase)).toEqual([
+      "released",
+      "released",
+      "revealing",
+      "locked",
+      "locked",
+    ]);
+  });
+
+  it("dia curto: 60% de uma janela de 300 s; dia longo: 60% da janela de 24 h", () => {
+    expect(previewAt(fixed({ dayLengthSeconds: 300 }), 4).getTime()).toBe(
+      revealStartAt(fixed({ dayLengthSeconds: 300 }), 4).getTime() + 180_000,
+    );
+    const long = fixed({ dayLengthSeconds: 2 * 86_400 });
+    expect(previewAt(long, 3).getTime()).toBe(revealStartAt(long, 3).getTime() + 0.6 * DAY);
+  });
+
+  it("a posição inválida lança, como releaseAt", () => {
+    expect(() => previewAt(fixed(), 0)).toThrow(RangeError);
+    expect(() => previewAt(fixed(), 1.5)).toThrow(RangeError);
   });
 });

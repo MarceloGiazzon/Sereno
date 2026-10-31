@@ -26,10 +26,16 @@ export function ListenerScreen({
   view,
   t,
   locale,
+  preview = false,
 }: {
   view: ListenerView;
   t: TFunction;
   locale: string;
+  /**
+   * A prévia do criador: a mesma página, sem o que só faz sentido para quem ouve de verdade (o
+   * calendário, o aviso por push e a denúncia: a playlist pode nem estar publicada).
+   */
+  preview?: boolean;
 }) {
   const { playlist } = view;
 
@@ -51,7 +57,7 @@ export function ListenerScreen({
           </section>
         </main>
         <AppFooter t={t}>
-          <ReportLink slug={playlist.slug} labels={reportLabels(t)} />
+          {preview ? null : <ReportLink slug={playlist.slug} labels={reportLabels(t)} />}
         </AppFooter>
       </>
     );
@@ -84,7 +90,7 @@ export function ListenerScreen({
         <PlaylistHero
           playlist={playlist}
           t={t}
-          reminders={playlist.releasedCount < playlist.trackCount}
+          reminders={!preview && playlist.releasedCount < playlist.trackCount}
         />
 
         {playlist.finished ? (
@@ -135,7 +141,7 @@ export function ListenerScreen({
         </section>
       </main>
       <AppFooter t={t}>
-        <ReportLink slug={playlist.slug} labels={reportLabels(t)} />
+        {preview ? null : <ReportLink slug={playlist.slug} labels={reportLabels(t)} />}
       </AppFooter>
     </>
   );

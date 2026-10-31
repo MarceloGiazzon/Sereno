@@ -49,6 +49,18 @@ export function revealStartAt(
   return new Date(releaseAt(cfg, position, listenerStartedAt).getTime() - revealWindowMs(cfg));
 }
 
+/** Em que ponto da janela de revelação a prévia do criador para (60%: o bilhete já meio arrumado). */
+export const PREVIEW_REVEAL_FRACTION = 0.6;
+
+/**
+ * O instante que a prévia mostra para o "dia N": a faixa N está em revelação, 60% da janela adiante,
+ * e as anteriores já chegaram. Para o dia 1, nada chegou ainda.
+ */
+export function previewAt(cfg: CalendarConfig, position: number, listenerStartedAt?: Date): Date {
+  const start = revealStartAt(cfg, position, listenerStartedAt);
+  return new Date(start.getTime() + revealWindowMs(cfg) * PREVIEW_REVEAL_FRACTION);
+}
+
 export function phaseAt(now: Date, revealStart: Date, release: Date): TrackPhase {
   if (now.getTime() >= release.getTime()) return "released";
   if (now.getTime() >= revealStart.getTime()) return "revealing";

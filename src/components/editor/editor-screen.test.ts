@@ -217,14 +217,13 @@ describe("publicada, com a primeira faixa já liberada", () => {
     expect(html).toContain("Guarde o link de edição.");
   });
 
-  it("a barra mostra 'Publicada' e o atalho para a playlist, sem referrer", () => {
+  it("a barra tem o atalho para a playlist (principal, sem referrer) e a prévia; nada de 'Publicar'", () => {
     expect(html).toMatch(
-      /<a class="btn" href="http:\/\/sereno.exemplo\/p\/dezembro-k7qx9m2p" target="_blank" rel="noreferrer">Abrir a playlist<\/a>/,
+      /<a class="btn btn--primary" href="http:\/\/sereno.exemplo\/p\/dezembro-k7qx9m2p" target="_blank" rel="noreferrer">Abrir a playlist<\/a>/,
     );
-    expect(html).toMatch(
-      /<button class="btn btn--primary" type="button" disabled="">[\s\S]*?Publicada<\/button>/,
-    );
+    expect(html).toMatch(/<button[^>]*>Pré-visualizar<\/button>/);
     expect(html).not.toContain(">Publicar<");
+    expect(html).not.toContain('disabled="">Publicada');
   });
 
   it("o indicador diz 'Alterações salvas' (não 'Rascunho')", () => {
@@ -325,5 +324,40 @@ describe("faixa recolhida com link indisponível (T45)", () => {
       render(makeView(tracks, { title: "Dez", status: "removed", slug: "dez-k7qx9m2p" })),
     );
     for (const article of removed) expect(article).not.toContain("Link indisponível");
+  });
+});
+
+describe('"Pré-visualizar" na barra de baixo (T46)', () => {
+  const bar = (html: string) => html.slice(html.indexOf('class="action-bar"'));
+  const preview = /<button[^>]*type="button"[^>]*>Pré-visualizar<\/button>/;
+
+  it("o rascunho tem 'Pré-visualizar' antes de 'Publicar'", () => {
+    const html = bar(render(makeView([makeTrack(1)], { title: "Dez" })));
+    expect(html).toMatch(preview);
+    expect(html.indexOf("Pré-visualizar")).toBeLessThan(html.indexOf("Publicar"));
+  });
+
+  it("a publicada também tem, ao lado do atalho para a playlist", () => {
+    const html = bar(
+      render(
+        makeView([makeTrack(1)], {
+          title: "Dez",
+          status: "published",
+          slug: "dez-k7qx9m2p",
+          publicUrl: "http://sereno.exemplo/p/dez-k7qx9m2p",
+        }),
+      ),
+    );
+    expect(html).toMatch(preview);
+    expect(html).toContain("Abrir a playlist");
+  });
+
+  it("a removida pela moderação não tem a barra, e portanto nem a prévia", () => {
+    const html = render(makeView([makeTrack(1)], { title: "Dez", status: "removed" }));
+    expect(html).not.toContain("Pré-visualizar");
+  });
+
+  it("o token não aparece no HTML: o caminho da prévia sai do endereço da página", () => {
+    expect(render(makeView([makeTrack(1)], { title: "Dez" }))).not.toContain(TOKEN);
   });
 });

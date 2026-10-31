@@ -50,6 +50,11 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-014 · O que a prévia do criador mostra, e o que ela esconde
+- **Tarefa:** T46
+- **Contexto:** 10 diz que `/e/[token]/previa?dia=N` renderiza "a mesma árvore do ouvinte" em `revealStart(N) + 60%` da janela, validando o token. Não diz o que fazer com o que só vale para quem ouve de verdade (calendário, push, denúncia), com os componentes que falam com a API pública pelo slug (um rascunho não existe lá), com o modo presente (não há ouvinte) e com a playlist removida.
+- **Minha sugestão e status:** decidida em 2026-10-30, **provisoriamente e pela IA**. (1) A prévia usa um slug fictício (`previa`, que nenhum slug real tem: todos terminam em `-` e 8 caracteres), para os componentes não chamarem `/api/p/<slug>/…` nem gravarem o "ouvida" no `localStorage` da playlist de verdade. (2) Calendário (`.ics`), aviso por push e "Denunciar" ficam de fora da prévia (`preview` em `ListenerScreen`); o resto da página é igual. (3) No modo presente a prévia conta a partir da data de início da playlist, sem criar ouvinte nenhum. (4) Playlist removida pela moderação: 404 (não há o que prever). (5) `?dia=` inválido, negativo ou além da última faixa é ajustado, nunca erro. (6) A hora é fixa (60% da janela): a página não "anda" na prévia, e um bilhete em revelação não troca de ordem sozinho. (7) O botão "Pré-visualizar" fica na barra de baixo do editor, antes e depois de publicar, e a barra publicada perdeu o botão desabilitado "Publicada" (com três botões o texto quebrava em duas linhas a 390 px; o cabeçalho e o painel de compartilhar já dizem que está no ar).
+
 ### D-013 · O que conta como "link indisponível" e quais faixas a checagem olha
 - **Tarefa:** T45
 - **Contexto:** 10 diz "marque `ok` ou `broken`" para faixas ainda não liberadas, mas não diz o que fazer com uma faixa de dois links em que só um quebrou, com a falha de rede, nem se rascunho entra.
@@ -91,7 +96,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** pôr o botão agora (levando a um 404 até a T46) ou só quando a rota existir?
 - **Opções:** (a) omitir até a T46 e ela acrescenta o botão; (b) pôr já.
 - **Minha sugestão:** (a).
-- **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `ActionBar` não tem o botão; a T46 o acrescenta (a chave `editor.preview` do i18n já existe e fica reservada: o teste de chaves a deixa de fora das "sem uso").
+- **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `ActionBar` não tem o botão; a T46 o acrescentou (2026-10-30; a chave `editor.preview` passou a ser usada e o teste de chaves não a deixa mais de fora).
 
 
 ### D-005 · O que o criador pode fazer numa playlist removida pela moderação

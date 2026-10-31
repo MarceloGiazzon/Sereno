@@ -1,7 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "../icons/Icon";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
 import { publishBlocker } from "./editor-state";
@@ -9,12 +9,12 @@ import { errorMessage } from "./errors";
 import { firstReleaseText } from "./labels";
 
 /**
- * A barra fixa do rodapé. Antes de publicar: "Publicar", que pede confirmação mostrando quando a
- * primeira música chega. Depois: o atalho para a playlist. (A "Pré-visualizar" do protótipo entra
- * com a prévia, T46: `/e/<token>/previa` ainda não existe.)
+ * A barra fixa do rodapé. Antes de publicar: "Pré-visualizar" e "Publicar", que pede confirmação
+ * mostrando quando a primeira música chega. Depois (com a playlist no ar, que o cabeçalho e o painel de compartilhar já dizem): "Pré-visualizar" e o atalho para a playlist.
  */
 export function ActionBar() {
   const { t, state, queue, api, format } = useEditor();
+  const router = useRouter();
   const { playlist } = state.view;
   const published = playlist.status === "published";
   const blocker = publishBlocker(state.view);
@@ -60,6 +60,15 @@ export function ActionBar() {
     }, 0);
   }
 
+  /**
+   * Manda o que está esperando antes de sair (a prévia lê do servidor, e o aviso de "alteração não
+   * salva" não deve aparecer). O caminho sai do endereço atual, `/e/<token>`: o token não entra no HTML.
+   */
+  async function openPreview() {
+    await queue.drain();
+    router.push(`${window.location.pathname.replace(/\/$/, "")}/previa`);
+  }
+
   const hint = published
     ? null
     : blocker === "title"
@@ -81,16 +90,18 @@ export function ActionBar() {
           </p>
         ) : null}
         <div className="action-bar__inner">
+          <button className="btn" type="button" onClick={() => void openPreview()}>
+            {t("editor.preview")}
+          </button>
           {published && playlist.publicUrl ? (
-            <>
-              <a className="btn" href={playlist.publicUrl} target="_blank" rel="noreferrer">
-                {t("editor.openPublic")}
-              </a>
-              <button className="btn btn--primary" type="button" disabled>
-                <Icon name="check" />
-                {t("editor.published")}
-              </button>
-            </>
+            <a
+              className="btn btn--primary"
+              href={playlist.publicUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("editor.openPublic")}
+            </a>
           ) : (
             <button
               className="btn btn--primary"

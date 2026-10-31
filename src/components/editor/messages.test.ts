@@ -54,9 +54,9 @@ describe("as chaves que o editor usa", () => {
     expect(outside).toEqual([]);
   });
 
-  it("nenhuma chave editor.* sobra sem uso (a 'preview' é da T46)", () => {
+  it("nenhuma chave editor.* sobra sem uso", () => {
     const unused = Object.keys(dictionary).filter(
-      (key) => key.startsWith("editor.") && !keys.has(key) && key !== "editor.preview",
+      (key) => key.startsWith("editor.") && !keys.has(key),
     );
     expect(unused).toEqual([]);
   });

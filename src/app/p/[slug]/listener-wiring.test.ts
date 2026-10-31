@@ -256,4 +256,20 @@ describe("o que a tela entrega aos componentes cliente", () => {
     expect(attr(start, "in-app-notice")).toEqual([]);
     expect(attr(start, "open-buttons")).toEqual([]);
   });
+
+  it("prévia do criador: sem calendário, aviso por push nem denúncia; o resto da página igual", () => {
+    const preview = renderToStaticMarkup(
+      createElement(ListenerScreen, { view: view(), t, locale: "pt-BR", preview: true }),
+    );
+    expect(attr(preview, "notify-button")).toEqual([]);
+    expect(attr(preview, "report-link")).toEqual([]);
+    expect(preview).not.toContain("calendario.ics");
+    expect(attr(preview, "open-buttons")).toEqual(attr(html, "open-buttons"));
+    expect(attr(preview, "lyrics-tabs")).toEqual(attr(html, "lyrics-tabs"));
+    expect(attr(preview, "countdown")).toEqual(attr(html, "countdown"));
+    // E fora da prévia, os três continuam ali.
+    expect(attr(html, "notify-button")).toHaveLength(1);
+    expect(attr(html, "report-link")).toHaveLength(1);
+    expect(html).toContain("calendario.ics");
+  });
 });
