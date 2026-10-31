@@ -65,4 +65,6 @@ jobs:
         with:
           name: lighthouse
           path: .lighthouseci/
+          # A pasta começa com ponto: sem isto o upload-artifact a ignora ("No files were found").
+          include-hidden-files: true
           retention-days: 7
