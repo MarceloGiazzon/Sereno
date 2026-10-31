@@ -1,9 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createT } from "@/i18n";
 import { AppFooter } from "./AppFooter";
 import { AppHeader } from "./AppHeader";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const t = createT("pt-BR");
 const render = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
@@ -41,6 +43,27 @@ describe("AppFooter", () => {
       '<button class="btn btn--ghost btn--sm" type="button" data-theme-toggle="">',
     );
     expect(html).toContain('<use href="#i-contrast"></use>');
+  });
+
+  it("oferece as três línguas, com a atual marcada e cada nome na própria língua", () => {
+    expect(html).toContain('class="cluster" role="group" aria-label="Idioma"');
+    expect(html).toContain(
+      '<button type="button" lang="pt-BR" class="btn btn--sm" aria-pressed="true">Português</button>',
+    );
+    expect(html).toContain(
+      'lang="es" class="btn btn--ghost btn--sm" aria-pressed="false">Español</button>',
+    );
+    expect(html).toContain(
+      'lang="en" class="btn btn--ghost btn--sm" aria-pressed="false">English</button>',
+    );
+  });
+
+  it("em outra língua, o rodapé sai nela e a escolhida é a marcada", () => {
+    const en = render(createElement(AppFooter, { t: createT("en") }));
+    expect(en).toContain("Sereno · open source");
+    expect(en).toContain('aria-label="Language"');
+    expect(en).toContain('lang="en" class="btn btn--sm" aria-pressed="true">English</button>');
+    expect(en).toContain('lang="pt-BR" class="btn btn--ghost btn--sm" aria-pressed="false">');
   });
 
   it("nasce no tema automático (o servidor não sabe o que a pessoa salvou)", () => {

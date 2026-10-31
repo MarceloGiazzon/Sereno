@@ -88,7 +88,70 @@ describe("dicionários", () => {
     expect(mismatches).toEqual([]);
   });
 
+  // Uma chave esquecida em português (cópia do pt-BR) passaria no teste das chaves. Só valem iguais
+  // os nomes próprios, os números e as palavras que o português e o idioma têm em comum. As listas
+  // são curtas de propósito: se uma cresceu, confira se não é tradução esquecida.
+  const brands = [
+    "app.name",
+    "app.brand",
+    "report.count",
+    "editor.noteCount",
+    "editor.platform.youtube",
+    "editor.platform.ytMusic",
+    "editor.platform.spotify",
+    "editor.platform.both",
+  ];
+  const sameWords = {
+    es: [
+      "admin.statusPublished",
+      "editor.cancel",
+      "editor.copy",
+      "editor.lyrics",
+      "editor.lyricsLang",
+      "editor.mode.fixed",
+      "editor.optional",
+      "editor.playlistTitle",
+      "editor.publish",
+      "editor.publishing",
+      "editor.released",
+      "editor.trackArtist",
+      "home.edit",
+      "home.editNamed",
+      "home.open",
+      "home.openNamed",
+      "listener.releasedOf",
+      "listener.report",
+      "locale.label",
+      "lyrics.original",
+      "open.copied",
+      "report.cancel",
+      "report.reason",
+      "report.sending",
+      "report.title",
+      "theme.auto",
+      "theme.light",
+    ],
+    en: ["lyrics.original"],
+  };
+
+  it.each([
+    ["es", es],
+    ["en", en],
+  ] as const)("%s traduz tudo, sem sobrar texto copiado do pt-BR", (name, dictionary) => {
+    const allowed = new Set([...brands, ...sameWords[name]]);
+    const copied = keys.filter(
+      (key) =>
+        !allowed.has(key) &&
+        dictionary[key as keyof typeof dictionary] === ptBR[key as keyof typeof ptBR],
+    );
+    expect(copied).toEqual([]);
+  });
+
   it("nenhum texto é vazio", () => {
+    for (const dictionary of [es, en])
+      expect(
+        keys.filter((key) => dictionary[key as keyof typeof dictionary].trim() === ""),
+      ).toEqual([]);
     const empty = keys.filter((key) => ptBR[key as keyof typeof ptBR].trim() === "");
     expect(empty).toEqual([]);
   });
@@ -212,6 +275,15 @@ describe("getLocale", () => {
     const inputs = ["", "x", ";;;", ",,,", "en;q=", "q=1", "es;;q=1", "\u0000", "pt-BR,pt;q=0.9"];
     for (const acceptLanguage of inputs)
       expect(LOCALES).toContain(getLocale(headers({ acceptLanguage })) satisfies Locale);
+  });
+});
+
+describe("createT e a língua", () => {
+  it("t sabe em que língua foi criado e traduz de fato", () => {
+    expect(createT("es").locale).toBe("es");
+    expect(createT("es")("home.cta")).toBe("Crear playlist");
+    expect(createT("en")("listener.dayOf", { n: 5, total: 12 })).toBe("Day 5 of 12");
+    expect(createT("pt-BR").locale).toBe("pt-BR");
   });
 });
 

@@ -50,6 +50,14 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-015 · O aviso de push sai sempre em português
+- **Tarefa:** T50
+- **Contexto:** o `.ics` e a imagem OG já seguem a língua da requisição, e a interface inteira está em es e en. Mas o push é enviado pelo job `notify-releases`, sem requisição, e usa `createT(DEFAULT_LOCALE)`. A inscrição (`push_subscriptions`) não guarda a língua de quem a criou.
+- **Dúvida:** vale guardar a língua na inscrição para o aviso sair no idioma de quem o ativou?
+- **Opções:** (a) deixar em pt-BR por ora (o aviso é curto: "Uma nova música chegou"); (b) acrescentar a coluna `locale` em `push_subscriptions` (migration), gravá-la em `POST /api/push/subscribe` a partir de `getLocale` e usá-la no job.
+- **Minha sugestão:** (b), numa tarefa pequena, porque quem abriu a página em espanhol e recebe o aviso em português estranha. Não fiz na T50 por mexer no schema e na API, fora dos arquivos da tarefa.
+- **Status:** aberta
+
 ### D-014 · O que a prévia do criador mostra, e o que ela esconde
 - **Tarefa:** T46
 - **Contexto:** 10 diz que `/e/[token]/previa?dia=N` renderiza "a mesma árvore do ouvinte" em `revealStart(N) + 60%` da janela, validando o token. Não diz o que fazer com o que só vale para quem ouve de verdade (calendário, push, denúncia), com os componentes que falam com a API pública pelo slug (um rascunho não existe lá), com o modo presente (não há ouvinte) e com a playlist removida.

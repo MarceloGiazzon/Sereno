@@ -10,6 +10,7 @@ export const messages = {
   "theme.auto": "Tema automático",
   "theme.light": "Tema claro",
   "theme.dark": "Tema escuro",
+  "locale.label": "Idioma",
   "home.title": "Uma música por dia, com um bilhete que se monta sozinho.",
   "home.cta": "Criar playlist",
   "home.mine": "Minhas playlists neste aparelho",

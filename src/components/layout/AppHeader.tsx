@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { TFunction } from "@/i18n";
+import type { Translate } from "@/i18n";
 
 /** Cabeçalho fixo: a marca à esquerda e, à direita, o que a página quiser (um selo, por exemplo). */
 export function AppHeader({
@@ -7,7 +7,7 @@ export function AppHeader({
   wide,
   children,
 }: {
-  t: TFunction;
+  t: Translate;
   wide?: boolean;
   children?: React.ReactNode;
 }) {

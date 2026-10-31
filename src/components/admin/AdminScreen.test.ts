@@ -5,6 +5,8 @@ import { createT } from "@/i18n";
 import type { AdminView } from "@/server/views/admin";
 import { AdminScreen } from "./AdminScreen";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
 // Os botões são trocados por marcadores com as props recebidas (o que eles fazem no navegador foi
 // visto lá): aqui se confere o que a tela mostra e o que entrega a cada botão.
 vi.mock("./AdminButton", () => ({

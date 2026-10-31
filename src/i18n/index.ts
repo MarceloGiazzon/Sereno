@@ -13,17 +13,19 @@ export const LOCALE_COOKIE = "sereno_locale";
 const dictionaries: Record<Locale, Dictionary> = { "pt-BR": ptBR, es, en };
 
 /**
- * Línguas que a interface realmente tem. Até a T50, `es.ts` e `en.ts` reexportam o próprio objeto
- * do pt-BR; declarar `<html lang="en">` sobre texto em português engana leitores de tela (voz
- * errada) e o tradutor do navegador (não oferece traduzir). Quando a T50 trouxer o texto traduzido,
- * a língua passa a valer sozinha, sem mexer aqui.
+ * Línguas que a interface realmente tem. Um dicionário que reexporta o próprio objeto do pt-BR não
+ * conta: declarar `<html lang="en">` sobre texto em português engana leitores de tela (voz errada)
+ * e o tradutor do navegador (não oferece traduzir).
  */
 export const AVAILABLE_LOCALES: readonly Locale[] = LOCALES.filter(
   (locale) => locale === DEFAULT_LOCALE || dictionaries[locale] !== ptBR,
 );
 
 export type TranslateVars = Record<string, string | number>;
-export type TFunction = (key: MessageKey, vars?: TranslateVars) => string;
+/** Só traduzir. É o que o Editor monta no navegador a partir das mensagens que recebeu. */
+export type Translate = (key: MessageKey, vars?: TranslateVars) => string;
+/** O `t` do servidor também sabe a língua: o rodapé a lê para marcar a escolhida no seletor. */
+export type TFunction = Translate & { readonly locale: Locale };
 
 /** `pt`, `pt-PT` e `PT-br` viram `pt-BR`; `es-MX` vira `es`; o que não existe dá `null`. */
 function matchLocale(tag: string): Locale | null {
@@ -103,7 +105,12 @@ export function interpolate(text: string, vars?: TranslateVars): string {
 
 export function createT(locale: Locale): TFunction {
   const dictionary = dictionaries[locale];
-  return (key, vars) => interpolate(dictionary[key], vars);
+  return Object.assign(
+    (key: MessageKey, vars?: TranslateVars) => interpolate(dictionary[key], vars),
+    {
+      locale,
+    },
+  );
 }
 
 /**
