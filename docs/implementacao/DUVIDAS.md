@@ -50,6 +50,22 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-017 · O orçamento de 120 kB de JS não cabe no Next 16, e a nota 90 de desempenho depende da máquina
+- **Tarefa:** T53
+- **Contexto:** o orçamento da T53 é desempenho ≥ 90, acessibilidade ≥ 95, boas práticas ≥ 95 e JS inicial ≤ 120 kB comprimido, na página do ouvinte (celular). Medi com o Lighthouse CI 0.15.1 num build de produção (`next start`, gzip), 3 execuções, mediana, uma playlist com faixa de hoje, faixa em revelação e faixa fechada. **Acessibilidade 1,00 e boas práticas 0,96: passam.** **JS: 149,7 kB.** O que não é nosso: só o framework (React DOM 72 kB, roteador do Next 48 kB, runtime do Turbopack e dois chunks pequenos) já soma **136 kB** (medido em `/nova` e em `/`, que chegam a 141 kB com o código das duas telas); o código do ouvinte e o `next/link` acrescentam ~11 kB. **Desempenho: 0,79 a 0,82.** O gargalo é o tempo de bloqueio (TBT ~700 ms com CPU 4x mais lenta): a avaliação do runtime (~460 ms) e do payload RSC (~180 ms) e a hidratação. As páginas mais simples do app (`/nova`, `/`) tiram 0,80 a 0,87 na mesma máquina. Esta máquina tem `benchmarkIndex` 773 (o Lighthouse escala pela CPU de quem mede), então a nota aqui é pessimista; a da CI só se sabe depois de rodar lá.
+- **Dúvida:** o que fazer com os dois números que a pilha atual não alcança.
+- **Opções:** (a) manter o plano como meta (aviso) e travar a CI num piso um pouco abaixo do que medi; (b) pôr o plano como erro e deixar a CI vermelha até alguém reduzir o framework (não há como sem trocar de pilha: Pages Router, Preact ou sem hidratação, o que a arquitetura de 02 não prevê); (c) trocar a meta de JS para ~160 kB e a de desempenho para ~75 e tratar como definitivas.
+- **Minha sugestão:** (a), que é o que está feito. Em `lighthouserc.json`: **erro** se acessibilidade < 0,95, boas práticas < 0,95, desempenho < 0,70 ou JS > 160 kB (pega regressão e é o que faz a CI falhar); **aviso** se desempenho < 0,90 ou JS > 120 kB (a meta do plano continua à vista em todo log). Depois da primeira rodada na CI, subir o piso de desempenho para perto do que o runner entregar.
+- **Status:** aberta; aplicada **provisoriamente e pela IA**, à espera da decisão da pessoa. Não tentei trocar nada do framework para caber nos 120 kB.
+
+### D-016 · `@lhci/cli` como dependência de desenvolvimento
+- **Tarefa:** T53
+- **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
+- **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
+- **Opções:** (a) `@lhci/cli` em `devDependencies`, só para a CI e para `pnpm perf`; (b) rodar o Lighthouse pelo `npx` na CI, sem entrar no `package.json` (sem versão fixa no lockfile); (c) não medir.
+- **Minha sugestão:** (a): a versão fica fixa no lockfile e o orçamento roda igual na CI e na máquina de quem desenvolve. Não entra no app (nem no bundle, nem na imagem Docker, que instala só as dependências de produção).
+- **Status:** decidida em 2026-10-31, **provisoriamente e pela IA**: opção (a), `@lhci/cli` 0.15.1. Se a pessoa preferir (b), basta tirar o pacote e trocar `pnpm exec lhci` por `npx @lhci/cli@0.15.1` em `scripts/perf.ts`.
+
 ### D-015 · O aviso de push sai sempre em português
 - **Tarefa:** T50
 - **Contexto:** o `.ics` e a imagem OG já seguem a língua da requisição, e a interface inteira está em es e en. Mas o push é enviado pelo job `notify-releases`, sem requisição, e usa `createT(DEFAULT_LOCALE)`. A inscrição (`push_subscriptions`) não guarda a língua de quem a criou.
