@@ -441,6 +441,28 @@ Legenda: 🧑 = exige uma pessoa (aparelho real ou decisão); 🤖 = a IA faz so
 
 ---
 
+## Depois do M3 · decisões da pessoa (2026-10-31)
+
+Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T61.
+
+### T56 🤖 Apagar a playlist (D-006)
+- **Depende de:** T35
+- **Arquivos:** `src/components/editor/SharePanel.tsx` (ou um `DeletePlaylist.tsx` ao lado dele), `api.ts` do editor, textos em `src/i18n/`.
+- **Passos:** botão "Apagar playlist" no fim do painel de compartilhar (e no fim da página, enquanto for rascunho). Um diálogo pede para digitar o título da playlist; só então chama `DELETE /api/edit/:token`. Depois de apagar, tira a playlist de "Minhas playlists" neste aparelho e leva à página inicial.
+- **Aceite:** com o título errado o botão fica desabilitado; com o certo a playlist some (a página pública responde 404) e o link de edição também.
+
+### T57 🤖 Aviso de push por playlist e na língua de quem o ativou (D-008, D-015)
+- **Depende de:** T42
+- **Arquivos:** `src/server/db/schema.ts` e uma migration, `repos/push-subscriptions.ts`, `services/push.ts`, `jobs/notify-releases`, `NotifyButton.tsx`, `03-modelo-de-dados.md` e `05-api.md`.
+- **Passos:** trocar `unique (endpoint)` por `unique (playlist_id, endpoint)` e acrescentar a coluna `locale`, gravada a partir de `getLocale` ao assinar e usada para montar o texto do aviso. Ao desativar uma playlist, o `NotifyButton` só cancela a assinatura do navegador se nenhuma outra playlist usar o endereço.
+- **Aceite:** o mesmo aparelho assina duas playlists e recebe as duas; o aviso sai em espanhol para quem assinou em espanhol.
+
+### T58 🤖 Bilhete curto embaralhado por letras (D-003, D-019)
+- **Depende de:** T24
+- **Arquivos:** `src/core/reveal/`, `schema.ts` e uma migration (`track_notes`), `views/listener.ts`, `ScrambleNote.tsx`, o aviso do `TrackEditor`, `04-nucleo-de-dominio.md`.
+- **Passos:** com menos de 4 palavras, o bilhete é embaralhado por letras (respeitando o que a D-019 decidir); com 4 ou mais, continua por palavras. O servidor nunca manda a ordem certa nem entrega o texto completo antes da hora.
+- **Aceite:** testes de propriedade mostram que nenhum estado antes da liberação reproduz o bilhete; no navegador as letras se arrumam sozinhas.
+
 ## M4 · Extras
 
 ### T60 🤖 Cifras

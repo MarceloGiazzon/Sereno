@@ -23,30 +23,16 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) uma pessoa faz o spike agora; (b) seguir com as hipóteses de `openTargets` em 04 e fazer o spike antes da T33.
 - **Minha sugestão:** (b). O plano prevê isso, a T14 continua possível e o ajuste fica concentrado em `openTargets` e nos testes.
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
+- **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
-### D-004 · A faixa que passa de “fechada” a “em revelação” só aparece ao recarregar
-- **Tarefa:** T33 (a causa está na T24)
-- **Contexto:** a contagem (`Countdown`) chama `router.refresh()` ao zerar, então a virada para “liberada” é automática. A virada de `locked` para `revealing` (o bilhete começa a se embaralhar 24 h antes) não é: o cartão continua com “O bilhete aparece 24 h antes da música.” até alguém recarregar. O cliente não tem como saber o instante: a `ListenerView` entrega só `position` e `releaseAt` da faixa fechada, e a janela de revelação é `min(dayLengthSeconds, 24 h)` (`revealWindowMs`), cujo `dayLengthSeconds` a view não traz. Só acontece com a próxima faixa a mais de um dia de distância (antes da primeira faixa, ou calendário com intervalos maiores que um dia); com um dia entre as faixas, a próxima já está sempre em revelação.
-- **Dúvida:** vale mostrar o bilhete aparecendo sozinho nesse caso raro?
-- **Opções:** (a) deixar como está: o `router.refresh()` da liberação e qualquer recarga acertam; (b) a `toListenerView` incluir `revealStartAt` nas faixas `locked` (não revela nada que `releaseAt` menos 24 h já não diga) e o `Countdown` fazer um refresh nesse instante; (c) o `Countdown` fazer um refresh quando faltar 24 h (errado para dias curtos de teste).
-- **Minha sugestão:** (a) por ora. A (b) mexe na T24 (revisão humana pendente) para um caso raro e de pouco custo para quem espera.
-- **Status:** aberta
-
-### D-006 · Onde fica o botão de apagar a playlist?
-- **Tarefa:** T35
-- **Contexto:** a rota `DELETE /api/edit/:token` existe desde a T25 (apaga a playlist e tudo em cascata, 204), mas nenhuma tarefa do plano põe um botão para ela no editor: a lista de componentes de 06 (`ActionBar`, `SharePanel`...) e os arquivos da T35 não o citam, e a T44 (moderação) é sobre denúncias, não sobre o criador apagar a própria playlist. Sem o botão, quem quer retirar uma playlist só consegue pela API.
-- **Dúvida:** o editor da primeira versão precisa de um "Apagar playlist"?
-- **Opções:** (a) não, fica para depois do lançamento e a rota serve a quem usa `curl` (como em `exemplos-curl.md`); (b) um botão no fim do `SharePanel` (e, para rascunho, no fim da página), com confirmação que pede para digitar o título; (c) só para rascunho.
-- **Minha sugestão:** (b), numa tarefa pequena depois da T35, porque o produto não tem conta e o link de edição é a única forma de a pessoa retirar o que publicou (privacidade). Deixei a T35 sem ele para não acrescentar requisito.
-- **Status:** aberta
-
-### D-008 · Um aparelho, uma playlist: o `endpoint` do push é único
-- **Tarefa:** T42
-- **Contexto:** `push_subscriptions.endpoint` é `unique` (03), e o navegador dá **um** endpoint por aparelho. Assinar os avisos de uma segunda playlist no mesmo navegador **move** a linha para ela (o `upsert` é por `endpoint`, como 05 manda), e a primeira deixa de receber. Aconteceu no teste com o Chrome de verdade: assinar o advento tirou a assinatura da playlist de teste. A página da primeira continua dizendo "Avisos ativados", porque o endereço guardado no aparelho ainda confere com o do navegador.
-- **Dúvida:** quem recebe duas playlists (de duas pessoas, por exemplo) deve poder ser avisado das duas?
-- **Opções:** (a) deixar como está: um aparelho avisa de uma playlist por vez; (b) trocar a restrição por `unique (playlist_id, endpoint)` numa migration. Aí o `upsert` e o `DELETE` já falam em `(playlist, endpoint)`, e o `NotifyButton` já guarda uma marca por slug, mas ao desativar uma playlist ele só pode chamar `subscription.unsubscribe()` se nenhuma outra usar o endpoint (hoje ele sempre chama).
-- **Minha sugestão:** (b), numa tarefa pequena depois do M2: é o caso comum de quem ganha duas playlists, e o custo é uma migration e uma condição no botão. Deixei a T42 como 03 e 05 pedem.
-- **Status:** aberta
+### D-016 · `@lhci/cli` como dependência de desenvolvimento
+- **Tarefa:** T53
+- **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
+- **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
+- **Opções:** (a) `@lhci/cli` em `devDependencies`, só para a CI e para `pnpm perf`; (b) rodar o Lighthouse pelo `npx` na CI, sem entrar no `package.json` (sem versão fixa no lockfile); (c) não medir.
+- **Minha sugestão:** (a): a versão fica fixa no lockfile e o orçamento roda igual na CI e na máquina de quem desenvolve. Não entra no app (nem no bundle, nem na imagem Docker, que instala só as dependências de produção).
+- **Status:** em aberto (aplicada **provisoriamente e pela IA**): opção (a), `@lhci/cli` 0.15.1. Se a pessoa preferir (b), basta tirar o pacote e trocar `pnpm exec lhci` por `npx @lhci/cli@0.15.1` em `scripts/perf.ts`.
+- **2026-10-31:** a pessoa pediu uma explicação melhor antes de confirmar; ela foi dada na conversa (o `@lhci/cli` soma cerca de 335 pacotes ao lockfile, só de desenvolvimento). A decisão continua aberta.
 
 ## Decididas
 
@@ -56,7 +42,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** (1) quem é o titular do copyright; (2) se o botão com `stores` funciona hoje.
 - **Opções:** (1) o nome da pessoa dona do repositório, ou outro (organização, "Contribuidores do Sereno"); (2) botão com `stores`, ou só `repository-url` e o passo do Neon explicado no guia.
 - **Minha sugestão:** (1) "Marcelo Giazzon", tirado do usuário do Git e do GitHub, a confirmar; (2) só `repository-url`, porque não consigo testar o botão aqui.
-- **Status:** aberta; aplicada **provisoriamente e pela IA**: `LICENSE` MIT com "Copyright (c) 2026 Marcelo Giazzon" e botão só com `repository-url`. Trocar o nome é uma linha no `LICENSE`.
+- **Status:** decidida em 2026-10-31 **pela pessoa**: confirmados o titular "Marcelo Giazzon" e o botão só com `repository-url`.
 
 ### D-017 · O orçamento de 120 kB de JS não cabe no Next 16, e a nota 90 de desempenho depende da máquina
 - **Tarefa:** T53
@@ -64,15 +50,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** o que fazer com os dois números que a pilha atual não alcança.
 - **Opções:** (a) manter o plano como meta (aviso) e travar a CI num piso um pouco abaixo do que medi; (b) pôr o plano como erro e deixar a CI vermelha até alguém reduzir o framework (não há como sem trocar de pilha: Pages Router, Preact ou sem hidratação, o que a arquitetura de 02 não prevê); (c) trocar a meta de JS para ~160 kB e a de desempenho para ~75 e tratar como definitivas.
 - **Minha sugestão:** (a), que é o que está feito. Em `lighthouserc.json`: **erro** se acessibilidade < 0,95, boas práticas < 0,95, desempenho < 0,70 ou JS > 160 kB (pega regressão e é o que faz a CI falhar); **aviso** se desempenho < 0,90 ou JS > 120 kB (a meta do plano continua à vista em todo log). Depois da primeira rodada na CI, subir o piso de desempenho para perto do que o runner entregar.
-- **Status:** aberta; aplicada **provisoriamente e pela IA**, à espera da decisão da pessoa. Não tentei trocar nada do framework para caber nos 120 kB.
-
-### D-016 · `@lhci/cli` como dependência de desenvolvimento
-- **Tarefa:** T53
-- **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
-- **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
-- **Opções:** (a) `@lhci/cli` em `devDependencies`, só para a CI e para `pnpm perf`; (b) rodar o Lighthouse pelo `npx` na CI, sem entrar no `package.json` (sem versão fixa no lockfile); (c) não medir.
-- **Minha sugestão:** (a): a versão fica fixa no lockfile e o orçamento roda igual na CI e na máquina de quem desenvolve. Não entra no app (nem no bundle, nem na imagem Docker, que instala só as dependências de produção).
-- **Status:** decidida em 2026-10-31, **provisoriamente e pela IA**: opção (a), `@lhci/cli` 0.15.1. Se a pessoa preferir (b), basta tirar o pacote e trocar `pnpm exec lhci` por `npx @lhci/cli@0.15.1` em `scripts/perf.ts`.
+- **Status:** decidida em 2026-10-31 **pela pessoa**: confirmada a opção (a), como está aplicada em `lighthouserc.json`. Depois da primeira rodada na CI, subir o piso de desempenho.
 
 ### D-015 · O aviso de push sai sempre em português
 - **Tarefa:** T50
@@ -80,18 +58,20 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** vale guardar a língua na inscrição para o aviso sair no idioma de quem o ativou?
 - **Opções:** (a) deixar em pt-BR por ora (o aviso é curto: "Uma nova música chegou"); (b) acrescentar a coluna `locale` em `push_subscriptions` (migration), gravá-la em `POST /api/push/subscribe` a partir de `getLocale` e usá-la no job.
 - **Minha sugestão:** (b), numa tarefa pequena, porque quem abriu a página em espanhol e recebe o aviso em português estranha. Não fiz na T50 por mexer no schema e na API, fora dos arquivos da tarefa.
-- **Status:** aberta
+- **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b). Tarefa T57.
 
 ### D-014 · O que a prévia do criador mostra, e o que ela esconde
 - **Tarefa:** T46
 - **Contexto:** 10 diz que `/e/[token]/previa?dia=N` renderiza "a mesma árvore do ouvinte" em `revealStart(N) + 60%` da janela, validando o token. Não diz o que fazer com o que só vale para quem ouve de verdade (calendário, push, denúncia), com os componentes que falam com a API pública pelo slug (um rascunho não existe lá), com o modo presente (não há ouvinte) e com a playlist removida.
 - **Minha sugestão e status:** decidida em 2026-10-30, **provisoriamente e pela IA**. (1) A prévia usa um slug fictício (`previa`, que nenhum slug real tem: todos terminam em `-` e 8 caracteres), para os componentes não chamarem `/api/p/<slug>/…` nem gravarem o "ouvida" no `localStorage` da playlist de verdade. (2) Calendário (`.ics`), aviso por push e "Denunciar" ficam de fora da prévia (`preview` em `ListenerScreen`); o resto da página é igual. (3) No modo presente a prévia conta a partir da data de início da playlist, sem criar ouvinte nenhum. (4) Playlist removida pela moderação: 404 (não há o que prever). (5) `?dia=` inválido, negativo ou além da última faixa é ajustado, nunca erro. (6) A hora é fixa (60% da janela): a página não "anda" na prévia, e um bilhete em revelação não troca de ordem sozinho. (7) O botão "Pré-visualizar" fica na barra de baixo do editor, antes e depois de publicar, e a barra publicada perdeu o botão desabilitado "Publicada" (com três botões o texto quebrava em duas linhas a 390 px; o cabeçalho e o painel de compartilhar já dizem que está no ar).
+- **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-013 · O que conta como "link indisponível" e quais faixas a checagem olha
 - **Tarefa:** T45
 - **Contexto:** 10 diz "marque `ok` ou `broken`" para faixas ainda não liberadas, mas não diz o que fazer com uma faixa de dois links em que só um quebrou, com a falha de rede, nem se rascunho entra.
 - **Dúvida:** (1) um link de dois quebrado marca a faixa?; (2) falha de rede marca `broken`?; (3) rascunho entra?
 - **Minha sugestão e status:** decidida em 2026-10-30, **provisoriamente e pela IA**. (1) Sim: qualquer link quebrado marca `broken`, porque o criador quer saber mesmo que o outro toque. (2) Não: só 401, 403 e 404 do oEmbed quebram (os mesmos que `resolveLink` trata como "privado, removido ou sem incorporação"); rede fora, tempo esgotado e 5xx não afirmam nada e só a data da checagem anda, para a faixa não ficar na frente da fila para sempre. (3) Sim: o rascunho não tem faixa liberada, e é nele que o criador mais está montando a lista. Um vídeo que o dono desativa só a incorporação também aparece como `broken`, o que está de acordo com o que o editor já recusa ao adicionar.
+- **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-012 · Como a moderação autentica, o que "remover" faz e quem fica sabendo de uma denúncia
 - **Tarefa:** T44
@@ -99,6 +79,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** (1) autenticação da rota; (2) remover resolve as denúncias?; (3) como restaurar depois de resolvê-las; (4) aviso de denúncia nova; (5) limite de tentativas no `ADMIN_TOKEN`.
 - **Opções e minha sugestão:** (1) `Authorization: Bearer` na rota (a página usa `?token=`, como 05 manda); token errado é 401 na rota e 404 na página, e sem `ADMIN_TOKEN` os dois dão 404. (2) Não: remover e resolver são ações separadas, para não perder o rastro; uma playlist removida com denúncia aberta fica no cartão da denúncia, com o botão de restaurar. (3) A página tem uma seção "Playlists removidas" com as que não aparecem acima, e restaurar não depende de haver denúncia. (4) Ninguém é avisado: quem cuida da instância abre `/admin` (o criador não é avisado, e o ouvinte que denunciou não recebe resposta). (5) Nenhum limite: o token tem pelo menos 24 caracteres (`env.ts`) e a comparação não revela o tamanho; um limitador por IP não acrescentaria nada a isso e atrapalharia quem modera muitas denúncias de uma vez.
 - **Status:** decidida em 2026-10-30, **provisoriamente e pela IA**, com estas opções. Dois efeitos que a pessoa deve saber: **o token vai na consulta da URL** (`/admin?token=…`), então um proxy que registra a consulta (Caddy com `log`, a Vercel) o guarda; o `next dev` não o registra (`next.config.ts`), a página manda `no-referrer`, e 05 avisa para não registrar `/admin` ou girar o `ADMIN_TOKEN`. **Só 200 denúncias abertas são carregadas por vez**, as mais antigas (a página avisa quando há mais), para uma enxurrada de denúncias não pesar a página.
+- **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-011 · `tokenize` deixa um espaço fino (U+202F) dentro de uma palavra, e o teste de propriedade cai de vez em quando
 - **Tarefa:** T12 (achado na T43; corrigido em commit à parte)
@@ -114,6 +95,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** que idiomas listar, qual é o padrão, e o que acontece ao escolher "Nenhuma" com texto?
 - **Opções:** (a) lista fixa curta, padrão no idioma da interface, "Nenhuma" bloqueada enquanto há texto; (b) campo livre para a tag; (c) "Nenhuma" apaga a tradução na hora.
 - **Minha sugestão:** (a). **Status:** decidida em 2026-10-30, **provisoriamente e pela IA**. Dez idiomas em `LYRIC_LANGUAGES` (`pt es en fr it de ca ja ko ru`), com o nome vindo do `Intl.DisplayNames` na língua da interface; um idioma já guardado fora da lista (vindo do seed ou da API) continua escolhível. O padrão da letra é o idioma da interface. "Nenhuma" fica desabilitada enquanto a tradução tem texto, e a dica diz como tirá-la (apagar o texto). Quem quiser outro idioma na tela acrescenta o código em `src/components/editor/lyrics.ts`. **A pessoa deve confirmar a lista.**
+- **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-009 · Quais serviços de push o servidor aceita, e o `subject` do VAPID
 - **Tarefa:** T42
@@ -121,6 +103,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** que hosts aceitar, e o que fazer com o `subject` em http?
 - **Opções:** (a) lista fixa dos serviços dos navegadores; (b) qualquer https público; (c) sem restrição, como no exemplo de 05.
 - **Minha sugestão:** (a). **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**. O endereço só passa se tiver `https://host/caminho?consulta` (sem `@`, `:`, barra invertida, maiúsculas nem `/../`, até 2048 caracteres), for idêntico à sua forma normalizada pelo `new URL` e o host for `fcm.googleapis.com` (Chrome, Edge, Brave, Opera, Samsung), `push.services.mozilla.com` e subdomínios (Firefox), `*.push.apple.com` (Safari e PWA do iPhone) ou `*.notify.windows.com` (WNS). A forma estrita existe porque o `web-push` lê o endereço com o `url.parse` antigo e o `new URL` pode ler outro host no mesmo texto. Um serviço de push fora da lista (UnifiedPush, por exemplo) recebe 400 ao assinar; é só acrescentar o host em `src/server/security/push-endpoint.ts`. O `subject` é o `PUBLIC_URL` e, quando ele é http (só desenvolvimento), troca o esquema para https. **A pessoa deve confirmar a lista**, e 07 (item 13 e a checklist da T55) deveria citar os hosts de push.
+- **Confirmada pela pessoa em 2026-10-31.**
+
+### D-008 · Um aparelho, uma playlist: o `endpoint` do push é único
+- **Tarefa:** T42
+- **Contexto:** `push_subscriptions.endpoint` é `unique` (03), e o navegador dá **um** endpoint por aparelho. Assinar os avisos de uma segunda playlist no mesmo navegador **move** a linha para ela (o `upsert` é por `endpoint`, como 05 manda), e a primeira deixa de receber. Aconteceu no teste com o Chrome de verdade: assinar o advento tirou a assinatura da playlist de teste. A página da primeira continua dizendo "Avisos ativados", porque o endereço guardado no aparelho ainda confere com o do navegador.
+- **Dúvida:** quem recebe duas playlists (de duas pessoas, por exemplo) deve poder ser avisado das duas?
+- **Opções:** (a) deixar como está: um aparelho avisa de uma playlist por vez; (b) trocar a restrição por `unique (playlist_id, endpoint)` numa migration. Aí o `upsert` e o `DELETE` já falam em `(playlist, endpoint)`, e o `NotifyButton` já guarda uma marca por slug, mas ao desativar uma playlist ele só pode chamar `subscription.unsubscribe()` se nenhuma outra usar o endpoint (hoje ele sempre chama).
+- **Minha sugestão:** (b), numa tarefa pequena depois do M2: é o caso comum de quem ganha duas playlists, e o custo é uma migration e uma condição no botão. Deixei a T42 como 03 e 05 pedem.
+- **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b), junto com a D-015, numa só migration. Tarefa T57.
 
 ### D-007 · "Pré-visualizar" fica fora do editor até a T46
 - **Tarefa:** T35
@@ -129,7 +120,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) omitir até a T46 e ela acrescenta o botão; (b) pôr já.
 - **Minha sugestão:** (a).
 - **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `ActionBar` não tem o botão; a T46 o acrescentou (2026-10-30; a chave `editor.preview` passou a ser usada e o teste de chaves não a deixa mais de fora).
+- **Confirmada pela pessoa em 2026-10-31.**
 
+### D-006 · Onde fica o botão de apagar a playlist?
+- **Tarefa:** T35
+- **Contexto:** a rota `DELETE /api/edit/:token` existe desde a T25 (apaga a playlist e tudo em cascata, 204), mas nenhuma tarefa do plano põe um botão para ela no editor: a lista de componentes de 06 (`ActionBar`, `SharePanel`...) e os arquivos da T35 não o citam, e a T44 (moderação) é sobre denúncias, não sobre o criador apagar a própria playlist. Sem o botão, quem quer retirar uma playlist só consegue pela API.
+- **Dúvida:** o editor da primeira versão precisa de um "Apagar playlist"?
+- **Opções:** (a) não, fica para depois do lançamento e a rota serve a quem usa `curl` (como em `exemplos-curl.md`); (b) um botão no fim do `SharePanel` (e, para rascunho, no fim da página), com confirmação que pede para digitar o título; (c) só para rascunho.
+- **Minha sugestão:** (b), numa tarefa pequena depois da T35, porque o produto não tem conta e o link de edição é a única forma de a pessoa retirar o que publicou (privacidade). Deixei a T35 sem ele para não acrescentar requisito.
+- **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b). Tarefa T56.
 
 ### D-005 · O que o criador pode fazer numa playlist removida pela moderação
 - **Tarefa:** T22
@@ -138,6 +137,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) pode ler; qualquer mudança dá 410, inclusive apagar; (b) pode ler e apagar; (c) nem ler (410).
 - **Minha sugestão:** (a). O criador vê que foi removida (a tela mostra o motivo), e nada que apague a denúncia ou o conteúdo acontece por fora do `/admin`. Apagar também dá 410 porque `ON DELETE CASCADE` levaria as denúncias junto.
 - **Status:** decidida em 2026-10-29, **provisoriamente e pela IA**: opção (a). `getEditor` devolve a view com `status: "removed"`, `publicUrl: null` e nenhuma faixa editável; `updatePlaylist`, `addTrack`, `updateTrack`, `deleteTrack`, `reorderTracks`, `publish` e `deletePlaylist` respondem `GONE`. Para mudar, é só `assertNotRemoved` em `src/server/services/editor.ts`.
+- **Confirmada pela pessoa em 2026-10-31.**
+
+### D-004 · A faixa que passa de “fechada” a “em revelação” só aparece ao recarregar
+- **Tarefa:** T33 (a causa está na T24)
+- **Contexto:** a contagem (`Countdown`) chama `router.refresh()` ao zerar, então a virada para “liberada” é automática. A virada de `locked` para `revealing` (o bilhete começa a se embaralhar 24 h antes) não é: o cartão continua com “O bilhete aparece 24 h antes da música.” até alguém recarregar. O cliente não tem como saber o instante: a `ListenerView` entrega só `position` e `releaseAt` da faixa fechada, e a janela de revelação é `min(dayLengthSeconds, 24 h)` (`revealWindowMs`), cujo `dayLengthSeconds` a view não traz. Só acontece com a próxima faixa a mais de um dia de distância (antes da primeira faixa, ou calendário com intervalos maiores que um dia); com um dia entre as faixas, a próxima já está sempre em revelação.
+- **Dúvida:** vale mostrar o bilhete aparecendo sozinho nesse caso raro?
+- **Opções:** (a) deixar como está: o `router.refresh()` da liberação e qualquer recarga acertam; (b) a `toListenerView` incluir `revealStartAt` nas faixas `locked` (não revela nada que `releaseAt` menos 24 h já não diga) e o `Countdown` fazer um refresh nesse instante; (c) o `Countdown` fazer um refresh quando faltar 24 h (errado para dias curtos de teste).
+- **Minha sugestão:** (a) por ora. A (b) mexe na T24 (revisão humana pendente) para um caso raro e de pouco custo para quem espera.
+- **Status:** decidida em 2026-10-31 **pela pessoa**: opção (a), fica como está.
 
 ### D-003 · Bilhete de uma palavra aparece inteiro durante a revelação
 - **Tarefa:** T12 (a decisão afeta T22 e T24)
@@ -146,6 +154,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) exigir pelo menos 2 palavras ao salvar o bilhete (erro de validação na T22); (b) a `toListenerView` não envia `RevealPayload` quando `n < 2` e só mostra o bilhete na liberação, sem restringir o criador; (c) aceitar como está.
 - **Minha sugestão:** (b), na T24, com um aviso no editor (T35) de que bilhetes de uma palavra só aparecem na hora. Garante o anti-spoiler por construção e deixa o criador escrever "Saudade.".
 - **Status:** decidida em 2026-10-28, **provisoriamente e pela IA, à espera de revisão humana** (a T24 pede revisão): opção (b), mas ampliada de "menos de 2" para "menos de 3 palavras". Com 2 palavras o motor, que nunca mostra a ordem certa, entrega a certa por eliminação (a outra), como um teste novo mostra em 50 sementes; então embaralhar 1 ou 2 palavras não esconde nada. `core/reveal` ganhou `MIN_SCRAMBLE_WORDS = 3` e `canScramble(n)`; `toListenerView` manda `reveal: null` para bilhetes mais curtos, que só aparecem na liberação, e o criador não é restringido. O aviso no editor de que bilhetes de 1 ou 2 palavras só aparecem na hora está em `TrackEditor` (T35). Para reverter, basta mudar `MIN_SCRAMBLE_WORDS`.
+- **Nova decisão (2026-10-31, pela pessoa):** a regra mudou. Com **menos de 4 palavras** o bilhete passa a ser embaralhado **por letras**, em vez de ficar escondido até a liberação; com 4 ou mais, continua por palavras. Os detalhes que a regra deixa em aberto (bilhete curtíssimo, pontuação, letras repetidas) estão na D-019. Tarefa T58; até ela ficar pronta vale o que está acima.
 
 ### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
 - **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)
@@ -154,4 +163,3 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) a pessoa instala Node 24 e pnpm 10 (e o Docker, para T03) e reabre a sessão; (b) a IA instala o `fnm` e o Node 24 só no diretório do usuário, e o pnpm via `corepack`; (c) avançar só nas tarefas de `src/core` (T10 a T16) com o Node 18, o que a T02 ainda impede, pois depende do Vitest e do ESLint do projeto.
 - **Minha sugestão:** (a) ou (b), à escolha da pessoa. O Docker pede `sudo`, então fica com ela.
 - **Status:** decidida em 2026-10-28: Node 24.22.1 e pnpm 10.34.9 instalados em `~/.local` (fnm 1.39.0), sem alterar o `.bashrc`; em um shell novo, rode `eval "$(~/.local/bin/fnm env --shell bash)" && fnm use 24`. Docker 29.9.2 e Compose v5.6.1 instalados pela pessoa. Uma sessão aberta antes de entrar no grupo `docker` precisa de `sg docker -c "<comando>"` (ou de um novo login).
-
