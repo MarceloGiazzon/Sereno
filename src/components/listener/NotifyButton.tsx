@@ -8,6 +8,7 @@ import {
   notifySupport,
   pushKey,
   urlBase64ToUint8Array,
+  usedByOtherPlaylist,
   type NotifyLabels,
   type NotifySupport,
 } from "./notify-state";
@@ -24,6 +25,15 @@ const readSupport = (): NotifySupport =>
   });
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/** Outra playlist deste aparelho usa o mesmo endereço? Sem `localStorage`, supõe que não. */
+function sharedWithOtherPlaylist(endpoint: string, slug: string): boolean {
+  try {
+    return usedByOtherPlaylist(localStorage, endpoint, slug);
+  } catch {
+    return false;
+  }
+}
 
 /** A assinatura de push deste aparelho, se houver (sem registrar nada). */
 async function currentSubscription(): Promise<PushSubscription | null> {
@@ -101,8 +111,11 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
         body: JSON.stringify(subscription.toJSON()),
       });
       if (!saved.ok) {
-        // O servidor não guardou: não deixa o aparelho assinado sem receber nada.
-        await subscription.unsubscribe().catch(() => {});
+        // O servidor não guardou: não deixa o aparelho assinado sem receber nada (a menos que outra
+        // playlist já use esta assinatura, que continua valendo para ela).
+        if (!sharedWithOtherPlaylist(subscription.endpoint, slug)) {
+          await subscription.unsubscribe().catch(() => {});
+        }
         throw new Error("assinatura");
       }
       writeStored(pushKey(slug), subscription.endpoint);
@@ -125,7 +138,8 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
         if (!removed.ok) throw new Error("cancelamento");
-        await subscription.unsubscribe();
+        // O aparelho tem uma assinatura só, e as outras playlists dele continuam usando-a.
+        if (!sharedWithOtherPlaylist(subscription.endpoint, slug)) await subscription.unsubscribe();
       }
       writeStored(pushKey(slug), "");
     } catch {

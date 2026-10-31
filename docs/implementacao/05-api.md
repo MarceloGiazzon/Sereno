@@ -272,14 +272,15 @@ Gera o par VAPID na primeira chamada e guarda em `instance_settings` com `INSERT
 
 Entrada: `PushSubscription.toJSON()`, ou seja, `{ endpoint, keys: { p256dh, auth } }`.
 
-- Faz *upsert* por `endpoint` e associa o ouvinte, se houver cookie.
+- Faz *upsert* por `(playlist, endpoint)` e associa o ouvinte, se houver cookie. O mesmo aparelho pode assinar várias playlists (uma linha por playlist); assinar de novo a mesma só renova a linha.
+- Guarda `locale`, a língua da requisição (cookie `sereno_locale`, depois `Accept-Language`, senão `pt-BR`): o aviso dessa assinatura sai nela.
 - `lastNotifiedPosition` = posições já liberadas agora (para não notificar o passado).
 
 Saída **201** `{ "ok": true }`.
 
 ### `DELETE /api/p/:slug/push`
 
-Entrada: `{ endpoint }`. Saída 204.
+Entrada: `{ endpoint }`. Saída 204. Remove só a assinatura desta playlist; as outras do mesmo aparelho ficam. Quem chama (o `NotifyButton`) só cancela a assinatura do navegador se nenhuma outra playlist do aparelho a usa.
 
 ### `POST /api/reports`
 

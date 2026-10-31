@@ -1,9 +1,9 @@
 import { releasedCount, timeline } from "../../core/calendar";
-import { DEFAULT_LOCALE, createT } from "../../i18n";
+import { createT } from "../../i18n";
 import { db } from "../db/client";
 import { env } from "../env";
 import * as pushRepo from "../repos/push";
-import { createWebPushSender, type PushSender } from "../services/push";
+import { createWebPushSender, localeOf, type PushSender } from "../services/push";
 import { calendarConfigOf } from "../views/listener";
 
 /** Com tantas falhas seguidas a assinatura é removida (a de um aparelho que sumiu, por exemplo). */
@@ -26,7 +26,7 @@ function releasedFor(sub: pushRepo.PendingSubscription, now: Date): number {
 /**
  * Manda **um** aviso a cada assinatura que tem faixa nova liberada desde o último, mesmo que
  * tenham chegado várias entre duas execuções. Só conta o que já foi liberado (`now` vem de quem
- * chama) e o texto é neutro: posição e título da playlist, nada da faixa.
+ * chama) e o texto é neutro: posição e título da playlist, nada da faixa, na língua de quem assinou.
  *
  * Se o envio dá certo, anota até onde avisou. 404 e 410 removem a assinatura; outra falha soma ao
  * `failedCount` (sem anotar nada, então a próxima execução tenta de novo) e, com 5, remove.
@@ -40,12 +40,12 @@ export async function notifyReleases(now: Date, send?: PushSender): Promise<{ se
 
   // O remetente de verdade só nasce se há o que enviar: sem assinaturas não grava chaves VAPID.
   const sender = send ?? (await createWebPushSender());
-  const t = createT(DEFAULT_LOCALE);
   const publicUrl = env().publicUrl;
 
   let sent = 0;
   const deliver = async ({ sub, released }: (typeof due)[number]) => {
     const { playlist } = sub;
+    const t = createT(localeOf(sub.locale));
     const result = await sender(sub, {
       title: t("push.title"),
       body: t("push.body", { n: released, title: playlist.title }),

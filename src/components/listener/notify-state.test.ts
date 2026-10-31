@@ -3,6 +3,7 @@ import {
   notifySupport,
   pushKey,
   urlBase64ToUint8Array,
+  usedByOtherPlaylist,
   type NotifyEnvironment,
 } from "./notify-state";
 
@@ -77,5 +78,47 @@ describe("pushKey", () => {
   it("é uma chave por playlist", () => {
     expect(pushKey("a-1")).toBe("sereno-push-a-1");
     expect(pushKey("a-1")).not.toBe(pushKey("a-2"));
+  });
+});
+
+describe("usedByOtherPlaylist", () => {
+  const storeOf = (entries: Record<string, string>) => {
+    const keys = Object.keys(entries);
+    return {
+      length: keys.length,
+      key: (i: number) => keys[i] ?? null,
+      getItem: (k: string) => entries[k] ?? null,
+    };
+  };
+  const EP = "https://fcm.googleapis.com/fcm/send/aparelho";
+
+  it("outra playlist com o mesmo endereço: sim", () => {
+    const store = storeOf({ [pushKey("a")]: EP, [pushKey("b")]: EP });
+    expect(usedByOtherPlaylist(store, EP, "a")).toBe(true);
+    expect(usedByOtherPlaylist(store, EP, "b")).toBe(true);
+  });
+
+  it("só a própria playlist usa o endereço: não", () => {
+    expect(usedByOtherPlaylist(storeOf({ [pushKey("a")]: EP }), EP, "a")).toBe(false);
+  });
+
+  it("outra playlist já desativada (marca vazia) ou com outro endereço: não", () => {
+    const store = storeOf({
+      [pushKey("a")]: EP,
+      [pushKey("b")]: "",
+      [pushKey("c")]: "https://fcm.googleapis.com/fcm/send/outro",
+    });
+    expect(usedByOtherPlaylist(store, EP, "a")).toBe(false);
+  });
+
+  it("chaves de outras coisas, mesmo com o mesmo valor, não contam", () => {
+    const store = storeOf({ [pushKey("a")]: EP, "sereno-mine": EP, "sereno-theme": EP });
+    expect(usedByOtherPlaylist(store, EP, "a")).toBe(false);
+  });
+
+  it("um slug que é prefixo de outro não se confunde com ele", () => {
+    const store = storeOf({ [pushKey("abc")]: EP, [pushKey("abcd")]: EP });
+    expect(usedByOtherPlaylist(store, EP, "abc")).toBe(true);
+    expect(usedByOtherPlaylist(storeOf({ [pushKey("abc")]: EP }), EP, "abcd")).toBe(true);
   });
 });

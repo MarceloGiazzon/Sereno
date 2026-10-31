@@ -347,6 +347,7 @@ describe("POST /api/admin/playlists/:id: remover e restaurar", () => {
       endpoint: "https://fcm.googleapis.com/fcm/send/moderacao",
       p256dh: "p",
       auth: "a",
+      locale: "pt-BR",
       lastNotifiedPosition: 0,
     });
     const send = vi.fn().mockResolvedValue("sent");

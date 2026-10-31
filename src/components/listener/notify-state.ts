@@ -1,7 +1,30 @@
 import type { ClientOS } from "@/core/links";
 
 /** Onde fica guardado, neste aparelho, o endereço da assinatura que esta playlist usa. */
-export const pushKey = (slug: string): string => `sereno-push-${slug}`;
+const PUSH_KEY_PREFIX = "sereno-push-";
+export const pushKey = (slug: string): string => `${PUSH_KEY_PREFIX}${slug}`;
+
+/** O que o `localStorage` oferece para percorrer as chaves (um objeto igual serve nos testes). */
+export interface KeyValueStore {
+  readonly length: number;
+  key(index: number): string | null;
+  getItem(key: string): string | null;
+}
+
+/**
+ * Alguma OUTRA playlist usa este endereço de assinatura neste aparelho? O navegador dá um só
+ * endereço por aparelho, e várias playlists podem assiná-lo (D-008): quem desativa uma só pode
+ * cancelar a assinatura do navegador se nenhuma outra a usa; senão, derrubaria o aviso das demais.
+ */
+export function usedByOtherPlaylist(store: KeyValueStore, endpoint: string, slug: string): boolean {
+  const own = pushKey(slug);
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key === null || key === own || !key.startsWith(PUSH_KEY_PREFIX)) continue;
+    if (store.getItem(key) === endpoint) return true;
+  }
+  return false;
+}
 
 /**
  * `supported`: dá para pedir a permissão e assinar. `needs-install`: iPhone e iPad só têm push na

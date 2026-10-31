@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../db/client";
 import { instanceSettings, listeners, pushSubscriptions } from "../db/schema";
@@ -36,8 +36,20 @@ const input = (target: PushTarget) => ({
   keys: { p256dh: target.p256dh, auth: target.auth },
 });
 
-const rowOf = async (endpoint: string) =>
-  (await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint)))[0];
+const rowOf = async (endpoint: string, playlistId?: string) =>
+  (
+    await db
+      .select()
+      .from(pushSubscriptions)
+      .where(
+        playlistId === undefined
+          ? eq(pushSubscriptions.endpoint, endpoint)
+          : and(
+              eq(pushSubscriptions.endpoint, endpoint),
+              eq(pushSubscriptions.playlistId, playlistId),
+            ),
+      )
+  )[0];
 
 /** Um remetente que anota o que recebe e responde o que o teste mandar. */
 function fakeSender(
@@ -112,25 +124,48 @@ describe("subscribe", () => {
     expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(0);
   });
 
-  it("assinar de novo com o mesmo endpoint atualiza a linha (uma por aparelho), inclusive de outra playlist", async () => {
-    const first = await seed();
-    const second = await seed();
+  it("assinar de novo a mesma playlist atualiza a linha (chaves, língua e falhas), sem criar outra", async () => {
+    const playlist = await seed();
     const target = device();
-    await subscribe(first.slug, input(target), at(T0 + HOUR));
+    await subscribe(playlist.slug, input(target), at(T0 + HOUR));
     await db.update(pushSubscriptions).set({ failedCount: 3 });
 
     const renewed = { ...input(target), keys: { p256dh: "novo-p256dh", auth: "novo-auth" } };
-    await subscribe(second.slug, renewed, at(T0 + 3 * DAY + HOUR));
+    await subscribe(playlist.slug, renewed, at(T0 + 3 * DAY + HOUR), null, "es");
 
     const rows = await db.select().from(pushSubscriptions);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      playlistId: second.id,
+      playlistId: playlist.id,
       p256dh: "novo-p256dh",
       auth: "novo-auth",
+      locale: "es",
       lastNotifiedPosition: 4,
       failedCount: 0,
     });
+  });
+
+  it("o mesmo aparelho assina duas playlists: são duas linhas, cada uma com o seu ponto de partida (D-008)", async () => {
+    const first = await seed();
+    const second = await seed();
+    const target = device();
+    await subscribe(first.slug, input(target), at(T0 + HOUR)); // faixa 1 já chegou
+    await subscribe(second.slug, input(target), at(T0 + 3 * DAY + HOUR)); // 4 já chegaram
+
+    const rows = await db.select().from(pushSubscriptions);
+    expect(rows).toHaveLength(2);
+    expect((await rowOf(target.endpoint, first.id))!.lastNotifiedPosition).toBe(1);
+    expect((await rowOf(target.endpoint, second.id))!.lastNotifiedPosition).toBe(4);
+  });
+
+  it("a língua da assinatura é a da interface ao assinar; sem informar, português", async () => {
+    const playlist = await seed();
+    const spanish = device();
+    const plain = device();
+    await subscribe(playlist.slug, input(spanish), at(T0), null, "es");
+    await subscribe(playlist.slug, input(plain), at(T0));
+    expect((await rowOf(spanish.endpoint))!.locale).toBe("es");
+    expect((await rowOf(plain.endpoint))!.locale).toBe("pt-BR");
   });
 
   it("slug que não existe e rascunho: not-found; removida: gone; nada é gravado", async () => {
@@ -214,6 +249,18 @@ describe("unsubscribe", () => {
     expect(await rowOf(mineTarget.endpoint)).toBeDefined();
   });
 
+  it("cancelar uma playlist não tira o aparelho das outras que ele assinou", async () => {
+    const first = await seed();
+    const second = await seed();
+    const target = device();
+    await subscribe(first.slug, input(target), at(T0));
+    await subscribe(second.slug, input(target), at(T0));
+
+    await unsubscribe(first.slug, target.endpoint);
+    expect(await rowOf(target.endpoint, first.id)).toBeUndefined();
+    expect(await rowOf(target.endpoint, second.id)).toBeDefined();
+  });
+
   it("rascunho e slug inexistente: not-found; playlist removida pela moderação ainda deixa sair", async () => {
     const draft = await seed({ status: "draft" });
     expect(await unsubscribe("nao-existe", "x")).toEqual({ kind: "not-found" });
@@ -235,6 +282,64 @@ describe("notifyReleases", () => {
     expect(await notifyReleases(at(T0 + 3 * DAY), send)).toEqual({ sent: 0 });
     expect(calls).toHaveLength(0);
     expect(await db.select().from(instanceSettings)).toHaveLength(0);
+  });
+
+  it("o mesmo aparelho recebe o aviso das duas playlists, cada um com o seu título e a sua tag", async () => {
+    const first = await seed({ title: "Primeira" });
+    const second = await seed({ title: "Segunda" });
+    const target = device();
+    await subscribe(first.slug, input(target), at(T0 + HOUR));
+    await subscribe(second.slug, input(target), at(T0 + HOUR));
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 2 });
+    expect(calls.map((c) => c.payload.tag).sort()).toEqual([first.slug, second.slug].sort());
+    expect(calls.map((c) => c.payload.body).sort()).toEqual([
+      "Faixa 2 de “Primeira”",
+      "Faixa 2 de “Segunda”",
+    ]);
+  });
+
+  it("um 410 para o aparelho remove as assinaturas dele em todas as playlists que o serviço recusar", async () => {
+    const first = await seed();
+    const second = await seed();
+    const target = device();
+    await subscribe(first.slug, input(target), at(T0 + HOUR));
+    await subscribe(second.slug, input(target), at(T0 + HOUR));
+    const { send } = fakeSender(() => "gone");
+
+    await notifyReleases(at(T0 + DAY + HOUR), send);
+    expect(await db.select().from(pushSubscriptions)).toHaveLength(0);
+  });
+
+  it("o aviso sai na língua de quem assinou, e uma língua desconhecida guardada cai no português (D-015)", async () => {
+    const playlist = await seed({ title: "Doze canções" });
+    const es = device();
+    const en = device();
+    const pt = device();
+    const odd = device();
+    await subscribe(playlist.slug, input(es), at(T0 + HOUR), null, "es");
+    await subscribe(playlist.slug, input(en), at(T0 + HOUR), null, "en");
+    await subscribe(playlist.slug, input(pt), at(T0 + HOUR));
+    await subscribe(playlist.slug, input(odd), at(T0 + HOUR));
+    await db
+      .update(pushSubscriptions)
+      .set({ locale: "xx" })
+      .where(eq(pushSubscriptions.endpoint, odd.endpoint));
+    const { send, calls } = fakeSender();
+
+    expect(await notifyReleases(at(T0 + DAY + HOUR), send)).toEqual({ sent: 4 });
+    const by = (target: PushTarget) => calls.find((c) => c.target.endpoint === target.endpoint)!;
+    expect(by(es).payload).toMatchObject({
+      title: "Llegó una canción nueva",
+      body: "Canción 2 de “Doze canções”",
+    });
+    expect(by(en).payload).toMatchObject({
+      title: "A new song has arrived",
+      body: "Track 2 of “Doze canções”",
+    });
+    expect(by(pt).payload.title).toBe("Uma nova música chegou");
+    expect(by(odd).payload.title).toBe("Uma nova música chegou");
   });
 
   it("manda um aviso quando uma faixa nova chega, com o texto neutro, o endereço e a tag", async () => {

@@ -6,6 +6,7 @@ import * as playlistsRepo from "../repos/playlists";
 import * as pushRepo from "../repos/push";
 import * as settingsRepo from "../repos/settings";
 import * as tracksRepo from "../repos/tracks";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "../../i18n";
 import type { PushSubscriptionInput } from "../security/push-endpoint";
 import { calendarConfigOf } from "../views/listener";
 import { findListener, loadPlaylist } from "./listener";
@@ -57,13 +58,15 @@ export type SubscribeResult =
 /**
  * Guarda a assinatura do aparelho e associa o ouvinte do cookie (modo presente). Começa a contar
  * dos avisos a partir das faixas que já chegaram: o passado não gera aviso. No modo presente, sem
- * ouvinte não há calendário para avisar: é `needs-start`.
+ * ouvinte não há calendário para avisar: é `needs-start`. O mesmo aparelho pode assinar várias
+ * playlists, e `locale` (a língua da interface agora) é a do aviso.
  */
 export async function subscribe(
   slug: string,
   input: PushSubscriptionInput,
   now: Date,
   listenerToken?: string | null,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<SubscribeResult> {
   const loaded = await loadPlaylist(slug);
   if (!("playlist" in loaded)) return loaded;
@@ -82,9 +85,15 @@ export async function subscribe(
     endpoint: input.endpoint,
     p256dh: input.keys.p256dh,
     auth: input.keys.auth,
+    locale,
     lastNotifiedPosition: released,
   });
   return { kind: "subscribed" };
+}
+
+/** A língua guardada na assinatura; um valor que já não é de uma língua oferecida cai no padrão. */
+export function localeOf(stored: string): Locale {
+  return (LOCALES as readonly string[]).includes(stored) ? (stored as Locale) : DEFAULT_LOCALE;
 }
 
 /** Idempotente: cancelar o que não existe também dá certo. Vale para playlist removida. */

@@ -124,6 +124,32 @@ describe("POST /api/p/:slug/push", () => {
     });
   });
 
+  it("grava a língua da interface de quem assina: cookie, depois Accept-Language, senão português (D-015)", async () => {
+    const { slug } = await seedPlaylist();
+    const cases: [string, Record<string, string>, string][] = [
+      ["cookie", { cookie: "sereno_locale=es" }, "es"],
+      ["cookie vence o cabeçalho", { cookie: "sereno_locale=en", "accept-language": "es" }, "en"],
+      ["Accept-Language", { "accept-language": "en-US,en;q=0.9" }, "en"],
+      ["língua que o app não tem", { "accept-language": "ja" }, "pt-BR"],
+      ["nada", {}, "pt-BR"],
+    ];
+    for (const [name, headers, expected] of cases) {
+      const payload = body();
+      expect((await post(slug, payload, { headers })).status, name).toBe(201);
+      expect((await rowOf(payload.endpoint))!.locale, name).toBe(expected);
+    }
+  });
+
+  it("o mesmo aparelho assina duas playlists: 201 nas duas e duas linhas (D-008)", async () => {
+    const first = await seedPlaylist();
+    const second = await seedPlaylist();
+    const payload = body();
+    expect((await post(first.slug, payload)).status).toBe(201);
+    expect((await post(second.slug, payload)).status).toBe(201);
+    const rows = await db.select().from(pushSubscriptions);
+    expect(rows.map((r) => r.playlistId).sort()).toEqual([first.id, second.id].sort());
+  });
+
   it("corpo fora do formato: 400 no formato único, sem gravar nada", async () => {
     const { slug } = await seedPlaylist();
     const cases: [string, unknown][] = [
@@ -226,6 +252,18 @@ describe("DELETE /api/p/:slug/push", () => {
     expect(await rowOf(payload.endpoint)).toBeUndefined();
     // De novo: continua 204.
     expect((await del(slug, { endpoint: payload.endpoint })).status).toBe(204);
+  });
+
+  it("cancelar uma playlist não tira o aparelho de outra que ele também assinou (D-008)", async () => {
+    const first = await seedPlaylist();
+    const second = await seedPlaylist();
+    const payload = body();
+    await post(first.slug, payload);
+    await post(second.slug, payload);
+
+    expect((await del(first.slug, { endpoint: payload.endpoint })).status).toBe(204);
+    const left = await db.select().from(pushSubscriptions);
+    expect(left.map((r) => r.playlistId)).toEqual([second.id]);
   });
 
   it("não apaga a assinatura de outra playlist", async () => {

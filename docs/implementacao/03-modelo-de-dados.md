@@ -107,13 +107,20 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   id: uuid("id").primaryKey().defaultRandom(),
   playlistId: uuid("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
   listenerId: uuid("listener_id").references(() => listeners.id, { onDelete: "cascade" }),
-  endpoint: text("endpoint").notNull().unique(),
+  // O navegador dá um endpoint por aparelho, e o aparelho pode assinar várias playlists: a unicidade é
+  // por (playlist, endpoint), não só pelo endpoint (D-008).
+  endpoint: text("endpoint").notNull(),
   p256dh: text("p256dh").notNull(),
   auth: text("auth").notNull(),
+  // A língua da interface de quem assinou: o aviso sai nela (D-015).
+  locale: text("locale").notNull().default("pt-BR"),
   lastNotifiedPosition: integer("last_notified_position").notNull().default(0),
   failedCount: integer("failed_count").notNull().default(0),
   createdAt: ts("created_at").notNull().defaultNow(),
-}, (t) => [index("push_playlist_idx").on(t.playlistId)]);
+}, (t) => [
+  index("push_playlist_idx").on(t.playlistId),
+  uniqueIndex("push_playlist_endpoint_uq").on(t.playlistId, t.endpoint),
+]);
 
 export const reports = pgTable("reports", {
   id: uuid("id").primaryKey().defaultRandom(),

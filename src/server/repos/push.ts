@@ -1,12 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import {
-  listeners,
-  playlists,
-  pushSubscriptions,
-  tracks,
-  type Playlist,
-  type PushSubscriptionRow,
-} from "../db/schema";
+import { listeners, playlists, pushSubscriptions, tracks, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
 export interface NewSubscription {
@@ -15,25 +8,28 @@ export interface NewSubscription {
   endpoint: string;
   p256dh: string;
   auth: string;
+  /** A língua da interface de quem assina: o aviso sai nela. */
+  locale: string;
   /** Quantas faixas já estavam liberadas ao assinar: o passado não gera aviso. */
   lastNotifiedPosition: number;
 }
 
 /**
- * Uma assinatura por `endpoint` (o navegador dá um por aparelho): assinar de novo, inclusive outra
- * playlist, atualiza a linha existente e zera as falhas.
+ * Uma assinatura por playlist e `endpoint` (o navegador dá um endpoint por aparelho, e o mesmo
+ * aparelho pode assinar várias playlists): assinar de novo a mesma playlist atualiza a linha e zera as
+ * falhas; assinar outra playlist cria outra linha.
  */
 export async function upsert(db: Executor, values: NewSubscription): Promise<void> {
   await db
     .insert(pushSubscriptions)
     .values(values)
     .onConflictDoUpdate({
-      target: pushSubscriptions.endpoint,
+      target: [pushSubscriptions.playlistId, pushSubscriptions.endpoint],
       set: {
-        playlistId: values.playlistId,
         listenerId: values.listenerId,
         p256dh: values.p256dh,
         auth: values.auth,
+        locale: values.locale,
         lastNotifiedPosition: values.lastNotifiedPosition,
         failedCount: 0,
       },
@@ -59,23 +55,12 @@ export async function removeById(db: Executor, id: string): Promise<void> {
   await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
 }
 
-export async function findByEndpoint(
-  db: Executor,
-  endpoint: string,
-): Promise<PushSubscriptionRow | undefined> {
-  const [row] = await db
-    .select()
-    .from(pushSubscriptions)
-    .where(eq(pushSubscriptions.endpoint, endpoint))
-    .limit(1);
-  return row;
-}
-
 export interface PendingSubscription {
   id: string;
   endpoint: string;
   p256dh: string;
   auth: string;
+  locale: string;
   lastNotifiedPosition: number;
   playlist: Playlist;
   /** Modo presente: o início do ouvinte desta assinatura. `null` no calendário fixo. */
@@ -95,6 +80,7 @@ export async function listPending(db: Executor): Promise<PendingSubscription[]> 
       endpoint: pushSubscriptions.endpoint,
       p256dh: pushSubscriptions.p256dh,
       auth: pushSubscriptions.auth,
+      locale: pushSubscriptions.locale,
       lastNotifiedPosition: pushSubscriptions.lastNotifiedPosition,
       playlist: playlists,
       listenerStartedAt: listeners.startedAt,

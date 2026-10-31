@@ -1,3 +1,4 @@
+import { getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
 import { gone, handle, notFound, rateLimited, validation } from "@/server/http/errors";
 import { clientIp } from "@/server/http/ip";
@@ -37,6 +38,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
     input,
     getNow(request.headers),
     readListenerToken(request.headers, slug),
+    getLocale(request.headers),
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
