@@ -170,15 +170,27 @@ describe("faixa aberta e editável", () => {
     expect([up(renderTrack(view, c!)), down(renderTrack(view, c!))]).toEqual([false, true]);
   });
 
-  it("bilhete de 1 ou 2 palavras avisa que só aparece na hora (D-003); com 3 ou mais, não", () => {
-    const warn = "Com menos de 3 palavras o bilhete não se embaralha";
-    for (const note of ["Saudade.", "Boa viagem"]) {
+  it("bilhete curto demais avisa que só aparece na hora (D-003); os outros, não", () => {
+    const warn = "Com menos de 4 letras (ou só letras iguais) o bilhete não se embaralha";
+    for (const note of ["Oi", "Sim", "aaaa"]) {
       const short = makeTrack(2, { note });
       expect(renderTrack(makeView([short]), short), note).toContain(warn);
     }
-    for (const note of ["", "Boa viagem, amiga."]) {
+    for (const note of ["", "Saudade.", "Boa viagem, amiga.", "Que dezembro comece devagar"]) {
       const fine = makeTrack(2, { note });
       expect(renderTrack(makeView([fine]), fine), note).not.toContain(warn);
+    }
+  });
+
+  it("com menos de 4 palavras e letras de sobra, avisa que o bilhete se embaralha por letras (D-019)", () => {
+    const info = "se embaralha por letras";
+    for (const note of ["Saudade.", "Boa viagem", "Boa viagem, amiga."]) {
+      const track = makeTrack(2, { note });
+      expect(renderTrack(makeView([track]), track), note).toContain(info);
+    }
+    for (const note of ["", "Oi", "Que dezembro comece devagar"]) {
+      const track = makeTrack(2, { note });
+      expect(renderTrack(makeView([track]), track), note).not.toContain(info);
     }
   });
 
@@ -186,7 +198,10 @@ describe("faixa aberta e editável", () => {
     const saved = makeTrack(2, { note: "Um bilhete com várias palavras." });
     const key = fieldKey(trackScope(saved.id), "note");
     expect(renderTrack(makeView([saved]), saved, { drafts: { [key]: "Oi" } })).toContain(
-      "Com menos de 3 palavras",
+      "Com menos de 4 letras",
+    );
+    expect(renderTrack(makeView([saved]), saved, { drafts: { [key]: "Boa noite" } })).toContain(
+      "se embaralha por letras",
     );
   });
 

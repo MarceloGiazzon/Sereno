@@ -275,8 +275,8 @@ describe("getNoteState", () => {
     const playlist = await seed();
     const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
     await notesRepo.upsert(db, tracks[2]!.id, {
-      body: "Saudade.",
-      ...prepareNote("Saudade.", seededRandom(1)),
+      body: "Oi",
+      ...prepareNote("Oi", seededRandom(1)),
     });
     await notesRepo.remove(db, tracks[3]!.id);
     const now = at(T0 + 2 * DAY - 1); // faixa 3 em revelação
@@ -289,6 +289,22 @@ describe("getNoteState", () => {
       kind: "ok",
       state: { phase: "revealing", reveal: null },
     });
+  });
+
+  it("bilhete de menos de 4 palavras sai por letras, com o tamanho das palavras (D-019)", async () => {
+    const playlist = await seed();
+    const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
+    await notesRepo.upsert(db, tracks[2]!.id, {
+      body: "Boa noite",
+      ...prepareNote("Boa noite", seededRandom(1)),
+    });
+    const result = await getNoteState(playlist.slug, 3, at(T0 + 2 * DAY - 1));
+    if (result.kind !== "ok" || result.state.phase !== "revealing" || !result.state.reveal) {
+      throw new Error("esperava um reveal");
+    }
+    expect(result.state.reveal.groups).toEqual([3, 5]);
+    expect(result.state.reveal.total).toBe(8);
+    expect(JSON.stringify(result)).not.toContain("Boa noite");
   });
 
   it("rascunho: not-found; removida: gone; slug inexistente: not-found", async () => {

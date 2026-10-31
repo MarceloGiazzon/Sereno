@@ -3,7 +3,7 @@
 // valor do servidor. As regras abaixo (quando um rascunho some, o que é mandado, como se move uma faixa)
 // são o que faz a tela não apagar o que está sendo digitado nem desfazer uma edição com uma resposta velha.
 
-import { MIN_SCRAMBLE_WORDS, tokenize } from "@/core/reveal";
+import { planNote, type NoteMode } from "@/core/reveal";
 import type { EditorTrack, EditorView } from "@/server/views/editor";
 import { editPath, type MineEntry } from "./myPlaylistsStore";
 import { fieldKey } from "./save-queue";
@@ -189,14 +189,15 @@ export function publishBlocker(view: EditorView): "title" | "tracks" | null {
   return null;
 }
 
-/** Quantas palavras o bilhete tem para o motor de embaralhar (a mesma contagem do servidor). */
-export const noteWords = (note: string): number => tokenize(note).length;
+/**
+ * Como o servidor vai embaralhar o bilhete (a mesma conta de `prepareNote`): por palavras, por letras
+ * (menos de 4 palavras) ou nada. Bilhete em branco não tem modo: `null`.
+ */
+export const noteMode = (note: string): NoteMode | null =>
+  note.trim() === "" ? null : planNote(note).mode;
 
-/** Bilhete com palavras, mas poucas demais para embaralhar (D-003): só aparece na hora da música. */
-export const noteTooShortToScramble = (note: string): boolean => {
-  const n = noteWords(note);
-  return n > 0 && n < MIN_SCRAMBLE_WORDS;
-};
+/** Bilhete curto demais, ou só de peças iguais, para embaralhar (D-003, D-019): só aparece na hora da música. */
+export const noteTooShortToScramble = (note: string): boolean => noteMode(note) === "none";
 
 /** A entrada de `sereno-mine` para esta playlist; `null` se foi removida (o que já estava lá fica). */
 export function mineEntryOf(view: EditorView, token: string, now: Date): MineEntry | null {

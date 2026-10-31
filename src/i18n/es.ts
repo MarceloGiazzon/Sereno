@@ -239,7 +239,9 @@ export const messages: Dictionary = {
   "editor.trackArtist": "Artista",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "Con menos de 3 palabras la nota no se desordena: solo aparece completa a la hora de la canción.",
+    "Con menos de 4 letras (o solo letras iguales) la nota no se desordena: solo aparece completa a la hora de la canción.",
+  "editor.noteLetters":
+    "Con menos de 4 palabras, la nota se desordena por letras en vez de por palabras.",
   "editor.lyricsSummary": "Letra, traducción y acordes",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Traducción a",

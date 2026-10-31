@@ -126,8 +126,8 @@ export function toListenerView(input: ListenerInput): ListenerView {
     const note = notes.get(track.id);
 
     if (entry.phase === "revealing") {
-      // Bilhete curto demais para embaralhar não sai agora: só aparece na liberação.
-      const scrambled = note && canScramble(note.tokens.length);
+      // Bilhete que não se embaralha (curto demais, ou só peças iguais) não sai agora: só aparece na liberação.
+      const scrambled = note && canScramble(note);
       return {
         position: entry.position,
         phase: "revealing",

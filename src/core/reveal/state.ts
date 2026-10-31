@@ -1,3 +1,4 @@
+import { MIN_SCRAMBLE_LETTERS, MIN_SCRAMBLE_WORDS } from "./mode";
 import type { PreparedNote } from "./prepare";
 
 /** Curva de assentamento: as últimas palavras chegam mais perto do fim. */
@@ -11,14 +12,27 @@ export function revealProgress(now: Date, revealStart: Date, releaseAt: Date): n
 }
 
 /**
- * Menos palavras que isso não dá para embaralhar sem entregar o bilhete: com 1 palavra não há
- * o que trocar, e com 2 a garantia de "nunca na ordem certa" revela a ordem certa por eliminação.
- * Quem monta o que o ouvinte recebe só envia o `RevealPayload` se `canScramble(n)`.
+ * O bilhete se embaralha? Só com o modo `words` ou `letters` e peças suficientes (D-003, D-019); senão
+ * ele só aparece na liberação. Quem monta o que o ouvinte recebe só envia o `RevealPayload` se sim.
+ * O número mínimo conferido aqui também vale para linhas gravadas antes de o mínimo subir.
  */
-export const MIN_SCRAMBLE_WORDS = 3;
+export function canScramble(note: Pick<PreparedNote, "mode" | "tokens">): boolean {
+  if (note.mode === "none") return false;
+  const min = note.mode === "letters" ? MIN_SCRAMBLE_LETTERS : MIN_SCRAMBLE_WORDS;
+  return note.tokens.length >= min;
+}
 
-export function canScramble(n: number): boolean {
-  return n >= MIN_SCRAMBLE_WORDS;
+/**
+ * Algum passo antes da liberação (k de 0 a n − 2) mostra o bilhete na ordem certa? Com peças iguais
+ * (letras repetidas) isso pode acontecer sem que nenhuma peça esteja no lugar dela.
+ */
+export function showsAnswerEarly(note: PreparedNote): boolean {
+  const n = note.tokens.length;
+  for (let k = 0; k <= Math.max(0, n - 2); k++) {
+    const shown = revealTokens(note, k);
+    if (shown.every((token, i) => token.t === note.tokens[i])) return true;
+  }
+  return false;
 }
 
 /** Quantas palavras estão assentadas. Antes de p = 1, nunca passa de n − 2. */
@@ -74,6 +88,8 @@ export function nextChangeAt(
 
 export interface RevealPayload {
   tokens: RevealToken[];
+  /** Modo letras: quantas letras tem cada palavra, para a tela agrupá-las. `null` no modo palavras. */
+  groups: number[] | null;
   settled: number;
   total: number;
   progress: number; // 0..1, arredondado a 3 casas
@@ -93,6 +109,7 @@ export function revealPayload(
   const next = nextChangeAt(n, k, revealStart, releaseAt);
   return {
     tokens: revealTokens(note, k),
+    groups: note.groups,
     settled: k,
     total: n,
     progress: Math.round(progress * 1000) / 1000,

@@ -290,6 +290,12 @@
   transition: color var(--dur) var(--ease);
 }
 
+/* Modo letras: as letras de uma palavra ficam coladas, e a palavra não quebra no meio da linha. */
+.scramble__letters {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
 .scramble__word > span {
   display: inline-block;
   animation: scramble-drift 6s ease-in-out infinite alternate;

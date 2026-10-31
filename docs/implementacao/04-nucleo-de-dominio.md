@@ -74,6 +74,16 @@ export function randomString(length: number, rnd: RandomSource, alphabet = BASE6
 - `k` é a quantidade de palavras assentadas no instante atual. **Antes da liberação, `k ≤ n − 2`**: com uma única palavra solta, ela cairia na única posição livre, que é a certa, e o texto ficaria completo antes da hora.
 - Se, por acaso, todas as palavras soltas caírem nas posições certas, elas são **rotacionadas**, e nenhuma fica no lugar.
 
+### Modos: palavras, letras ou nada (D-003, D-019)
+
+`mode.ts` decide, sem sorteio, como o bilhete se embaralha (`planNote`):
+
+- **`words`:** 4 palavras ou mais (`MIN_SCRAMBLE_WORDS = 4`) e pelo menos duas diferentes. Cada ficha é uma palavra.
+- **`letters`:** menos de 4 palavras, com 4 caracteres ou mais (`MIN_SCRAMBLE_LETTERS = 4`) e pelo menos dois diferentes. Cada ficha é um caractere que não é espaço (pontuação e emoji contam; o acento fica junto da letra). `groups` guarda quantas letras tem cada palavra, e a tela agrupa as fichas assim; os espaços não se mexem.
+- **`none`:** o resto ("Oi", "aaaa"). O bilhete só aparece inteiro na liberação, e a view manda `reveal: null`.
+
+Peças repetidas (letras, ou palavras como em "la la na na") podem fazer um passo mostrar o texto certo por acaso, sem nenhuma ficha no índice dela. Por isso `prepareNote` confere o sorteio contra **todos** os passos antes da liberação (`showsAnswerEarly`, k de 0 a n − 2) e sorteia de novo, até 50 vezes; se nenhum serve, o modo vira `none`. `canScramble(note)` vale também para linhas antigas: `words` com menos de 4 palavras não sai.
+
 ### `tokenize.ts`
 
 ```ts
@@ -225,6 +235,7 @@ export function revealPayload(note: PreparedNote, now: Date, revealStart: Date, 
   const next = nextChangeAt(n, k, revealStart, releaseAt);
   return {
     tokens: revealTokens(note, k),
+    groups: note.groups, // modo letras: o tamanho de cada palavra; `null` nos outros
     settled: k,
     total: n,
     progress: Math.round(progress * 1000) / 1000,
@@ -233,7 +244,9 @@ export function revealPayload(note: PreparedNote, now: Date, revealStart: Date, 
 }
 ```
 
-`index.ts` reexporta `tokenize`, `prepareNote`, `revealPayload`, `settledCount`, `nextChangeAt`, `revealTokens` e os tipos.
+`index.ts` reexporta `tokenize`, `planNote`, `prepareNote`, `canScramble`, `showsAnswerEarly`, `revealPayload`, `settledCount`, `nextChangeAt`, `revealTokens`, os mínimos e os tipos.
+
+No modo letras, `tokens` são as letras e `PreparedNote` ganha `mode` e `groups`; o resto (ordens, IDs opacos, `k ≤ n − 2`, rotação) é igual.
 
 ---
 

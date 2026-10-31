@@ -6,6 +6,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ```md
 ### D-001 · <título curto>
+
 - **Tarefa:** T13
 - **Contexto:** o que eu estava fazendo
 - **Dúvida:** o que não sei decidir
@@ -17,6 +18,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 ## Abertas
 
 ### D-001 · Spike de links pendente (aparelhos reais)
+
 - **Tarefa:** T00
 - **Contexto:** `spikes/links.html` foi criado como em 11. Os passos 🧑 (publicar em HTTPS, testar nos aparelhos, preencher a tabela e testar o Brave em segundo plano) precisam de uma pessoa.
 - **Dúvida:** qual variante de link abre o app ou o navegador certo em cada ambiente.
@@ -26,6 +28,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
 ### D-016 · `@lhci/cli` como dependência de desenvolvimento
+
 - **Tarefa:** T53
 - **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
 - **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
@@ -36,7 +39,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-019 · Bilhete curto embaralhado por letras: o que a regra deixa em aberto
+
+- **Tarefa:** T58 (nasce da nova regra da D-003)
+- **Contexto:** a pessoa decidiu que, com menos de 4 palavras, o bilhete se embaralha **por letras** em vez de ficar escondido. A regra não diz como tratar a pontuação, as palavras de poucas letras, as letras repetidas nem o que mostrar de cada palavra.
+- **Dúvida:** como fechar esses detalhes sem entregar o bilhete?
+- **Minha sugestão e status:** decidida em 2026-10-31, **provisoriamente e pela IA**; a pessoa deve confirmar. (1) **Todas** as letras do bilhete se embaralham juntas, inclusive entre palavras, e os espaços ficam onde estão: o ouvinte vê o formato (quantas letras tem cada palavra, `groups` no payload) e as letras trocando de lugar. (2) Cada caractere que não é espaço conta como uma letra, pontuação e emoji inclusos (o acento fica junto da letra: o segmentador agrupa). (3) São precisos **4 caracteres ou mais e ao menos 2 diferentes**; abaixo disso ("Oi", "Sim", "aaa") o bilhete só aparece na liberação, porque com 2 caracteres há uma única outra ordem e com 3 a certa sai por eliminação cedo demais. (4) Letras ou palavras repetidas podem fazer um passo mostrar o texto certo por acaso ("a a b b" com as duas palavras trocadas): ao salvar, o servidor confere que **nenhum passo antes da liberação mostra a ordem certa** e sorteia de novo (até 50 vezes); se não achar, o bilhete não se embaralha. Isso vale também para o modo por palavras (era um furo pequeno que já existia). (5) Linhas gravadas antes da T58 com 1 a 3 palavras continuam sem se embaralhar até o bilhete ser salvo de novo (a migration não sabe separar letras); não há dados de produção. (6) O mínimo do modo por palavras passou de 3 para 4 (`MIN_SCRAMBLE_WORDS`) e o de letras é `MIN_SCRAMBLE_LETTERS = 4`. Feita na T58; a pessoa ainda deve confirmar os itens 1 a 4.
+
 ### D-018 · Titular da licença MIT e botão de deploy da Vercel
+
 - **Tarefa:** T54
 - **Contexto:** 02 manda ter um `LICENSE` (MIT), mas o arquivo não existia, e o README precisa citar a licença. O botão "Deploy na Vercel" de 09 traz um parâmetro `stores` (Neon) que, segundo o próprio 09, "muda de tempos em tempos".
 - **Dúvida:** (1) quem é o titular do copyright; (2) se o botão com `stores` funciona hoje.
@@ -45,6 +56,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: confirmados o titular "Marcelo Giazzon" e o botão só com `repository-url`.
 
 ### D-017 · O orçamento de 120 kB de JS não cabe no Next 16, e a nota 90 de desempenho depende da máquina
+
 - **Tarefa:** T53
 - **Contexto:** o orçamento da T53 é desempenho ≥ 90, acessibilidade ≥ 95, boas práticas ≥ 95 e JS inicial ≤ 120 kB comprimido, na página do ouvinte (celular). Medi com o Lighthouse CI 0.15.1 num build de produção (`next start`, gzip), 3 execuções, mediana, uma playlist com faixa de hoje, faixa em revelação e faixa fechada. **Acessibilidade 1,00 e boas práticas 0,96: passam.** **JS: 149,7 kB.** O que não é nosso: só o framework (React DOM 72 kB, roteador do Next 48 kB, runtime do Turbopack e dois chunks pequenos) já soma **136 kB** (medido em `/nova` e em `/`, que chegam a 141 kB com o código das duas telas); o código do ouvinte e o `next/link` acrescentam ~11 kB. **Desempenho: 0,79 a 0,82.** O gargalo é o tempo de bloqueio (TBT ~700 ms com CPU 4x mais lenta): a avaliação do runtime (~460 ms) e do payload RSC (~180 ms) e a hidratação. As páginas mais simples do app (`/nova`, `/`) tiram 0,80 a 0,87 na mesma máquina. Esta máquina tem `benchmarkIndex` 773 (o Lighthouse escala pela CPU de quem mede), então a nota aqui é pessimista; a da CI só se sabe depois de rodar lá.
 - **Dúvida:** o que fazer com os dois números que a pilha atual não alcança.
@@ -53,6 +65,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: confirmada a opção (a), como está aplicada em `lighthouserc.json`. Depois da primeira rodada na CI, subir o piso de desempenho.
 
 ### D-015 · O aviso de push sai sempre em português
+
 - **Tarefa:** T50
 - **Contexto:** o `.ics` e a imagem OG já seguem a língua da requisição, e a interface inteira está em es e en. Mas o push é enviado pelo job `notify-releases`, sem requisição, e usa `createT(DEFAULT_LOCALE)`. A inscrição (`push_subscriptions`) não guarda a língua de quem a criou.
 - **Dúvida:** vale guardar a língua na inscrição para o aviso sair no idioma de quem o ativou?
@@ -61,12 +74,14 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b). Tarefa T57.
 
 ### D-014 · O que a prévia do criador mostra, e o que ela esconde
+
 - **Tarefa:** T46
 - **Contexto:** 10 diz que `/e/[token]/previa?dia=N` renderiza "a mesma árvore do ouvinte" em `revealStart(N) + 60%` da janela, validando o token. Não diz o que fazer com o que só vale para quem ouve de verdade (calendário, push, denúncia), com os componentes que falam com a API pública pelo slug (um rascunho não existe lá), com o modo presente (não há ouvinte) e com a playlist removida.
 - **Minha sugestão e status:** decidida em 2026-10-30, **provisoriamente e pela IA**. (1) A prévia usa um slug fictício (`previa`, que nenhum slug real tem: todos terminam em `-` e 8 caracteres), para os componentes não chamarem `/api/p/<slug>/…` nem gravarem o "ouvida" no `localStorage` da playlist de verdade. (2) Calendário (`.ics`), aviso por push e "Denunciar" ficam de fora da prévia (`preview` em `ListenerScreen`); o resto da página é igual. (3) No modo presente a prévia conta a partir da data de início da playlist, sem criar ouvinte nenhum. (4) Playlist removida pela moderação: 404 (não há o que prever). (5) `?dia=` inválido, negativo ou além da última faixa é ajustado, nunca erro. (6) A hora é fixa (60% da janela): a página não "anda" na prévia, e um bilhete em revelação não troca de ordem sozinho. (7) O botão "Pré-visualizar" fica na barra de baixo do editor, antes e depois de publicar, e a barra publicada perdeu o botão desabilitado "Publicada" (com três botões o texto quebrava em duas linhas a 390 px; o cabeçalho e o painel de compartilhar já dizem que está no ar).
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-013 · O que conta como "link indisponível" e quais faixas a checagem olha
+
 - **Tarefa:** T45
 - **Contexto:** 10 diz "marque `ok` ou `broken`" para faixas ainda não liberadas, mas não diz o que fazer com uma faixa de dois links em que só um quebrou, com a falha de rede, nem se rascunho entra.
 - **Dúvida:** (1) um link de dois quebrado marca a faixa?; (2) falha de rede marca `broken`?; (3) rascunho entra?
@@ -74,6 +89,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-012 · Como a moderação autentica, o que "remover" faz e quem fica sabendo de uma denúncia
+
 - **Tarefa:** T44
 - **Contexto:** 05 diz só que a moderação existe com `ADMIN_TOKEN`, que a comparação é em tempo constante, que a página lista as denúncias abertas e que as ações são `remove`, `restore` e `resolve-report`. Ficaram em aberto: como a rota autentica, o que acontece com as denúncias quando se remove, como restaurar uma playlist sem denúncia aberta e se alguém é avisado de uma denúncia nova (sem e-mail nem chave de terceiros, regra 5 do AGENTS).
 - **Dúvida:** (1) autenticação da rota; (2) remover resolve as denúncias?; (3) como restaurar depois de resolvê-las; (4) aviso de denúncia nova; (5) limite de tentativas no `ADMIN_TOKEN`.
@@ -82,6 +98,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-011 · `tokenize` deixa um espaço fino (U+202F) dentro de uma palavra, e o teste de propriedade cai de vez em quando
+
 - **Tarefa:** T12 (achado na T43; corrigido em commit à parte)
 - **Contexto:** `pnpm verify` falhou uma vez em `src/core/reveal/tokenize.test.ts` ("tokenize(s).join("") é s sem espaços em branco"). Reproduz com `pnpm exec vitest run src/core/reveal/tokenize.test.ts` repetido até sortear o caractere (2 falhas em 7 rodadas nesta sessão; semente `-1101114649`, contraexemplo `["\u202f0", "pt"]`). O `Intl.Segmenter` classifica o U+202F (espaço fino sem quebra, que o macOS e o iOS inserem em horários como "8:00 AM") como parte da palavra quando ele encosta num dígito ou letra, então o token sai como `"\u202f0"` e carrega um espaço. Isso também quebra a regra "nenhum token contém espaço" do teste vizinho. Efeito para o usuário: pequeno (um "12 h" com esse espaço vira uma palavra só no embaralhado e na contagem), nenhum vazamento. Efeito no projeto: o `pnpm verify` e o CI falham de forma intermitente.
 - **Dúvida:** corrigir o `tokenize` ou o teste?
@@ -90,6 +107,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-30 **pela pessoa**: opção (a). `tokenize` troca todo `\s` por um espaço comum antes de segmentar. A busca por todos os pontos de código `\s` achou dois que o segmentador cola numa palavra: o U+202F e o U+FEFF; os dois ficam cobertos. Teste novo com os dois e com os outros espaços do JS, mais uma varredura de todos os `\s` de 16 bits; três mutantes (sem a troca, só o U+202F, apagar em vez de trocar) derrubados e 20 rodadas seguidas do teste de propriedade sem falha.
 
 ### D-010 · Idiomas oferecidos para a letra e o que "Nenhuma" faz na tradução
+
 - **Tarefa:** T43
 - **Contexto:** o servidor aceita qualquer tag BCP 47 como idioma da letra e da tradução, mas o editor precisa de uma tela para escolher. O protótipo (`criador.html`) só mostra Português, Espanhol e Inglês, e uma lista "Nenhuma" para a tradução. Escolher "Nenhuma" num toque, com a tradução já escrita, apagaria o texto.
 - **Dúvida:** que idiomas listar, qual é o padrão, e o que acontece ao escolher "Nenhuma" com texto?
@@ -98,6 +116,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-009 · Quais serviços de push o servidor aceita, e o `subject` do VAPID
+
 - **Tarefa:** T42
 - **Contexto:** o `endpoint` de `POST /api/p/:slug/push` vem do navegador de quem visita a página, e o servidor faz um POST nele a cada faixa liberada. Sem restrição, qualquer visitante aponta o servidor para um endereço interno (SSRF); o item 13 de 07 só cobre os `fetch` para YouTube e Spotify. Além disso, o `web-push` só aceita `subject` https ou `mailto:`, e o `PUBLIC_URL` de desenvolvimento é `http://127.0.0.1:3000`.
 - **Dúvida:** que hosts aceitar, e o que fazer com o `subject` em http?
@@ -106,6 +125,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-008 · Um aparelho, uma playlist: o `endpoint` do push é único
+
 - **Tarefa:** T42
 - **Contexto:** `push_subscriptions.endpoint` é `unique` (03), e o navegador dá **um** endpoint por aparelho. Assinar os avisos de uma segunda playlist no mesmo navegador **move** a linha para ela (o `upsert` é por `endpoint`, como 05 manda), e a primeira deixa de receber. Aconteceu no teste com o Chrome de verdade: assinar o advento tirou a assinatura da playlist de teste. A página da primeira continua dizendo "Avisos ativados", porque o endereço guardado no aparelho ainda confere com o do navegador.
 - **Dúvida:** quem recebe duas playlists (de duas pessoas, por exemplo) deve poder ser avisado das duas?
@@ -114,6 +134,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b), junto com a D-015, numa só migration. Tarefa T57.
 
 ### D-007 · "Pré-visualizar" fica fora do editor até a T46
+
 - **Tarefa:** T35
 - **Contexto:** 06 manda a `ActionBar` ter "Pré-visualizar" (abre `/e/<token>/previa`), mas essa rota é da T46 (M2). Um botão que leva a um 404 num marco M1 é pior que a falta dele.
 - **Dúvida:** pôr o botão agora (levando a um 404 até a T46) ou só quando a rota existir?
@@ -123,6 +144,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-006 · Onde fica o botão de apagar a playlist?
+
 - **Tarefa:** T35
 - **Contexto:** a rota `DELETE /api/edit/:token` existe desde a T25 (apaga a playlist e tudo em cascata, 204), mas nenhuma tarefa do plano põe um botão para ela no editor: a lista de componentes de 06 (`ActionBar`, `SharePanel`...) e os arquivos da T35 não o citam, e a T44 (moderação) é sobre denúncias, não sobre o criador apagar a própria playlist. Sem o botão, quem quer retirar uma playlist só consegue pela API.
 - **Dúvida:** o editor da primeira versão precisa de um "Apagar playlist"?
@@ -131,6 +153,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: opção (b). Tarefa T56.
 
 ### D-005 · O que o criador pode fazer numa playlist removida pela moderação
+
 - **Tarefa:** T22
 - **Contexto:** 03 diz que uma playlist `removed` responde 410 ao ouvinte e que "só o `/admin` reverte". 05 define `GONE` (410), mas não diz o que o token de edição de uma playlist removida pode fazer. A `EditorView` tem `status: "removed"`, então a leitura existe.
 - **Dúvida:** o criador pode mudar ou apagar uma playlist removida?
@@ -140,6 +163,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Confirmada pela pessoa em 2026-10-31.**
 
 ### D-004 · A faixa que passa de “fechada” a “em revelação” só aparece ao recarregar
+
 - **Tarefa:** T33 (a causa está na T24)
 - **Contexto:** a contagem (`Countdown`) chama `router.refresh()` ao zerar, então a virada para “liberada” é automática. A virada de `locked` para `revealing` (o bilhete começa a se embaralhar 24 h antes) não é: o cartão continua com “O bilhete aparece 24 h antes da música.” até alguém recarregar. O cliente não tem como saber o instante: a `ListenerView` entrega só `position` e `releaseAt` da faixa fechada, e a janela de revelação é `min(dayLengthSeconds, 24 h)` (`revealWindowMs`), cujo `dayLengthSeconds` a view não traz. Só acontece com a próxima faixa a mais de um dia de distância (antes da primeira faixa, ou calendário com intervalos maiores que um dia); com um dia entre as faixas, a próxima já está sempre em revelação.
 - **Dúvida:** vale mostrar o bilhete aparecendo sozinho nesse caso raro?
@@ -148,6 +172,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** decidida em 2026-10-31 **pela pessoa**: opção (a), fica como está.
 
 ### D-003 · Bilhete de uma palavra aparece inteiro durante a revelação
+
 - **Tarefa:** T12 (a decisão afeta T22 e T24)
 - **Contexto:** o motor limita `k` a `n − 2` para nunca completar o texto antes da hora. Com `n = 1` não há como embaralhar: `settledCount(1, p)` é 0, mas a única palavra já cai na única posição, que é a certa. `revealTokens` e `revealPayload` mostram o bilhete inteiro nas 24 h de revelação. O documento 07 só garante "nunca completo antes da hora" para bilhetes com 2 ou mais palavras. O código de `core/reveal` está como em 04; o furo está na regra de quem o chama.
 - **Dúvida:** o que fazer com bilhetes de 0 ou 1 palavra enquanto a faixa está em `revealing`.
@@ -157,6 +182,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Nova decisão (2026-10-31, pela pessoa):** a regra mudou. Com **menos de 4 palavras** o bilhete passa a ser embaralhado **por letras**, em vez de ficar escondido até a liberação; com 4 ou mais, continua por palavras. Os detalhes que a regra deixa em aberto (bilhete curtíssimo, pontuação, letras repetidas) estão na D-019. Tarefa T58; até ela ficar pronta vale o que está acima.
 
 ### D-002 · Ferramentas do ambiente: Node 24, pnpm 10 e Docker ausentes
+
 - **Tarefa:** T01 (bloqueia T01 a T05 e tudo que vem depois)
 - **Contexto:** a máquina tem Node v18.19.1 e npm 9.2.0. Não há `pnpm`, `docker`, `psql`, gerenciador de versões do Node (nvm, fnm, volta) nem `sudo` sem senha. O plano exige Node 24 (`.nvmrc`), pnpm 10 e PostgreSQL 17 via Docker. O Next.js 16 não roda no Node 18 (pede 20.9 ou mais).
 - **Dúvida:** como obter as ferramentas sem mexer no sistema por conta própria.

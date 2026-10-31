@@ -237,7 +237,9 @@ export const messages = {
   "editor.trackArtist": "Artista",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "Com menos de 3 palavras o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
+    "Com menos de 4 letras (ou só letras iguais) o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
+  "editor.noteLetters":
+    "Com menos de 4 palavras, o bilhete se embaralha por letras em vez de por palavras.",
   "editor.lyricsSummary": "Letra, tradução e cifra",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Tradução para",

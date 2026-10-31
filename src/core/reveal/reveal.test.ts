@@ -2,14 +2,15 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../random";
 import { prepareNote, type PreparedNote } from "./prepare";
+import { MIN_SCRAMBLE_LETTERS, MIN_SCRAMBLE_WORDS, planNote, splitLetters } from "./mode";
 import {
-  MIN_SCRAMBLE_WORDS,
   canScramble,
   nextChangeAt,
   revealPayload,
   revealProgress,
   revealTokens,
   settledCount,
+  showsAnswerEarly,
 } from "./state";
 
 const HOUR = 3_600_000;
@@ -34,6 +35,8 @@ function permutations(n: number): number[][] {
 function handMadeNote(initialOrder: number[], settleOrder: number[]): PreparedNote {
   const n = initialOrder.length;
   return {
+    mode: "words",
+    groups: null,
     tokens: range(n).map((i) => `w${i}`),
     tokenIds: range(n).map((i) => `id${i}`),
     initialOrder,
@@ -66,16 +69,45 @@ describe("settledCount", () => {
 });
 
 describe("canScramble", () => {
-  it("só embaralha a partir de 3 palavras", () => {
-    expect(MIN_SCRAMBLE_WORDS).toBe(3);
-    expect([0, 1, 2, 3, 4, 60].map(canScramble)).toEqual([false, false, false, true, true, true]);
+  const words = (n: number) => ({ mode: "words" as const, tokens: range(n).map(String) });
+  const letters = (n: number) => ({ mode: "letters" as const, tokens: range(n).map(String) });
+
+  it("por palavras só a partir de 4; por letras, só a partir de 4 letras (D-003, D-019)", () => {
+    expect(MIN_SCRAMBLE_WORDS).toBe(4);
+    expect(MIN_SCRAMBLE_LETTERS).toBe(4);
+    expect([0, 1, 2, 3, 4, 60].map((n) => canScramble(words(n)))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect([0, 1, 2, 3, 4, 60].map((n) => canScramble(letters(n)))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
   });
 
-  it("com 2 palavras, a ordem mostrada entrega a certa: é sempre a invertida", () => {
-    // É a razão do limite: o motor nunca mostra a ordem certa, e só há uma outra com 2 palavras.
-    for (let seed = 1; seed <= 50; seed++) {
-      const note = prepareNote("um dois", seededRandom(seed));
-      expect(displayedIndices(note, 0)).toEqual([1, 0]);
+  it("o modo none nunca embaralha, com quantas peças tiver", () => {
+    expect(canScramble({ mode: "none", tokens: range(50).map(String) })).toBe(false);
+  });
+
+  it("linha de antes do modo letras (words com 3 palavras) não se embaralha mais", () => {
+    expect(canScramble(words(3))).toBe(false);
+  });
+
+  it("com 2 peças a ordem mostrada entrega a certa: é sempre a invertida (por isso o mínimo)", () => {
+    // O motor nunca mostra a ordem certa, e só há uma outra ordem com 2 peças.
+    for (const settle of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      expect(displayedIndices(handMadeNote([1, 0], settle), 0)).toEqual([1, 0]);
     }
   });
 });
@@ -135,12 +167,14 @@ describe("prepareNote", () => {
   });
 
   it("funciona com a fonte criptográfica padrão e com texto vazio", () => {
-    expect(prepareNote("um dois três").tokens).toEqual(["um", "dois", "três"]);
+    expect(prepareNote("um dois três quatro").tokens).toEqual(["um", "dois", "três", "quatro"]);
     expect(prepareNote("")).toEqual({
+      mode: "none",
       tokens: [],
       initialOrder: [],
       settleOrder: [],
       tokenIds: [],
+      groups: null,
     });
   });
 
@@ -368,5 +402,180 @@ describe("propriedades do motor de revelação", () => {
       }),
       runs,
     );
+  });
+});
+
+describe("planNote: o modo de cada bilhete (D-003, D-019)", () => {
+  it("4 palavras ou mais, com variedade: por palavras", () => {
+    const plan = planNote("Que dezembro comece devagar");
+    expect(plan).toEqual({
+      mode: "words",
+      tokens: ["Que", "dezembro", "comece", "devagar"],
+      groups: null,
+    });
+  });
+
+  it("de 1 a 3 palavras: por letras, com o tamanho de cada palavra", () => {
+    expect(planNote("Boa viagem")).toEqual({
+      mode: "letters",
+      tokens: ["B", "o", "a", "v", "i", "a", "g", "e", "m"],
+      groups: [3, 6],
+    });
+    expect(planNote("Saudade.").mode).toBe("letters");
+    expect(planNote("Boa viagem, amiga").groups).toEqual([3, 7, 5]);
+  });
+
+  it("o acento fica junto da letra, e o emoji é uma letra só", () => {
+    expect(planNote("Coração 💛").tokens).toEqual(["C", "o", "r", "a", "ç", "ã", "o", "💛"]);
+    // acento decomposto (e + U+0301): continua uma letra
+    expect(planNote("cafe\u0301 ok").groups).toEqual([4, 2]);
+  });
+
+  it("quebras de linha e espaços estranhos separam palavras, sem virar letra", () => {
+    const plan = planNote("  uma\n\nfrase\u202fcurta  ");
+    expect(plan.groups).toEqual([3, 5, 5]);
+    expect(plan.tokens.some((t) => /\s/.test(t))).toBe(false);
+  });
+
+  it("curto demais ou sem variedade: nada (só aparece na liberação)", () => {
+    for (const text of ["", "   ", "Oi", "Sim", "Oi!", "aaaa", "a a a a a", "la la la la"]) {
+      expect(planNote(text).mode, JSON.stringify(text)).toBe("none");
+    }
+    expect(planNote("Oi!!").mode).toBe("letters"); // 4 caracteres, 2 diferentes
+    expect(planNote("aaab").mode).toBe("letters");
+  });
+
+  it("splitLetters e tokenize não discordam do que é espaço", () => {
+    const { letters, groups } = splitLetters("a\u00a0b\tc\ufeffd");
+    expect(letters).toEqual(["a", "b", "c", "d"]);
+    expect(groups).toEqual([1, 1, 1, 1]);
+  });
+});
+
+describe("prepareNote por letras", () => {
+  it("guarda as letras, o tamanho das palavras e uma ordem de cada tipo válida", () => {
+    const note = prepareNote("Boa noite", seededRandom(3));
+    expect(note.mode).toBe("letters");
+    expect(note.tokens.join("")).toBe("Boanoite");
+    expect(note.groups).toEqual([3, 5]);
+    expect([...note.initialOrder].sort((a, b) => a - b)).toEqual(range(8));
+    expect([...note.settleOrder].sort((a, b) => a - b)).toEqual(range(8));
+    expect(new Set(note.tokenIds).size).toBe(8);
+  });
+
+  it("bilhete curto demais vira none, e não leva grupos", () => {
+    const note = prepareNote("Oi", seededRandom(1));
+    expect(note.mode).toBe("none");
+    expect(note.groups).toBeNull();
+    expect(canScramble(note)).toBe(false);
+  });
+
+  it("o payload leva os grupos só no modo letras", () => {
+    const letters = prepareNote("Boa noite", seededRandom(2));
+    const words = prepareNote("quem canta seus males espanta", seededRandom(2));
+    const at = (note: PreparedNote) =>
+      revealPayload(note, new Date(REVEAL_START.getTime() + 6 * HOUR), REVEAL_START, RELEASE_AT);
+    expect(at(letters).groups).toEqual([3, 5]);
+    expect(at(words).groups).toBeNull();
+  });
+});
+
+// Texto que repete peças: é onde um passo pode mostrar a ordem certa por acaso.
+const repeatedWords = fc
+  .array(fc.constantFrom("a", "b", "la", "na"), { minLength: 4, maxLength: 9 })
+  .map((words) => words.join(" "));
+const shortText = fc
+  .array(fc.stringMatching(/^[a-c]{1,5}$/), { minLength: 1, maxLength: 3 })
+  .map((words) => words.join(" "));
+
+describe("nunca mostra a ordem certa antes da liberação (também com peças repetidas)", () => {
+  /** O texto exibido em cada passo k ≤ n − 2, por inteiro. */
+  const shownTexts = (note: PreparedNote) =>
+    range(Math.max(1, note.tokens.length - 1)).map((k) =>
+      revealTokens(note, k)
+        .map((token) => token.t)
+        .join(""),
+    );
+
+  it("por letras (1 a 3 palavras de a, b, c): nenhum passo reproduz o bilhete", () => {
+    let scrambled = 0;
+    fc.assert(
+      fc.property(shortText, seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        if (note.mode === "none") return;
+        scrambled += 1;
+        expect(note.mode).toBe("letters");
+        expect(canScramble(note)).toBe(true);
+        const truth = note.tokens.join("");
+        for (const shown of shownTexts(note)) expect(shown).not.toBe(truth);
+      }),
+      { numRuns: 500 },
+    );
+    expect(scrambled).toBeGreaterThan(50); // a propriedade não passou vazia
+  });
+
+  it('por palavras repetidas ("la la na na"): nenhum passo reproduz o bilhete', () => {
+    fc.assert(
+      fc.property(repeatedWords, seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        if (note.mode === "none") return;
+        const truth = note.tokens.join(" ");
+        const shown = range(Math.max(1, note.tokens.length - 1)).map((k) =>
+          revealTokens(note, k)
+            .map((token) => token.t)
+            .join(" "),
+        );
+        for (const text of shown) expect(text).not.toBe(truth);
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it('o caso difícil, duas peças de cada: "a a b b" e "aabb"', () => {
+    for (let s = 1; s <= 200; s++) {
+      for (const text of ["a a b b", "aabb", "abab"]) {
+        const note = prepareNote(text, seededRandom(s));
+        expect(note.mode).not.toBe("none");
+        const truth = note.tokens.join(note.mode === "words" ? " " : "");
+        for (let k = 0; k <= note.tokens.length - 2; k++) {
+          const shown = revealTokens(note, k)
+            .map((token) => token.t)
+            .join(note.mode === "words" ? " " : "");
+          expect(shown, `${text} seed=${s} k=${k}`).not.toBe(truth);
+        }
+      }
+    }
+  });
+
+  it("showsAnswerEarly pega o furo: letras repetidas trocadas entre si mostram o texto certo", () => {
+    // "aab" com a e a trocadas: parece certo, embora nenhuma peça esteja no índice dela.
+    const note: PreparedNote = {
+      mode: "letters",
+      groups: [3],
+      tokens: ["a", "a", "b"],
+      tokenIds: ["i0", "i1", "i2"],
+      initialOrder: [1, 0, 2],
+      settleOrder: [2, 0, 1],
+    };
+    expect(showsAnswerEarly(note)).toBe(true);
+    const fixed: PreparedNote = { ...note, settleOrder: [0, 1, 2], initialOrder: [2, 0, 1] };
+    expect(showsAnswerEarly(fixed)).toBe(false);
+  });
+
+  it("se nenhum sorteio esconde a resposta, o bilhete não se embaralha em vez de entregá-la", () => {
+    // Uma fonte que repete sempre o mesmo embaralhamento (os IDs seguem variando, senão não haveria
+    // IDs distintos): com "abaa" todo passo mostra o texto certo ou o deixa à vista.
+    let id = 0;
+    const stuck = { int: (max: number) => (max === 62 ? id++ % 62 : Math.min(0, max - 1)) };
+    const note = prepareNote("abaa", stuck);
+    expect(note.mode).toBe("none");
+    expect(note.groups).toBeNull();
+    expect(canScramble(note)).toBe(false);
+  });
+
+  it("um texto de peças todas iguais não se embaralha, em qualquer modo", () => {
+    for (const text of ["aaaa", "a a a a", "la la la la la"]) {
+      expect(prepareNote(text, seededRandom(1)).mode).toBe("none");
+    }
   });
 });

@@ -423,6 +423,31 @@ describe("notes", () => {
     expect(new Set(stored.tokenIds).size).toBe(5);
   });
 
+  it("o modo e os grupos de letras fazem a viagem de ida e volta; os outros modos guardam null", async () => {
+    const { tracks } = await playlistWithTracks(3);
+    await notesRepo.upsert(db, tracks[0]!.id, note("Boa noite"));
+    await notesRepo.upsert(db, tracks[1]!.id, note("quem canta seus males espanta"));
+    await notesRepo.upsert(db, tracks[2]!.id, note("Oi"));
+    const map = await notesRepo.getMany(
+      db,
+      tracks.map((t) => t.id),
+    );
+    expect(map.get(tracks[0]!.id)).toMatchObject({ mode: "letters", groups: [3, 5] });
+    expect(map.get(tracks[0]!.id)!.tokens.join("")).toBe("Boanoite");
+    expect(map.get(tracks[1]!.id)).toMatchObject({ mode: "words", groups: null });
+    expect(map.get(tracks[2]!.id)).toMatchObject({ mode: "none", groups: null });
+  });
+
+  it("regravar o bilhete troca também o modo (de letras para palavras e de volta)", async () => {
+    const { tracks } = await playlistWithTracks(1);
+    const id = tracks[0]!.id;
+    await notesRepo.upsert(db, id, note("Boa noite"));
+    const words = await notesRepo.upsert(db, id, note("quem canta seus males espanta"));
+    expect(words).toMatchObject({ mode: "words", groups: null });
+    const letters = await notesRepo.upsert(db, id, note("Boa noite"));
+    expect(letters).toMatchObject({ mode: "letters", groups: [3, 5] });
+  });
+
   it("getMany devolve só as faixas que têm bilhete, e uma lista vazia dá um mapa vazio", async () => {
     const { tracks } = await playlistWithTracks(3);
     await notesRepo.upsert(db, tracks[0]!.id, note("um dois"));

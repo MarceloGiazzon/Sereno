@@ -315,9 +315,9 @@ describe("T33: botões, letra, lista e contagem no HTML do servidor", () => {
   });
 });
 
-describe("bilhete curto demais para embaralhar (menos de 3 palavras)", () => {
+describe("bilhete curto demais para embaralhar (menos de 4 letras)", () => {
   // A view manda `reveal: null`: o bilhete só aparece na liberação (D-003).
-  const html = render(view(5, T0 + DAY + HOUR, { note: "Oi você" }));
+  const html = render(view(5, T0 + DAY + HOUR, { note: "Oi" }));
 
   it("a próxima faixa mostra só a contagem, sem bilhete nem texto sobre ele", () => {
     expect(html).toContain("Amanhã · faixa 3");
@@ -334,7 +334,7 @@ describe("bilhete curto demais para embaralhar (menos de 3 palavras)", () => {
   });
 
   it("o bilhete curto da faixa liberada sai inteiro", () => {
-    expect(html).toContain('<blockquote class="note">Oi você</blockquote>');
+    expect(html).toContain('<blockquote class="note">Oi</blockquote>');
   });
 });
 

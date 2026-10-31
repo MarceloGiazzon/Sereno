@@ -235,7 +235,9 @@ export const messages: Dictionary = {
   "editor.trackArtist": "Artist",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "With fewer than 3 words the note isn’t scrambled: it only appears in full when the song arrives.",
+    "With fewer than 4 letters (or only identical letters) the note isn’t scrambled: it only appears in full when the song arrives.",
+  "editor.noteLetters":
+    "With fewer than 4 words, the note is scrambled by letters instead of by words.",
   "editor.lyricsSummary": "Lyrics, translation and chords",
   "editor.lyricsLang": "Original language",
   "editor.translationLang": "Translated into",

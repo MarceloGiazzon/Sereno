@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RevealPayload } from "@/core/reveal";
 import { cssVars } from "../shared/css";
+import { chunkTokens, groupsFit } from "./scramble-layout";
 import { retryWait, unitRandom, waitUntil } from "./scramble-timing";
 
 /** O que `GET /api/p/:slug/tracks/:position/note` devolve (05-api.md). */
@@ -156,6 +157,20 @@ export function ScrambleNote({
   }, [slug, position, serverNow, initial, router]);
 
   const percent = Math.round(state.progress * 100);
+  const chunks = chunkTokens(state.tokens, state.groups);
+  const grouped = groupsFit(state.tokens.length, state.groups);
+  // O atraso do desvio anda de ficha em ficha, na ordem em que aparecem.
+  const place = new Map(state.tokens.map((token, i) => [token.id, i]));
+  const piece = (token: RevealPayload["tokens"][number]) => (
+    <span
+      key={token.id}
+      data-id={token.id}
+      className={`scramble__word${token.settled ? " is-settled" : ""}`}
+      style={cssVars({ "--drift-delay": `${-(((place.get(token.id) ?? 0) * 7) % 60) / 10}s` })}
+    >
+      <span>{token.t}</span>
+    </span>
+  );
   return (
     <>
       <p
@@ -163,16 +178,15 @@ export function ScrambleNote({
         className={`scramble${state.settled === state.total ? " is-complete" : ""}`}
         aria-hidden="true"
       >
-        {state.tokens.map((token, i) => (
-          <span
-            key={token.id}
-            data-id={token.id}
-            className={`scramble__word${token.settled ? " is-settled" : ""}`}
-            style={cssVars({ "--drift-delay": `${-((i * 7) % 60) / 10}s` })}
-          >
-            <span>{token.t}</span>
-          </span>
-        ))}
+        {chunks.map((chunk, c) =>
+          grouped ? (
+            <span key={c} className="scramble__letters">
+              {chunk.map(piece)}
+            </span>
+          ) : (
+            chunk.map(piece)
+          ),
+        )}
       </p>
       <p className="visually-hidden" aria-live="polite">
         {srTemplate.replace("{pct}", String(percent))}

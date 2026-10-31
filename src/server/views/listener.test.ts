@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../../core/random";
-import { prepareNote } from "../../core/reveal";
+import { planNote, prepareNote } from "../../core/reveal";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
 import {
   calendarConfigOf,
@@ -215,6 +215,7 @@ describe("toListenerView: formato exato de cada fase", () => {
     expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt", "reveal"]);
     if (track.phase !== "revealing" || !track.reveal) throw new Error("esperava um reveal");
     expect(sortedKeys(track.reveal)).toEqual([
+      "groups",
       "nextChangeAt",
       "progress",
       "settled",
@@ -382,7 +383,7 @@ describe("toListenerView: IDs opacos e nunca completo antes da hora", () => {
   });
 });
 
-describe("toListenerView: bilhete curto demais para embaralhar (D-003)", () => {
+describe("toListenerView: bilhete curto (D-003, D-019)", () => {
   const withNote = (body: string) => {
     const input = buildInput(2, { now: new Date("2026-12-01T15:00:00Z") });
     const trackId = secretsOf(2).trackId;
@@ -394,32 +395,74 @@ describe("toListenerView: bilhete curto demais para embaralhar (D-003)", () => {
     });
     return input;
   };
-
-  it.each([["Saudade."], ["Zumbido Fantasma"]])("%j não sai durante a revelação", (body) => {
+  const reveal = (body: string) => {
     const view = toListenerView(withNote(body));
     if (view.kind !== "ready") throw new Error("esperava ready");
-    expect(view.tracks[1]).toEqual({
-      position: 2,
-      phase: "revealing",
-      releaseAt: "2026-12-02T00:00:00.000Z",
-      reveal: null,
-    });
-    for (const word of body.split(" ")) expect(JSON.stringify(view)).not.toContain(word);
-  });
+    const track = view.tracks[1]!;
+    if (track.phase !== "revealing") throw new Error("esperava revealing");
+    return { track, json: JSON.stringify(view) };
+  };
+
+  it.each([["Oi"], ["Sim"], ["aaaa"], ["la la la la"]])(
+    "%j é curto demais ou sem variedade: não sai durante a revelação",
+    (body) => {
+      const { track, json } = reveal(body);
+      expect(track).toEqual({
+        position: 2,
+        phase: "revealing",
+        releaseAt: "2026-12-02T00:00:00.000Z",
+        reveal: null,
+      });
+      expect(json).not.toContain(body);
+    },
+  );
 
   it("e aparece inteiro na liberação", () => {
-    const input = withNote("Saudade.");
+    const input = withNote("Oi");
     input.now = new Date("2026-12-02T00:00:00Z");
     const view = toListenerView(input);
     if (view.kind !== "ready") throw new Error("esperava ready");
-    expect(view.tracks[1]).toMatchObject({ phase: "released", note: "Saudade." });
+    expect(view.tracks[1]).toMatchObject({ phase: "released", note: "Oi" });
   });
 
-  it("três palavras já são embaralhadas", () => {
-    const view = toListenerView(withNote("um dois tres"));
+  it.each([["Saudade."], ["Zumbido Fantasma"], ["um dois tres"]])(
+    "%j tem menos de 4 palavras: sai por letras, com o tamanho das palavras e sem o texto",
+    (body) => {
+      const { track, json } = reveal(body);
+      const plan = planNote(body);
+      expect(plan.mode).toBe("letters");
+      expect(track.reveal?.total).toBe(plan.tokens.length);
+      expect(track.reveal?.groups).toEqual(plan.groups);
+      // As letras saem, a palavra inteira e o bilhete não.
+      for (const word of body.split(" ")) expect(json).not.toContain(`"${word}"`);
+      expect(json).not.toContain(body);
+      const shown = track.reveal!.tokens.map((t) => t.t);
+      expect(shown.join("")).not.toBe(plan.tokens.join(""));
+    },
+  );
+
+  it("quatro palavras são embaralhadas por palavras, sem grupos", () => {
+    const { track } = reveal("um dois tres quatro");
+    expect(track.reveal?.total).toBe(4);
+    expect(track.reveal?.groups).toBeNull();
+  });
+
+  it("linha gravada antes do modo letras (words com 3 palavras) não sai", () => {
+    const input = withNote("um dois tres");
+    const trackId = secretsOf(2).trackId;
+    const old = input.notes.get(trackId)!;
+    input.notes.set(trackId, {
+      ...old,
+      mode: "words",
+      groups: null,
+      tokens: ["um", "dois", "tres"],
+      initialOrder: [1, 2, 0],
+      settleOrder: [0, 1, 2],
+      tokenIds: ["a", "b", "c"],
+    });
+    const view = toListenerView(input);
     if (view.kind !== "ready") throw new Error("esperava ready");
-    const track = view.tracks[1]!;
-    expect(track.phase === "revealing" && track.reveal?.total).toBe(3);
+    expect(view.tracks[1]).toMatchObject({ phase: "revealing", reveal: null });
   });
 
   it("faixa em revelação sem bilhete: reveal nulo", () => {
@@ -574,15 +617,21 @@ describe("toListenerView: propriedade com playlists e relógios aleatórios", ()
           }
           // em revelação
           expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt", "reveal"]);
-          if (words.length < 3) {
+          const plan = planNote(words.join(" "));
+          if (plan.mode === "none") {
             expect(track.reveal).toBeNull();
             for (const w of words) expect(json).not.toContain(`"${w}"`);
           } else {
             expect(track.reveal).not.toBeNull();
             const shown = track.reveal!.tokens.map((t) => t.t);
-            expect(shown.slice().sort()).toEqual(words.slice().sort());
-            expect(shown).not.toEqual(words); // nunca completo
-            expect(track.reveal!.settled).toBeLessThanOrEqual(words.length - 2);
+            expect(shown.slice().sort()).toEqual(plan.tokens.slice().sort());
+            expect(shown).not.toEqual(plan.tokens); // nunca completo
+            expect(track.reveal!.settled).toBeLessThanOrEqual(plan.tokens.length - 2);
+            expect(track.reveal!.groups).toEqual(plan.groups);
+            // O bilhete e as palavras só saem inteiros no modo por palavras (cada peça é uma palavra).
+            if (plan.mode === "letters") {
+              for (const w of words) expect(json).not.toContain(`"${w}"`);
+            }
           }
         }
       }),

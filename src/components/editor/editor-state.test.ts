@@ -9,7 +9,7 @@ import {
   mineEntryOf,
   moveTrack,
   noteTooShortToScramble,
-  noteWords,
+  noteMode,
   publishBlocker,
   reducer,
   serverValue,
@@ -362,20 +362,24 @@ describe("publishBlocker", () => {
   });
 });
 
-describe("bilhete curto (D-003)", () => {
-  it("conta palavras como o servidor", () => {
-    expect(noteWords("")).toBe(0);
-    expect(noteWords("Saudade.")).toBe(1);
-    expect(noteWords("Que dezembro comece devagar.")).toBe(4);
-    expect(noteWords("  uma   frase,\ncom quebra  ")).toBe(4);
+describe("bilhete curto (D-003, D-019)", () => {
+  it("o modo é o que o servidor vai usar: palavras, letras ou nada; em branco não tem modo", () => {
+    expect(noteMode("")).toBeNull();
+    expect(noteMode("   \n")).toBeNull();
+    expect(noteMode("Que dezembro comece devagar.")).toBe("words");
+    expect(noteMode("  uma   frase,\ncom quebra  ")).toBe("words");
+    expect(noteMode("Boa viagem, amiga")).toBe("letters");
+    expect(noteMode("Saudade.")).toBe("letters");
   });
 
-  it("1 e 2 palavras só aparecem na hora; vazio e 3 ou mais não avisam", () => {
+  it("curto demais (menos de 4 letras) ou só de peças iguais só aparece na hora; o resto não avisa", () => {
     expect(noteTooShortToScramble("")).toBe(false);
     expect(noteTooShortToScramble("   ")).toBe(false);
-    expect(noteTooShortToScramble("Saudade.")).toBe(true);
-    expect(noteTooShortToScramble("Boa viagem")).toBe(true);
-    expect(noteTooShortToScramble("Boa viagem, amiga")).toBe(false);
+    expect(noteTooShortToScramble("Oi")).toBe(true);
+    expect(noteTooShortToScramble("Sim")).toBe(true);
+    expect(noteTooShortToScramble("aaaa")).toBe(true);
+    expect(noteTooShortToScramble("Saudade.")).toBe(false);
+    expect(noteTooShortToScramble("Boa viagem")).toBe(false);
   });
 });
 

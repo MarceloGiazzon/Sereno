@@ -1,12 +1,20 @@
 export { tokenize } from "./tokenize";
+export {
+  MIN_SCRAMBLE_LETTERS,
+  MIN_SCRAMBLE_WORDS,
+  planNote,
+  splitLetters,
+  type NoteMode,
+  type NotePlan,
+} from "./mode";
 export { prepareNote, type PreparedNote } from "./prepare";
 export {
-  MIN_SCRAMBLE_WORDS,
   canScramble,
   nextChangeAt,
   revealPayload,
   revealTokens,
   settledCount,
+  showsAnswerEarly,
   type RevealPayload,
   type RevealToken,
 } from "./state";

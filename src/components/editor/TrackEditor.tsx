@@ -6,13 +6,7 @@ import type { EditorTrack } from "@/server/views/editor";
 import { Icon } from "../icons/Icon";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
-import {
-  canMove,
-  editableIds,
-  moveTrack,
-  noteTooShortToScramble,
-  trackScope,
-} from "./editor-state";
+import { canMove, editableIds, moveTrack, noteMode, trackScope } from "./editor-state";
 import { errorMessage, shouldRefresh } from "./errors";
 import { TextField } from "./fields";
 import { releaseLabel } from "./labels";
@@ -195,10 +189,16 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
             </span>
           }
         />
-        {editable && noteTooShortToScramble(note.value) ? (
+        {editable && noteMode(note.value) === "none" ? (
           <div className="callout callout--warn" role="note">
             <Icon name="info" />
             <span>{t("editor.noteShort")}</span>
+          </div>
+        ) : null}
+        {editable && noteMode(note.value) === "letters" ? (
+          <div className="callout" role="note">
+            <Icon name="info" />
+            <span>{t("editor.noteLetters")}</span>
           </div>
         ) : null}
 

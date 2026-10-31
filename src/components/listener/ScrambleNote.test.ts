@@ -14,6 +14,7 @@ const payload = (over: Partial<RevealPayload> = {}): RevealPayload => ({
     { id: "t3", t: "luz,", settled: false },
     { id: "t4", t: "voltei", settled: true },
   ],
+  groups: null,
   settled: 2,
   total: 4,
   progress: 0.042,
@@ -91,5 +92,46 @@ describe("ScrambleNote (primeiro render, o que vai no HTML do servidor)", () => 
   it("não escreve a hora, a posição nem o endereço da API no HTML", () => {
     expect(html).not.toContain("/api/");
     expect(html).not.toContain("2026-12-02");
+  });
+});
+
+describe("ScrambleNote por letras (D-019)", () => {
+  // "Boa noite": as letras trocadas de lugar, o tamanho das palavras fixo.
+  const letters = (order: string[]): RevealPayload =>
+    payload({
+      tokens: order.map((t, i) => ({ id: `l${i}`, t, settled: false })),
+      groups: [3, 5],
+      total: 8,
+      settled: 0,
+    });
+  const html = render(letters(["e", "o", "n", "a", "B", "t", "i", "o"]));
+
+  it("as letras de cada palavra ficam num grupo, e há um grupo por palavra", () => {
+    const groups =
+      html.match(/<span class="scramble__letters">[\s\S]*?<\/span><\/span><\/span>/g) ?? [];
+    expect(html.match(/class="scramble__letters"/g)).toHaveLength(2);
+    expect(groups).toHaveLength(2);
+    const lettersOf = (group: string) =>
+      [...group.matchAll(/data-id="[^"]+"[^>]*><span>([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(lettersOf(groups[0]!)).toEqual(["e", "o", "n"]);
+    expect(lettersOf(groups[1]!)).toEqual(["a", "B", "t", "i", "o"]);
+  });
+
+  it("cada letra tem o seu id opaco, na ordem recebida", () => {
+    const ids = [...html.matchAll(/data-id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7"]);
+  });
+
+  it("o bilhete segue escondido de leitores de tela", () => {
+    expect(html).toContain('<p class="scramble" aria-hidden="true">');
+  });
+
+  it("sem grupos (modo palavras) não há agrupamento", () => {
+    expect(render(payload())).not.toContain("scramble__letters");
+  });
+
+  it("grupos que não fecham com as letras são ignorados: cada letra solta", () => {
+    const broken = render({ ...letters(["a", "b", "c", "d", "e", "f", "g", "h"]), groups: [3, 9] });
+    expect(broken).not.toContain("scramble__letters");
   });
 });

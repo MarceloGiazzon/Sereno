@@ -13,14 +13,16 @@ export async function getMany(db: Executor, trackIds: string[]): Promise<Map<str
   return new Map(rows.map((row) => [row.trackId, row]));
 }
 
-/** Sempre grava os cinco campos juntos: quando o texto muda, a permutação inteira muda. */
+/** Sempre grava os campos do embaralhamento juntos: quando o texto muda, a permutação inteira muda. */
 export async function upsert(db: Executor, trackId: string, note: NoteValues): Promise<TrackNote> {
   const values = {
     body: note.body,
+    mode: note.mode,
     tokens: note.tokens,
     initialOrder: note.initialOrder,
     settleOrder: note.settleOrder,
     tokenIds: note.tokenIds,
+    groups: note.groups,
   };
   const [row] = await db
     .insert(trackNotes)

@@ -15,6 +15,13 @@
       "when": 1793425685816,
       "tag": "0001_flimsy_adam_destine",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793426419816,
+      "tag": "0002_amused_ben_parker",
+      "breakpoints": true
     }
   ]
 }
