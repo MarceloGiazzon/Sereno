@@ -149,6 +149,13 @@ export const messages = {
   "lyrics.label": "Letra da música",
   "lyrics.original": "Original · {lang}",
   "lyrics.translation": "Tradução · {lang}",
+  "lyrics.chords": "Cifra",
+  "chords.transpose": "Transpor",
+  "chords.down": "Descer um semitom",
+  "chords.up": "Subir um semitom",
+  "chords.reset": "Tom original",
+  "chords.original": "Tom original",
+  "chords.shifted": "{n} semitons",
   "editor.create": "Criar playlist",
   "editor.saved": "Rascunho salvo",
   "editor.saving": "Salvando…",
@@ -231,7 +238,7 @@ export const messages = {
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
     "Com menos de 3 palavras o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
-  "editor.lyricsSummary": "Letra e tradução",
+  "editor.lyricsSummary": "Letra, tradução e cifra",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Tradução para",
   "editor.translationNone": "Nenhuma",
@@ -242,6 +249,10 @@ export const messages = {
   "editor.translation": "Tradução",
   "editor.translationPlaceholder": "Cole a tradução aqui",
   "editor.translationHint": "Para tirar a tradução, apague o texto dela e escolha “Nenhuma”.",
+  "editor.chords": "Cifra (ChordPro)",
+  "editor.chordsPlaceholder": "[C]Se fue la [G]lluvia",
+  "editor.chordsHint":
+    "Escreva o acorde entre colchetes, logo antes da sílaba: [Am]. Quem ouve pode transpor o tom. Vale também depois de a faixa ser liberada.",
   "editor.linkBroken": "Link indisponível",
   "editor.linkBrokenHelp":
     "Na última checagem, o YouTube ou o Spotify não abriu um dos links desta faixa (o vídeo pode ter ficado privado ou ter sido removido). Troque o link antes de a faixa chegar.",

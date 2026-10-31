@@ -150,6 +150,13 @@ export const messages: Dictionary = {
   "lyrics.label": "Letra de la canción",
   "lyrics.original": "Original · {lang}",
   "lyrics.translation": "Traducción · {lang}",
+  "lyrics.chords": "Acordes",
+  "chords.transpose": "Transponer",
+  "chords.down": "Bajar un semitono",
+  "chords.up": "Subir un semitono",
+  "chords.reset": "Tono original",
+  "chords.original": "Tono original",
+  "chords.shifted": "{n} semitonos",
   "editor.create": "Crear playlist",
   "editor.saved": "Borrador guardado",
   "editor.saving": "Guardando…",
@@ -233,7 +240,7 @@ export const messages: Dictionary = {
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
     "Con menos de 3 palabras la nota no se desordena: solo aparece completa a la hora de la canción.",
-  "editor.lyricsSummary": "Letra y traducción",
+  "editor.lyricsSummary": "Letra, traducción y acordes",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Traducción a",
   "editor.translationNone": "Ninguna",
@@ -244,6 +251,10 @@ export const messages: Dictionary = {
   "editor.translation": "Traducción",
   "editor.translationPlaceholder": "Pega la traducción aquí",
   "editor.translationHint": "Para quitar la traducción, borra su texto y elige “Ninguna”.",
+  "editor.chords": "Acordes (ChordPro)",
+  "editor.chordsPlaceholder": "[C]Se fue la [G]lluvia",
+  "editor.chordsHint":
+    "Escribe el acorde entre corchetes, justo antes de la sílaba: [Am]. Quien escucha puede transponer el tono. También vale después de que se libere la pista.",
   "editor.linkBroken": "Enlace no disponible",
   "editor.linkBrokenHelp":
     "En la última comprobación, YouTube o Spotify no abrió uno de los enlaces de esta canción (el video pudo quedar privado o ser eliminado). Cambia el enlace antes de que llegue la canción.",

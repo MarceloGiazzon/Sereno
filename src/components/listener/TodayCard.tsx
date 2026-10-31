@@ -73,10 +73,20 @@ export function TodayCard({
         key={`lyrics-${track.position}`}
         lyrics={track.lyrics}
         translation={track.translation}
+        chords={track.chords}
         labels={{
           list: t("lyrics.label"),
           original: t("lyrics.original", { lang: langLabel(track.lyrics?.lang ?? "") }),
           translation: t("lyrics.translation", { lang: langLabel(track.translation?.lang ?? "") }),
+          chords: t("lyrics.chords"),
+          chordsView: {
+            transpose: t("chords.transpose"),
+            down: t("chords.down"),
+            up: t("chords.up"),
+            reset: t("chords.reset"),
+            original: t("chords.original"),
+            shifted: t("chords.shifted", { n: "{n}" }),
+          },
         }}
       />
     </section>

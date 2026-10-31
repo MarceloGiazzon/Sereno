@@ -77,6 +77,13 @@ describe("serverValue e valueOf", () => {
     expect(serverValue(withTexts, fieldKey(b!, "translation"))).toBe("");
   });
 
+  it("cifra: o texto; ausente vira vazio", () => {
+    const view = makeView([makeTrack(1, { chords: { body: "[C]Hola" } }), makeTrack(2)]);
+    const [a, b] = view.tracks.map((t) => trackScope(t.id));
+    expect(serverValue(view, fieldKey(a!, "chords"))).toBe("[C]Hola");
+    expect(serverValue(view, fieldKey(b!, "chords"))).toBe("");
+  });
+
   it("faixa que não existe e campo desconhecido dão vazio, sem lançar", () => {
     expect(serverValue(view, fieldKey("track:nao-existe", "title"))).toBe("");
     expect(serverValue(view, fieldKey(trackScope(view.tracks[0]!.id), "inexistente"))).toBe("");

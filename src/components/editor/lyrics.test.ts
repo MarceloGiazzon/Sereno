@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_TRACK_TEXT } from "@/core/limits";
 import {
+  chordsPatch,
   LYRIC_LANGUAGES,
   createLanguageNamer,
   defaultLanguage,
@@ -96,5 +97,15 @@ describe("showTextCount", () => {
     expect(showTextCount(7999, MAX_TRACK_TEXT)).toBe(false);
     expect(showTextCount(8000, MAX_TRACK_TEXT)).toBe(true);
     expect(showTextCount(MAX_TRACK_TEXT, MAX_TRACK_TEXT)).toBe(true);
+  });
+});
+
+describe("chordsPatch", () => {
+  it("manda só o corpo, sem idioma e sem aparar a cifra (o recuo importa)", () => {
+    expect(chordsPatch("  [C]Hola\n")).toEqual({ body: "  [C]Hola\n" });
+  });
+
+  it("corpo em branco apaga", () => {
+    for (const body of ["", " ", "\n\n", " \t \n"]) expect(chordsPatch(body)).toBeNull();
   });
 });

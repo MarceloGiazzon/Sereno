@@ -105,6 +105,7 @@ describe("dicionários", () => {
     es: [
       "admin.statusPublished",
       "editor.cancel",
+      "editor.chordsPlaceholder",
       "editor.copy",
       "editor.lyrics",
       "editor.lyricsLang",
@@ -131,7 +132,7 @@ describe("dicionários", () => {
       "theme.auto",
       "theme.light",
     ],
-    en: ["lyrics.original"],
+    en: ["editor.chordsPlaceholder", "lyrics.original"],
   };
 
   it.each([

@@ -10,6 +10,7 @@ import { useEditor, type Bound } from "./EditorContext";
 import { trackScope, valueOf } from "./editor-state";
 import { SelectField, TextField } from "./fields";
 import {
+  chordsPatch,
   createLanguageNamer,
   defaultLanguage,
   languageChoices,
@@ -31,8 +32,8 @@ const choice = (value: string, onChange: (value: string) => void): Bound => ({
 });
 
 /**
- * Letra e tradução da faixa, com o idioma de cada uma. Valem mesmo depois da liberação (o servidor
- * as deixa fora dos campos que travam), então só a playlist removida as desabilita.
+ * Letra, tradução e cifra da faixa; a letra e a tradução com o idioma de cada uma. Valem mesmo depois
+ * da liberação (o servidor as deixa fora dos campos que travam), então só a playlist removida as desabilita.
  *
  * O servidor guarda texto e idioma juntos e apaga o texto em branco. Por isso o idioma escolhido
  * quando ainda não há texto fica só neste componente (`…Choice`), e vai com o texto quando ele vier.
@@ -57,12 +58,14 @@ export function LyricsFields({ track }: { track: EditorTrack }) {
   const scope = trackScope(track.id);
   const lyricsBody = valueOf(state, fieldKey(scope, "lyrics"));
   const translationBody = valueOf(state, fieldKey(scope, "translation"));
+  const chordsBody = valueOf(state, fieldKey(scope, "chords"));
   const lyricsLang = lyricsChoice ?? track.lyrics?.lang ?? defaultLanguage(locale);
   const translationLang = translationChoice ?? track.translation?.lang ?? "";
   const hasTranslationLang = translationLang !== "";
 
   const lyrics = bind(scope, "lyrics", (body) => textPatch(lyricsLang, body));
   const translation = bind(scope, "translation", (body) => textPatch(translationLang, body));
+  const chords = bind(scope, "chords", chordsPatch);
 
   /** Sem texto não há o que mandar: o servidor não guarda idioma sozinho. */
   function sendLanguage(kind: "lyrics" | "translation", lang: string, body: string) {
@@ -149,6 +152,19 @@ export function LyricsFields({ track }: { track: EditorTrack }) {
             counter={counter(translationBody)}
           />
         ) : null}
+        <TextField
+          id={`t-${track.id}-chords`}
+          label={t("editor.chords")}
+          bound={chords}
+          multiline
+          rows={6}
+          maxLength={MAX_TRACK_TEXT}
+          placeholder={t("editor.chordsPlaceholder")}
+          disabled={readOnly}
+          hint={t("editor.chordsHint")}
+          counter={counter(chordsBody)}
+          className="textarea--mono"
+        />
         <p className="field__hint">{t("editor.lyricsHint")}</p>
       </div>
     </details>

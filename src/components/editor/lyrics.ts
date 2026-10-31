@@ -67,5 +67,10 @@ export function textPatch(lang: string, body: string): { lang: string; body: str
   return body.trim() === "" ? null : { lang, body };
 }
 
+/** A cifra não leva idioma: o servidor recebe só o corpo, ou `null` (apagar) quando está em branco. */
+export function chordsPatch(body: string): { body: string } | null {
+  return body.trim() === "" ? null : { body };
+}
+
 /** O contador de caracteres só aparece perto do limite: acima dele o navegador corta o que foi colado. */
 export const showTextCount = (length: number, max: number): boolean => length >= max * 0.8;

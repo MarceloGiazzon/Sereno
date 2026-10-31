@@ -29,8 +29,10 @@ vi.mock("@/components/listener/InAppNotice", () => ({
   InAppNotice: (p: { text: string }) => createElement("i", { "data-in-app-notice": p.text }),
 }));
 vi.mock("@/components/listener/LyricsTabs", () => ({
-  LyricsTabs: (p: { lyrics: unknown; translation: unknown; labels: unknown }) =>
-    createElement("i", { "data-lyrics-tabs": JSON.stringify([p.lyrics, p.translation, p.labels]) }),
+  LyricsTabs: (p: { lyrics: unknown; translation: unknown; chords: unknown; labels: unknown }) =>
+    createElement("i", {
+      "data-lyrics-tabs": JSON.stringify([p.lyrics, p.translation, p.chords, p.labels]),
+    }),
 }));
 vi.mock("@/components/listener/NotifyButton", () => ({
   NotifyButton: (p: { slug: string; labels: unknown }) =>
@@ -91,6 +93,7 @@ const view = (over: Partial<Extract<ListenerView, { kind: "ready" }>> = {}): Lis
     released(3, {
       lyrics: { lang: "es", body: "letra" },
       translation: { lang: "pt-BR", body: "tradução" },
+      chords: { body: "[C]letra" },
     }),
     { position: 4, phase: "locked", releaseAt: "2026-12-04T08:00:00.000Z" },
   ],
@@ -114,15 +117,26 @@ describe("o que a tela entrega aos componentes cliente", () => {
     ]);
   });
 
-  it("LyricsTabs: letra, tradução e rótulos já com a língua", () => {
+  it("LyricsTabs: letra, tradução, cifra e rótulos já com a língua", () => {
     const [raw] = attr(html, "lyrics-tabs");
-    const [lyrics, translation, labels] = JSON.parse(raw ?? "null");
+    const [lyrics, translation, chords, labels] = JSON.parse(raw ?? "null");
     expect(lyrics).toEqual({ lang: "es", body: "letra" });
     expect(translation).toEqual({ lang: "pt-BR", body: "tradução" });
+    expect(chords).toEqual({ body: "[C]letra" });
     expect(labels).toEqual({
       list: "Letra da música",
       original: "Original · ES",
       translation: "Tradução · PT",
+      chords: "Cifra",
+      // Texto, não função: o servidor não manda função ao cliente. O `{n}` é preenchido lá.
+      chordsView: {
+        transpose: "Transpor",
+        down: "Descer um semitom",
+        up: "Subir um semitom",
+        reset: "Tom original",
+        original: "Tom original",
+        shifted: "{n} semitons",
+      },
     });
   });
 
@@ -235,8 +249,8 @@ describe("o que a tela entrega aos componentes cliente", () => {
   it("faixa liberada sem letra: LyricsTabs recebe nulos (e se esconde sozinho)", () => {
     const only = render(view({ tracks: [released(1)] }));
     const [raw] = attr(only, "lyrics-tabs");
-    const [lyrics, translation] = JSON.parse(raw ?? "null");
-    expect([lyrics, translation]).toEqual([null, null]);
+    const [lyrics, translation, chords] = JSON.parse(raw ?? "null");
+    expect([lyrics, translation, chords]).toEqual([null, null, null]);
   });
 
   it("sem nada liberado não há botões nem marcadores; a contagem é da faixa 1", () => {

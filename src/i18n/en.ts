@@ -149,6 +149,13 @@ export const messages: Dictionary = {
   "lyrics.label": "Song lyrics",
   "lyrics.original": "Original · {lang}",
   "lyrics.translation": "Translation · {lang}",
+  "lyrics.chords": "Chords",
+  "chords.transpose": "Transpose",
+  "chords.down": "Down one semitone",
+  "chords.up": "Up one semitone",
+  "chords.reset": "Original key",
+  "chords.original": "Original key",
+  "chords.shifted": "{n} semitones",
   "editor.create": "Create playlist",
   "editor.saved": "Draft saved",
   "editor.saving": "Saving…",
@@ -229,7 +236,7 @@ export const messages: Dictionary = {
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
     "With fewer than 3 words the note isn’t scrambled: it only appears in full when the song arrives.",
-  "editor.lyricsSummary": "Lyrics and translation",
+  "editor.lyricsSummary": "Lyrics, translation and chords",
   "editor.lyricsLang": "Original language",
   "editor.translationLang": "Translated into",
   "editor.translationNone": "None",
@@ -240,6 +247,10 @@ export const messages: Dictionary = {
   "editor.translation": "Translation",
   "editor.translationPlaceholder": "Paste the translation here",
   "editor.translationHint": "To remove the translation, clear its text and choose “None”.",
+  "editor.chords": "Chords (ChordPro)",
+  "editor.chordsPlaceholder": "[C]Se fue la [G]lluvia",
+  "editor.chordsHint":
+    "Write the chord in square brackets right before the syllable: [Am]. Listeners can transpose the key. This also works after the track is released.",
   "editor.linkBroken": "Link unavailable",
   "editor.linkBrokenHelp":
     "At the last check, YouTube or Spotify didn’t open one of this track’s links (the video may have gone private or been removed). Change the link before the track arrives.",

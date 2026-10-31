@@ -356,6 +356,71 @@
   color: var(--c-ink-2);
 }
 
+/* ---------- Cifra ---------- */
+.transpose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.transpose__label {
+  margin-right: var(--space-1);
+  color: var(--c-ink-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.transpose__step { min-width: 36px; }
+
+.transpose__value {
+  min-width: 7.5em;
+  text-align: center;
+  color: var(--c-ink);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cada trecho é uma coluna com o acorde em cima e a letra embaixo; os trechos de uma linha quebram
+   entre si, nunca no meio de uma palavra com acorde. */
+.chords { overflow-wrap: anywhere; }
+
+.chords__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  line-height: var(--leading);
+}
+
+.chords__line--blank { min-height: 1em; }
+
+.chords__pair {
+  display: inline-flex;
+  flex-direction: column;
+  white-space: pre;
+}
+
+.chords__chord {
+  min-height: 1.4em;
+  padding-right: 0.5ch;
+  color: var(--c-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.chords__text {
+  color: var(--c-ink-2);
+  line-height: var(--leading-loose);
+}
+
+.chords__comment {
+  margin-top: var(--space-3);
+  color: var(--c-ink-3);
+  font-size: var(--text-s);
+  font-style: italic;
+}
+
 /* ---------- Disclosure ---------- */
 .disclosure > summary {
   display: flex;
@@ -520,6 +585,13 @@
 .textarea--serif {
   font-family: var(--font-serif);
   font-size: 1.0625rem;
+}
+
+/* A cifra em ChordPro: colchetes e letra alinham melhor em fonte de largura fixa. 16 px por causa do
+   zoom do iOS ao focar. */
+.textarea--mono {
+  font-family: var(--font-mono);
+  font-size: 1rem;
 }
 
 .input::placeholder,

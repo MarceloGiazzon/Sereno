@@ -284,13 +284,14 @@ describe("letra e tradução", () => {
     tlang: `t-${id}-translation-lang`,
     lyrics: `t-${id}-lyrics`,
     translation: `t-${id}-translation`,
+    chords: `t-${id}-chords`,
   });
 
   it("é uma seção recolhida, '(opcional)', como no protótipo", () => {
     const html = open();
     expect(html).toContain('<details class="disclosure disclosure--field">');
     expect(html).not.toMatch(/<details[^>]*open/);
-    expect(html).toContain("Letra e tradução");
+    expect(html).toContain("Letra, tradução e cifra");
     expect(html).toContain("Idioma original");
     expect(html).toContain("Tradução para");
     expect(html).toContain("Publique só letras que você tem direito de compartilhar.");
@@ -358,6 +359,26 @@ describe("letra e tradução", () => {
     const key = fieldKey(trackScope(track.id), "lyrics");
     const html = open({ lyrics: { lang: "es", body } }, { drafts: { [key]: "Otra letra" } });
     expect(textarea(html, f.lyrics)?.[1]).toBe("Otra letra");
+  });
+
+  it("a cifra tem o seu campo, sem idioma, em fonte mono e com a dica do ChordPro", () => {
+    const f = ids(track.id);
+    const empty = open();
+    expect(textarea(empty, f.chords)?.[1]).toBe("");
+    expect(empty).toContain("Cifra (ChordPro)");
+    expect(empty).toContain('placeholder="[C]Se fue la [G]lluvia"');
+    expect(empty).toContain("Escreva o acorde entre colchetes");
+    expect(empty).toMatch(
+      new RegExp(
+        `<textarea[^>]*id="${f.chords}"[^>]*class="textarea textarea--mono"|class="textarea textarea--mono"[^>]*id="${f.chords}"`,
+      ),
+    );
+    expect(empty).not.toMatch(new RegExp(`<textarea[^>]*id="${f.chords}"[^>]*lang=`));
+    const filled = open({ chords: { body: "[Am]hola" } });
+    expect(textarea(filled, f.chords)?.[1]).toBe("[Am]hola");
+    const key = fieldKey(trackScope(track.id), "chords");
+    const typing = open({ chords: { body: "[Am]hola" } }, { drafts: { [key]: "[C]otra" } });
+    expect(textarea(typing, f.chords)?.[1]).toBe("[C]otra");
   });
 
   it("o erro do servidor aparece no campo da letra", () => {

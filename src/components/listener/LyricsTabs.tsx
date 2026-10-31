@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { stackGap } from "../shared/css";
+import { ChordsView, type ChordsLabels } from "./ChordsView";
 import { nextTabIndex } from "./tabs-nav";
 
 interface LyricsText {
@@ -10,26 +11,38 @@ interface LyricsText {
 }
 
 /**
- * A letra, com a tradução em outra aba. Com um só texto não há o que alternar: mostra o texto
- * com o título. As abas seguem o padrão WAI-ARIA (setas, Home e End).
+ * A letra, com a tradução e a cifra em outras abas. Com um só texto não há o que alternar: mostra o
+ * texto com o título. As abas seguem o padrão WAI-ARIA (setas, Home e End). A cifra só é montada
+ * (e a biblioteca de ChordPro só é baixada) quando a aba dela está aberta.
  */
 export function LyricsTabs({
   lyrics,
   translation,
+  chords,
   labels,
 }: {
   lyrics: LyricsText | null;
   translation: LyricsText | null;
+  chords: { body: string } | null;
   /** Já com a língua: "Original · ES", "Tradução · PT". */
-  labels: { list: string; original: string; translation: string };
+  labels: {
+    list: string;
+    original: string;
+    translation: string;
+    chords: string;
+    chordsView: ChordsLabels;
+  };
 }) {
   const id = useId();
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const texts: { label: string; text: LyricsText }[] = [];
+  const texts: { label: string; text: LyricsText; isChords?: true }[] = [];
   if (lyrics) texts.push({ label: labels.original, text: lyrics });
   if (translation) texts.push({ label: labels.translation, text: translation });
+  // A cifra não tem idioma: o `lang` vazio não vai para o HTML.
+  if (chords)
+    texts.push({ label: labels.chords, text: { lang: "", body: chords.body }, isChords: true });
   const only = texts.length === 1 ? texts[0] : undefined;
 
   if (texts.length === 0) return null;
@@ -38,9 +51,13 @@ export function LyricsTabs({
     return (
       <div className="stack" style={stackGap(2)}>
         <p className="eyebrow">{only.label}</p>
-        <p className="lyrics" lang={only.text.lang}>
-          {only.text.body}
-        </p>
+        {only.isChords ? (
+          <ChordsView body={only.text.body} labels={labels.chordsView} />
+        ) : (
+          <p className="lyrics" lang={only.text.lang}>
+            {only.text.body}
+          </p>
+        )}
       </div>
     );
   }
@@ -76,7 +93,7 @@ export function LyricsTabs({
           </button>
         ))}
       </div>
-      {texts.map(({ text }, i) => (
+      {texts.map(({ text, isChords }, i) => (
         <div
           key={i}
           className="tabs__panel stack"
@@ -86,9 +103,15 @@ export function LyricsTabs({
           aria-labelledby={`${id}-tab-${i}`}
           hidden={selected !== i}
         >
-          <p className="lyrics" lang={text.lang}>
-            {text.body}
-          </p>
+          {isChords ? (
+            selected === i ? (
+              <ChordsView body={text.body} labels={labels.chordsView} />
+            ) : null
+          ) : (
+            <p className="lyrics" lang={text.lang}>
+              {text.body}
+            </p>
+          )}
         </div>
       ))}
     </div>
