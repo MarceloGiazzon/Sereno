@@ -25,6 +25,7 @@ describe("editorApi", () => {
     await api.deleteTrack("t-1");
     await api.reorder(["a", "b"]);
     await api.publish();
+    await api.deletePlaylist();
     const sent = doFetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`);
     expect(sent).toEqual([
       `GET /api/edit/${TOKEN}`,
@@ -34,6 +35,7 @@ describe("editorApi", () => {
       `DELETE /api/edit/${TOKEN}/tracks/t-1`,
       `PUT /api/edit/${TOKEN}/tracks/order`,
       `POST /api/edit/${TOKEN}/publish`,
+      `DELETE /api/edit/${TOKEN}`,
     ]);
   });
 
@@ -102,5 +104,28 @@ describe("editorApi", () => {
       const result = await editorApi(TOKEN, fake(reply(200, body))).get();
       expect(result, JSON.stringify(body)).toMatchObject({ ok: false, code: "INTERNAL" });
     }
+  });
+});
+
+describe("editorApi.deletePlaylist", () => {
+  it("204 sem corpo é sucesso (não é a EditorView que as outras rotas devolvem)", async () => {
+    expect(await editorApi(TOKEN, fake(reply(204))).deletePlaylist()).toEqual({ ok: true });
+  });
+
+  it("a recusa do servidor vem no formato único, com o status", async () => {
+    const doFetch = fake(reply(404, { error: { code: "NOT_FOUND", message: "Não encontrada." } }));
+    expect(await editorApi(TOKEN, doFetch).deletePlaylist()).toEqual({
+      ok: false,
+      status: 404,
+      code: "NOT_FOUND",
+      message: "Não encontrada.",
+    });
+  });
+
+  it("um 502 de proxy (corpo que não é JSON) e a rede fora são falhas, nunca sucesso", async () => {
+    const proxy = await editorApi(TOKEN, fake(reply(502, "Bad Gateway"))).deletePlaylist();
+    expect(proxy).toMatchObject({ ok: false, status: 502, code: "INTERNAL" });
+    const offline = await editorApi(TOKEN, fake(new TypeError("fetch failed"))).deletePlaylist();
+    expect(offline).toMatchObject({ ok: false, status: 0, code: "NETWORK" });
   });
 });

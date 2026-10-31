@@ -99,3 +99,17 @@ export function upsertMine(raw: string | null, entry: MineEntry): MineEntry[] {
 export function rememberPlaylist(entry: MineEntry): void {
   writeStored(MINE_KEY, JSON.stringify(upsertMine(readStored(MINE_KEY), entry)));
 }
+
+/**
+ * A lista sem a playlist de `editUrl` (apagada); o resto fica como está. Aceita o caminho (`/e/<token>`)
+ * ou o endereço completo, que é o que a tela do editor tem: a lista guarda só o caminho.
+ */
+export function removeMine(raw: string | null, editUrl: string): MineEntry[] {
+  const path = normalizeEditUrl(editUrl);
+  return parseMine(raw).filter((e) => e.editUrl !== path);
+}
+
+/** Tira uma playlist da lista deste aparelho. Sem armazenamento, não faz nada. */
+export function forgetPlaylist(editUrl: string): void {
+  writeStored(MINE_KEY, JSON.stringify(removeMine(readStored(MINE_KEY), editUrl)));
+}

@@ -203,7 +203,7 @@ Saída: `EditorView` (com `publicUrl`).
 
 ### `DELETE /api/edit/:token`
 
-- Apaga a playlist e tudo em cascata. Saída: **204**.
+- Apaga a playlist e tudo em cascata. Saída: **204**. O editor chama esta rota pelo botão "Apagar playlist" (T56), que pede o título; numa playlist removida pela moderação responde `GONE`.
 
 ### `POST /api/links/resolve`: pré-visualização do link no editor
 

@@ -831,6 +831,22 @@
 /* O foco que a página leva ao painel de compartilhar não precisa de contorno (não é um controle). */
 [tabindex="-1"]:focus { outline: none; }
 
+/* Apagar a playlist (T56): discreto, no fim da tela; o vermelho do app é o `--c-warn`. */
+.btn--danger {
+  --btn-ink: var(--c-warn);
+  --btn-line: var(--c-warn);
+}
+.btn--danger:hover { --btn-bg: var(--c-warn-soft); --btn-line: var(--c-warn); }
+
+.danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--c-line);
+}
+
 /* Confirmação de publicar. */
 .dialog {
   width: min(420px, calc(100vw - 2 * var(--space-4)));

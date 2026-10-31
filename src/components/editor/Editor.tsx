@@ -9,6 +9,7 @@ import { stackGap } from "../shared/css";
 import { Icon } from "../icons/Icon";
 import { ActionBar } from "./ActionBar";
 import { AddTrack } from "./AddTrack";
+import { DeletePlaylist } from "./DeletePlaylist";
 import { EditorContext, type Bound, type EditorContextValue } from "./EditorContext";
 import {
   initialState,
@@ -175,6 +176,8 @@ export function Editor({
         </section>
 
         {published ? <SharePanel /> : null}
+
+        {readOnly ? null : <DeletePlaylist />}
       </main>
 
       {readOnly ? null : <ActionBar />}

@@ -7,6 +7,8 @@ import {
   MINE_KEY,
   editPath,
   parseMine,
+  removeMine,
+  forgetPlaylist,
   rememberPlaylist,
   upsertMine,
   type MineEntry,
@@ -218,5 +220,56 @@ describe("rememberPlaylist", () => {
     });
     expect(() => rememberPlaylist(entry())).not.toThrow();
     expect(events).toEqual([]);
+  });
+});
+
+describe("removeMine e forgetPlaylist", () => {
+  const two = JSON.stringify([
+    entry(),
+    entry({ editUrl: editPath(OTHER), title: "Outra", slug: "outra-aaaa1111" }),
+  ]);
+
+  it("tira só a playlist apagada", () => {
+    const left = removeMine(two, editPath(TOKEN));
+    expect(left.map((e) => e.editUrl)).toEqual([editPath(OTHER)]);
+  });
+
+  it("aceita o endereço completo, como o editor o tem (a lista guarda só o caminho)", () => {
+    const left = removeMine(two, `https://sereno.exemplo${editPath(TOKEN)}`);
+    expect(left.map((e) => e.editUrl)).toEqual([editPath(OTHER)]);
+  });
+
+  it("um endereço que não é de edição não apaga ninguém", () => {
+    expect(removeMine(two, "")).toHaveLength(2);
+    expect(removeMine(two, "https://sereno.exemplo/p/qualquer")).toHaveLength(2);
+  });
+
+  it("um endereço que não está na lista não muda nada; sem lista, fica vazia", () => {
+    expect(removeMine(two, editPath("ZzZzZzZzZzZzZzZzZzZzZzZz"))).toHaveLength(2);
+    expect(removeMine(null, editPath(TOKEN))).toEqual([]);
+  });
+
+  describe("com o armazenamento", () => {
+    const store = new Map<string, string>();
+    const events: string[] = [];
+    beforeEach(() => {
+      store.clear();
+      events.length = 0;
+      store.set(MINE_KEY, two);
+      vi.stubGlobal("localStorage", {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      });
+      vi.stubGlobal("window", { dispatchEvent: (e: Event) => events.push(e.type) });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("grava a lista sem a playlist apagada e avisa os componentes desta aba", () => {
+      forgetPlaylist(editPath(TOKEN));
+      expect(parseMine(store.get(MINE_KEY) ?? null).map((e) => e.editUrl)).toEqual([
+        editPath(OTHER),
+      ]);
+      expect(events).toEqual(["sereno-storage"]);
+    });
   });
 });

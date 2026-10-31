@@ -265,6 +265,69 @@ describe("faixa liberada aberta", () => {
   });
 });
 
+describe("apagar a playlist (T56, D-006)", () => {
+  const published = {
+    title: "Dezembro",
+    status: "published" as const,
+    slug: "dezembro-k7qx9m2p",
+    publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+  };
+
+  it("rascunho e publicada têm o botão, depois de tudo e fora do painel de compartilhar", () => {
+    for (const html of [
+      render(makeView([makeTrack(1)], { title: "Dez" })),
+      render(makeView([makeTrack(1)], published)),
+    ]) {
+      expect(html).toContain("Apagar playlist");
+      expect(html.indexOf('class="danger-zone"')).toBeGreaterThan(
+        html.indexOf('id="tracks-title"'),
+      );
+    }
+    const html = render(makeView([makeTrack(1)], published));
+    expect(html.indexOf('class="danger-zone"')).toBeGreaterThan(html.indexOf('id="share-title"'));
+  });
+
+  it("a confirmação pede o título e começa com o botão de apagar desabilitado", () => {
+    const html = render(makeView([makeTrack(1)], published));
+    const dialog =
+      /<dialog[^>]*aria-labelledby="delete-title"[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? "";
+    expect(dialog).toContain("Apagar “Dezembro”?");
+    expect(dialog).toContain("Para confirmar, digite o título: Dezembro");
+    expect(dialog).toMatch(
+      /<button class="btn btn--danger"[^>]*disabled=""[^>]*>Apagar para sempre/,
+    );
+    expect(dialog).not.toContain("open");
+  });
+
+  it("rascunho sem título: pergunta só se quer apagar, sem campo para digitar", () => {
+    const html = render(makeView([], { title: "" }));
+    const dialog =
+      /<dialog[^>]*aria-labelledby="delete-title"[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? "";
+    expect(dialog).toContain("Apagar este rascunho?");
+    expect(dialog).not.toContain('id="delete-confirm"');
+    expect(dialog).not.toMatch(/btn--danger"[^>]*disabled=""/);
+  });
+
+  it("o título digitado por alguém aparece como texto, não como HTML", () => {
+    const html = render(
+      makeView([makeTrack(1)], { ...published, title: "<img src=x onerror=alert(1)>" }),
+    );
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;img src=x");
+  });
+
+  it("playlist removida pela moderação não tem o botão (o servidor responde 410)", () => {
+    const html = render(
+      makeView([makeTrack(1, { editable: false })], {
+        status: "removed",
+        title: "Dez",
+        calendarEditable: false,
+      }),
+    );
+    expect(html).not.toContain("danger-zone");
+  });
+});
+
 describe("playlist removida pela moderação (D-005)", () => {
   const view = makeView([makeTrack(1, { editable: false }), makeTrack(2, { editable: false })], {
     status: "removed",

@@ -141,7 +141,7 @@ docker run --rm --network "$NET" -v "$(cd .. && pwd)":/app -v /app/node_modules 
 ```
 
 3. O comando imprime o **Link público** (`…/p/demonstracao-…`). Abra no celular e toque em **Começar**.
-4. Quando terminar, tire `ALLOW_SHORT_DAYS` do `.env` e rode o `up -d` de novo. Para apagar a playlist de demonstração, use o **Link de edição** impresso no passo 2 (a parte depois de `/e/` é o token):
+4. Quando terminar, tire `ALLOW_SHORT_DAYS` do `.env` e rode o `up -d` de novo. Para apagar a playlist de demonstração, abra o **Link de edição** impresso no passo 2 e toque em **Apagar playlist**, no fim da tela (ela pede o título). Pela linha de comando, o mesmo vale com a parte depois de `/e/`, que é o token:
 
 ```bash
 curl -X DELETE https://sereno.seudominio.com/api/edit/TOKEN
