@@ -88,6 +88,21 @@ export function timeline(
   });
 }
 
+/**
+ * O primeiro instante depois de `now` em que uma faixa desta linha do tempo é liberada (a faixa que
+ * chega exatamente em `now` já está liberada). `null` se não resta nenhuma. É o que diz a um
+ * agendador quando acordar para avisar, sem precisar espiar de tempos em tempos.
+ */
+export function nextReleaseAfter(entries: readonly TimelineEntry[], now: Date): Date | null {
+  let next: Date | null = null;
+  for (const entry of entries) {
+    if (entry.releaseAt.getTime() > now.getTime() && (!next || entry.releaseAt < next)) {
+      next = entry.releaseAt;
+    }
+  }
+  return next;
+}
+
 /** Última posição liberada (0 se nenhuma). */
 export function releasedCount(entries: TimelineEntry[]): number {
   return entries.filter((e) => e.phase === "released").length;

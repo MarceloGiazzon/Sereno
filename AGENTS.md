@@ -8,6 +8,7 @@ Este arquivo vale para qualquer agente de IA (ou pessoa) que escreva código nes
 - **Tarefas, em ordem:** [docs/implementacao/10-tarefas.md](docs/implementacao/10-tarefas.md)
 - **Progresso:** [docs/implementacao/PROGRESSO.md](docs/implementacao/PROGRESSO.md), que você atualiza ao terminar cada tarefa
 - **Dúvidas:** [docs/implementacao/DUVIDAS.md](docs/implementacao/DUVIDAS.md), onde você registra o que não souber decidir
+- **Revisões da pessoa:** [docs/implementacao/REVISOES.md](docs/implementacao/REVISOES.md). Tudo que depende de uma pessoa, ou foi decidido provisoriamente para não parar, entra aí ao fechar a tarefa. Não espere a resposta: siga adiante com a decisão em vigor.
 - **Protótipo visual (fonte de verdade da interface):** [mockup/](mockup/)
 - **Decisões de arquitetura:** [docs/adr/](docs/adr/)
 

@@ -1,6 +1,22 @@
 {
   "crons": [
-    { "path": "/api/cron/notify", "schedule": "5 11 * * *" },
-    { "path": "/api/cron/revalidate-links", "schedule": "0 4 * * *" }
-  ]
+    {
+      "path": "/api/cron/notify",
+      "schedule": "5 11 * * *"
+    },
+    {
+      "path": "/api/cron/revalidate-links",
+      "schedule": "0 4 * * *"
+    }
+  ],
+  "functions": {
+    "src/app/api/queues/wake/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "wake"
+        }
+      ]
+    }
+  }
 }

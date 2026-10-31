@@ -6,6 +6,7 @@ import {
   firstReleaseAt,
   isValidTimezone,
   maxReachedPosition,
+  nextReleaseAfter,
   phaseAt,
   PREVIEW_REVEAL_FRACTION,
   previewAt,
@@ -352,5 +353,50 @@ describe("previewAt (prévia do criador)", () => {
   it("a posição inválida lança, como releaseAt", () => {
     expect(() => previewAt(fixed(), 0)).toThrow(RangeError);
     expect(() => previewAt(fixed(), 1.5)).toThrow(RangeError);
+  });
+});
+
+describe("nextReleaseAfter", () => {
+  const cfg = fixed({ timezone: "UTC" });
+  const entries = timeline(cfg, 3, new Date("2026-12-01T00:00:00Z"));
+
+  it("é a próxima faixa a chegar, no instante exato dela", () => {
+    expect(iso(nextReleaseAfter(entries, new Date("2026-11-30T00:00:00Z"))!)).toBe(
+      "2026-12-01T08:00:00.000Z",
+    );
+    expect(iso(nextReleaseAfter(entries, new Date("2026-12-01T08:00:00.001Z"))!)).toBe(
+      "2026-12-02T08:00:00.000Z",
+    );
+  });
+
+  it("a faixa que chega exatamente em `now` já está liberada: o próximo é o seguinte", () => {
+    expect(iso(nextReleaseAfter(entries, new Date("2026-12-01T08:00:00.000Z"))!)).toBe(
+      "2026-12-02T08:00:00.000Z",
+    );
+    expect(iso(nextReleaseAfter(entries, new Date("2026-12-01T07:59:59.999Z"))!)).toBe(
+      "2026-12-01T08:00:00.000Z",
+    );
+  });
+
+  it("depois da última faixa, ou sem faixas, não há próximo", () => {
+    expect(nextReleaseAfter(entries, new Date("2026-12-03T08:00:00Z"))).toBeNull();
+    expect(nextReleaseAfter([], new Date("2026-12-01T00:00:00Z"))).toBeNull();
+  });
+
+  it("propriedade: é o menor instante futuro e nenhum outro cai entre `now` e ele", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 5 * DAY }),
+        fc.integer({ min: 0, max: 6 }),
+        (offset, n) => {
+          const now = new Date(Date.parse("2026-11-30T00:00:00Z") + offset);
+          const list = timeline(cfg, n, now);
+          const next = nextReleaseAfter(list, now);
+          const future = list.map((e) => e.releaseAt.getTime()).filter((t) => t > now.getTime());
+          if (future.length === 0) return next === null;
+          return next !== null && next.getTime() === Math.min(...future);
+        },
+      ),
+    );
   });
 });

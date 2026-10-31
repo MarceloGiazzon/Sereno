@@ -475,3 +475,9 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Depende de:** T35
 - **Passos:** use a API nativa de *drag and drop* com *pointer events* (sem biblioteca), mantendo os botões ↑ e ↓ como alternativa acessível.
 - **Aceite:** arrastar funciona no celular e no computador; os botões continuam funcionando.
+
+### T62 🤖 Aviso no instante exato, sem depender do cron (D-020)
+- **Depende de:** T42
+- **Arquivos:** `src/core/calendar/` (`nextReleaseAfter`), `src/server/jobs/wake.ts`, `scheduler.ts`, `src/app/api/queues/wake/route.ts`, `vercel.json`, as rotas que mudam instantes, `02`, `05`, `09` e `docs/self-hosting.md`.
+- **Passos:** planejar o próximo instante de liberação para quem pediu aviso e agendar um despertar para ele (fila da Vercel; `setTimeout` no Docker); ao acordar, esperar o instante exato, avisar e agendar o seguinte; manter o cron diário como rede de segurança que refaz o encadeamento.
+- **Aceite:** testes provam que o instante agendado é o da próxima faixa, que o aviso não sai antes dele, que um aviso que falhou volta a ser tentado logo e que sem fila nada quebra. 🧑 Depois do deploy: conferir numa playlist de `dayLengthSeconds: 300` que o aviso chega no minuto da faixa.

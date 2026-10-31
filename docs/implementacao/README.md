@@ -28,6 +28,7 @@ Este conjunto de documentos descreve **como construir o Sereno do zero até o la
 | 11 | [Spike de abertura de links](11-spike-links.md) | Tarefa T00 (feita com aparelhos reais por uma pessoa) |
 | — | [PROGRESSO.md](PROGRESSO.md) | Atualize ao fim de cada tarefa |
 | — | [DUVIDAS.md](DUVIDAS.md) | Sempre que travar |
+| — | [REVISOES.md](REVISOES.md) | O que depende de uma pessoa ou foi decidido provisoriamente (sem bloquear) |
 | — | [Glossário](#glossário) | Quando um termo não estiver claro |
 
 ## Marcos

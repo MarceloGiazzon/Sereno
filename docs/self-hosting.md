@@ -7,7 +7,7 @@ Escolha um caminho:
 | Caminho | Para quem | Custo | Avisos push |
 |---|---|---|---|
 | **A. VPS com Docker** | Quem tem (ou quer ter) um servidor e um domínio | Uma VPS pequena (cerca de US$ 5 por mês) e o domínio | No horário certo de cada playlist |
-| **B. Vercel + Neon** | Quem quer o mais simples e de graça | Grátis | Uma vez por dia (limite do plano Hobby da Vercel) |
+| **B. Vercel + Neon** | Quem quer o mais simples e de graça | Grátis | No instante exato (Vercel Queues, beta); o cron diário é a rede de segurança |
 
 Tempo esperado: de 15 a 30 minutos, sem contar a espera do DNS.
 
@@ -63,7 +63,7 @@ O banco é um Postgres grátis da Neon, ligado ao projeto pela própria Vercel.
 4. Em **Settings → Environment Variables**, crie **`CRON_SECRET`** com um valor aleatório (por exemplo, o resultado de `openssl rand -hex 24`). **Sem ela, os avisos push e a checagem de links não rodam**: as rotas de agendamento só existem quando essa variável está definida, e a Vercel manda o valor sozinha ao chamá-las.
 5. Faça o **Deploy**. As tabelas são criadas durante o build (`pnpm db:migrate`).
 
-Limites do plano grátis (Hobby): o agendamento roda **uma vez por dia**. O aviso push sai às 11:05 UTC (08:05 em Brasília) e a checagem de links, às 04:00 UTC. Se o horário das suas playlists for outro, o aviso chega no horário do agendamento, não no da faixa. Quem precisa do aviso no minuto certo deve usar o caminho A.
+Limites do plano grátis (Hobby): o cron da Vercel roda **uma vez por dia e sem garantia de minuto**, então o Sereno não depende dele para avisar na hora. O aviso push é agendado para o **instante exato** de cada faixa pela Vercel Queues (um recurso em **beta**, grátis no Hobby, sem chave nenhuma): a mensagem acorda o app uns segundos antes e ele espera o segundo certo. O cron diário (aviso às 11:05 UTC e checagem de links às 04:00 UTC) fica como rede de segurança e refaz o encadeamento se ele quebrar. Se a Vercel mudar a fila e ela parar, o aviso volta a sair uma vez por dia (nunca se perde). O plano Hobby é de uso pessoal e não comercial.
 
 ---
 
@@ -169,4 +169,5 @@ Em uma máquina de desenvolvimento, o mesmo arquivo funciona com `ALLOW_SHORT_DA
 | O build para por falta de memória | Crie um swap de 2 GB ou construa em outra máquina |
 | O app reinicia sem parar | `docker compose -f docker-compose.prod.yml logs app`: costuma ser a senha do banco diferente da usada no primeiro boot (o volume do banco guarda a primeira) |
 | A demonstração recusa o `dayLengthSeconds` | `ALLOW_SHORT_DAYS=1` não chegou ao app: confira o `.env` e rode o `up -d` de novo |
-| Na Vercel, o aviso push nunca chega | Falta `CRON_SECRET`, ou o horário do agendamento diário (11:05 UTC) não bate com o da playlist |
+| Na Vercel, o aviso push nunca chega | Falta `CRON_SECRET` (a rede de segurança diária não existe sem ela). No painel da Vercel, na observabilidade de Queues do projeto, veja se há mensagens no tópico `wake` e se o consumidor `/api/queues/wake` as recebe |
+| Na Vercel, o aviso chega só uma vez por dia | A fila não está acordando o app: confirme que o deploy registrou o consumidor `/api/queues/wake` e que o recurso Queues (beta) está disponível na sua conta |

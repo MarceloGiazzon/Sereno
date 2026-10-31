@@ -2,6 +2,7 @@ import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
 import { json, readJson, rejectCrossSite } from "@/server/http/respond";
 import { trackPatch } from "@/server/http/schemas";
+import { wakeAfterChange } from "@/server/jobs/wake";
 import { enforceLimit, limiters } from "@/server/security/limiters";
 import { deleteTrack, updateTrack } from "@/server/services/editor";
 
@@ -26,5 +27,7 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
 export const DELETE = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
   const { token, trackId } = await params;
-  return json(await deleteTrack(token, trackId, getNow(request.headers)));
+  const view = await deleteTrack(token, trackId, getNow(request.headers));
+  await wakeAfterChange();
+  return json(view);
 });

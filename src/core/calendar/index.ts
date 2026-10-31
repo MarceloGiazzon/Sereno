@@ -4,6 +4,7 @@ export {
   firstReleaseAt,
   isValidTimezone,
   maxReachedPosition,
+  nextReleaseAfter,
   PREVIEW_REVEAL_FRACTION,
   phaseAt,
   previewAt,

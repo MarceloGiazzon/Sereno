@@ -10,6 +10,7 @@ import {
   readListenerToken,
   rejectCrossSite,
 } from "@/server/http/respond";
+import { wakeAfterChange } from "@/server/jobs/wake";
 import { createRateLimiter } from "@/server/security/rate-limit";
 import { pushSubscriptionBody, pushUnsubscribeBody } from "@/server/security/push-endpoint";
 import { subscribe, unsubscribe } from "@/server/services/push";
@@ -45,6 +46,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   if (result.kind === "needs-start") {
     throw validation("Comece a playlist antes de ativar os avisos.");
   }
+  await wakeAfterChange(); // quem acabou de assinar pode ter a próxima faixa antes de todos
   return json({ ok: true }, { status: 201 });
 });
 

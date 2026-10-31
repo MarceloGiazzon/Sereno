@@ -26,6 +26,7 @@
     "seed:json": "tsx --env-file-if-exists=.env scripts/seed-json.ts"
   },
   "dependencies": {
+    "@vercel/queue": "^0.10.0",
     "chordsheetjs": "^18.0.0",
     "drizzle-orm": "^0.45.4",
     "luxon": "^3.7.2",

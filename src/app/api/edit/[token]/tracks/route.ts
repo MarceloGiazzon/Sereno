@@ -2,6 +2,7 @@ import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
 import { json, readJson, rejectCrossSite } from "@/server/http/respond";
 import { addTrackBody } from "@/server/http/schemas";
+import { wakeAfterChange } from "@/server/jobs/wake";
 import { enforceLimit, limiters } from "@/server/security/limiters";
 import { addTrack } from "@/server/services/editor";
 
@@ -16,5 +17,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   enforceLimit(limiters().linkLookup, request.headers);
   const { token } = await params;
   const body = await readJson(request, addTrackBody);
-  return json(await addTrack(token, body, getNow(request.headers)), { status: 201 });
+  const view = await addTrack(token, body, getNow(request.headers));
+  await wakeAfterChange(); // faixa nova numa playlist publicada é mais um instante a avisar
+  return json(view, { status: 201 });
 });

@@ -145,6 +145,7 @@ Configuração do ESLint (trecho de `eslint.config.mjs`):
 | `luxon` | Fuso horário e calendário | prod |
 | `web-push` | Envio de push (M2) | prod |
 | `chordsheetjs` | Cifras (M4) | prod |
+| `@vercel/queue` | Despertar no instante exato do aviso, só na Vercel (T62, D-020). O app só o usa quando `VERCEL=1` | prod |
 | `typescript`, `@types/node`, `@types/react`, `@types/luxon`, `@types/web-push` | Tipos | dev |
 | `drizzle-kit` | Migrations | dev |
 | `eslint`, `eslint-config-next`, `typescript-eslint`, `prettier` | Qualidade | dev |
@@ -254,8 +255,11 @@ Em Server Components: `getNow(await headers())`. Em Route Handlers: `getNow(requ
 
 ## Agendador
 
-- **Docker / VPS:** `src/instrumentation.ts` inicia `startScheduler()` quando `env().internalScheduler` é verdadeiro. O agendador roda `notifyReleases()` a cada 5 minutos e `revalidateLinks()` a cada 6 horas, com `setInterval` e uma trava para não sobrepor execuções.
-- **Vercel:** o `vercel.json` agenda `/api/cron/notify` uma vez por dia (limite do plano Hobby). O `.ics` é o lembrete principal; o push na Vercel Hobby é diário.
+- **Aviso no instante exato (T62, D-020):** em vez de espiar de tempos em tempos, `jobs/wake.ts` calcula o **próximo instante em que uma faixa chega para quem pediu aviso** (`planWake`) e agenda **um** despertar para ele; ao acordar, espera o instante exato (se faltam até 60 s), avisa via `notifyReleases` e agenda o seguinte (`runWake`). O despertar é só um relógio: `notifyReleases` recupera atrasos, então um despertar perdido atrasa o aviso e nunca o perde. Reagenda-se depois de qualquer mudança que mova instantes (assinar, mudar o calendário, faixa nova ou removida, restaurar uma playlist). A mensagem da fila leva só o instante; nada da playlist nem das faixas.
+  - **Vercel:** o despertar é uma mensagem com atraso na Vercel Queues (beta, grátis no Hobby; `delaySeconds` inteiro, até 7 dias), chegando 15 s antes, e `POST /api/queues/wake` (consumidor em modo push, `experimentalTriggers` no `vercel.json`) espera o resto. Não pede chave: a autenticação é o OIDC da própria Vercel. O **cron diário continua** e, além de avisar, refaz o encadeamento se ele quebrar (rede de segurança).
+  - **Docker / VPS:** o mesmo planejamento com um `setTimeout` no processo; o intervalo de 5 minutos fica como rede de segurança.
+- **Docker / VPS:** `src/instrumentation.ts` inicia `startScheduler()` quando `env().internalScheduler` é verdadeiro. O agendador liga o despertar por temporizador e roda `notifyReleases()` a cada 5 minutos e `revalidateLinks()` a cada 6 horas, com `setInterval` e uma trava para não sobrepor execuções.
+- **Vercel:** o `vercel.json` agenda `/api/cron/notify` uma vez por dia (limite do plano Hobby: uma vez por dia e **sem garantia de minuto**, a hora cai em qualquer ponto da hora marcada). É a rede de segurança; o aviso no instante exato vem do despertar pela fila (acima). Se a fila (beta) mudar ou falhar, o push volta a ser diário e o `.ics` segue como lembrete.
 - **Liberação de faixas não depende de job.** O estado é sempre calculado a partir do tempo.
 
 ```ts

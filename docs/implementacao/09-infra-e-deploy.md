@@ -5,7 +5,7 @@ Dois caminhos de instância, ambos **sem chaves de terceiros**:
 | Caminho | Para quem | Custo |
 |---|---|---|
 | **A. VPS com Docker** (`deploy/docker-compose.prod.yml`) | Quem tem um servidor ou quer o push no horário certo | VPS de cerca de US$ 5/mês e um domínio |
-| **B. Vercel + Neon** | Quem quer um clique e custo zero | Grátis; o push é diário (limite do plano Hobby) |
+| **B. Vercel + Neon** | Quem quer um clique e custo zero | Grátis; o push sai no instante exato pela Vercel Queues (beta), com o cron diário de rede de segurança |
 
 ## Desenvolvimento local
 
@@ -185,11 +185,16 @@ O DNS do domínio precisa apontar para a VPS **antes** de subir, para o Caddy ob
   "crons": [
     { "path": "/api/cron/notify", "schedule": "5 11 * * *" },
     { "path": "/api/cron/revalidate-links", "schedule": "0 4 * * *" }
-  ]
+  ],
+  "functions": {
+    "src/app/api/queues/wake/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "wake" }]
+    }
+  }
 }
 ```
 
-O horário `11:05 UTC` corresponde às 08:05 em Brasília (o horário padrão das playlists). No plano Hobby, o cron só pode rodar uma vez por dia.
+O horário `11:05 UTC` corresponde às 08:05 em Brasília. No plano Hobby o cron só roda **uma vez por dia e sem garantia de minuto** (a Vercel dispara em qualquer ponto da hora marcada), por isso ele é só a rede de segurança. O aviso no instante exato vem de `functions` no mesmo `vercel.json`: o consumidor `POST /api/queues/wake` ligado ao tópico `wake` da Vercel Queues (T62, D-020). Dois cuidados: a fila está em **beta** e o gatilho se chama `experimentalTriggers`/`queue/v2beta` (o nome pode mudar; se mudar, o push volta a ser diário, sem perder aviso); e o plano Hobby é de **uso pessoal e não comercial**.
 
 Passos (vão para `docs/self-hosting.md`):
 1. Faça um *fork* do repositório.

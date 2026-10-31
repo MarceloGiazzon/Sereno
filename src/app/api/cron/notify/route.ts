@@ -3,6 +3,7 @@ import { env } from "@/server/env";
 import { handle, notFound, unauthorized } from "@/server/http/errors";
 import { json } from "@/server/http/respond";
 import { notifyReleases } from "@/server/jobs/notify-releases";
+import { ensureWake } from "@/server/jobs/wake";
 import { safeEqual } from "@/server/security/tokens";
 
 export const dynamic = "force-dynamic";
@@ -20,5 +21,10 @@ export const GET = handle(async (request: Request) => {
   const match = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "");
   if (!match || !safeEqual(match[1]!, secret)) throw unauthorized();
 
-  return json(await notifyReleases(getNow(request.headers)));
+  const now = getNow(request.headers);
+  const result = await notifyReleases(now);
+  // Rede de segurança: se o encadeamento de despertares quebrou (fila fora do ar, mensagem perdida), o
+  // cron diário o refaz.
+  await ensureWake(now);
+  return json(result);
 });

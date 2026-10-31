@@ -1,5 +1,6 @@
 import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
+import { wakeAfterChange } from "@/server/jobs/wake";
 import { json, noContent, readJson, rejectCrossSite } from "@/server/http/respond";
 import { playlistPatch } from "@/server/http/schemas";
 import { deletePlaylist, getEditor, updatePlaylist } from "@/server/services/editor";
@@ -18,7 +19,9 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
   const { token } = await params;
   const patch = await readJson(request, playlistPatch);
-  return json(await updatePlaylist(token, patch, getNow(request.headers)));
+  const view = await updatePlaylist(token, patch, getNow(request.headers));
+  await wakeAfterChange(); // o calendário pode ter mudado o instante do próximo aviso
+  return json(view);
 });
 
 export const DELETE = handle(async (request: Request, { params }: Context) => {

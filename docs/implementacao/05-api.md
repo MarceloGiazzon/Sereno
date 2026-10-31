@@ -299,10 +299,15 @@ Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "othe
 
 `{ "ok": true, "db": true, "version": "<package.json version>" }`. Faz `select 1`.
 
+### `POST /api/queues/wake`
+
+- O consumidor da Vercel Queues (T62): a mensagem `{ "at": "<ISO>" }` chega 15 s antes de uma faixa chegar para quem pediu aviso. A rota espera o instante (no máximo 60 s), roda `notifyReleases` e agenda o próximo despertar. **Não usa nada da mensagem**: decide pelo banco e pelo relógio.
+- Só existe na Vercel (`VERCEL=1`); em qualquer outro lugar responde 404. A validação da chamada é do `handleCallback` do SDK.
+
 ### `GET /api/cron/notify` e `GET /api/cron/revalidate-links`
 
 - Exigem `Authorization: Bearer <CRON_SECRET>`. Sem `CRON_SECRET` configurado, respondem 404.
-- Chamam os mesmos serviços do agendador interno.
+- Chamam os mesmos serviços do agendador interno. `/api/cron/notify` também reagenda o próximo despertar (`ensureWake`): é o que refaz o encadeamento se ele quebrou.
 - Saída: `{ "sent": n }` ou `{ "checked": n }`.
 - **Revalidação de links:** verifica até 100 faixas **ainda não liberadas** (e de rascunhos), a de `linkCheckedAt` mais antigo primeiro e as nunca checadas na frente, consultando só o oEmbed de cada link (401, 403 e 404 quebram; rede fora e erro do serviço não provam nada). A faixa fica `broken` se **qualquer** um dos seus links quebrou, `ok` se todos abriram; se algum não pôde ser checado e nenhum quebrou, o estado fica como estava e só a data anda. Não é uma edição: `updatedAt` não muda, e o resultado de um link que o criador trocou no meio da checagem é descartado. Tirar um link volta o estado a `unknown`. No Docker roda a cada 6 horas; na Vercel, uma vez por dia (`vercel.json`).
 

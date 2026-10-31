@@ -11,6 +11,14 @@ vi.mock("./revalidate-links", () => ({
   revalidateLinks: (...args: unknown[]) => revalidateLinks(...args),
 }));
 
+const ensureWake = vi.fn();
+const disableWake = vi.fn();
+const enableTimerWake = vi.fn(() => disableWake);
+vi.mock("./wake", () => ({
+  ensureWake: (...args: unknown[]) => ensureWake(...args),
+  enableTimerWake: () => enableTimerWake(),
+}));
+
 import { singleFlight, startScheduler } from "./scheduler";
 
 const FIVE_MINUTES = 5 * 60 * 1000;
@@ -62,6 +70,9 @@ describe("startScheduler", () => {
     vi.setSystemTime(new Date("2026-12-01T11:00:00Z"));
     notifyReleases.mockReset().mockResolvedValue({ sent: 0 });
     revalidateLinks.mockReset().mockResolvedValue({ checked: 0 });
+    ensureWake.mockReset().mockResolvedValue(null);
+    disableWake.mockReset();
+    enableTimerWake.mockClear();
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -83,6 +94,22 @@ describe("startScheduler", () => {
     expect(notifyReleases).toHaveBeenCalledTimes(2);
     expect(notifyReleases.mock.calls[1]![0]).toEqual(new Date("2026-12-01T11:10:00Z"));
     stop();
+  });
+
+  it("liga o despertar exato, agenda o primeiro na partida e o desliga ao parar", async () => {
+    const stop = startScheduler();
+    expect(enableTimerWake).toHaveBeenCalledOnce();
+    expect(ensureWake).toHaveBeenCalledOnce();
+    expect(ensureWake.mock.calls[0]![0]).toEqual(new Date("2026-12-01T11:00:00Z"));
+
+    // A cada 5 minutos, depois de avisar, refaz o encadeamento (rede de segurança).
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
+    expect(ensureWake).toHaveBeenCalledTimes(2);
+    expect(ensureWake.mock.calls[1]![0]).toEqual(new Date("2026-12-01T11:05:00Z"));
+
+    expect(disableWake).not.toHaveBeenCalled();
+    stop();
+    expect(disableWake).toHaveBeenCalledOnce();
   });
 
   it("uma execução lenta não é sobreposta pela seguinte", async () => {

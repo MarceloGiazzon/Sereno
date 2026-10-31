@@ -2,6 +2,7 @@ import { getNow } from "@/server/clock";
 import { handle, locked, notFound, unauthorized } from "@/server/http/errors";
 import { isUuid, json, readJson, rejectCrossSite } from "@/server/http/respond";
 import { adminAction } from "@/server/http/schemas";
+import { wakeAfterChange } from "@/server/jobs/wake";
 import { adminEnabled, bearerToken, checkAdminToken } from "@/server/security/admin";
 import { moderate } from "@/server/services/reports";
 
@@ -33,5 +34,6 @@ export const POST = handle(async (request: Request, { params }: Context) => {
         : "Só uma playlist removida pode ser restaurada.",
     );
   }
+  await wakeAfterChange(); // restaurar devolve as assinaturas da playlist à fila de avisos
   return json({ ok: true, status: result.status });
 });
