@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_TRACK_ARTIST, MAX_TRACK_TITLE } from "../../core/limits";
 import { resetEnvForTests } from "../env";
 import { HttpError } from "../http/errors";
-import { MAX_SHORT_LINK_HOPS, resolveLink, TIMEOUT_MS } from "./links";
+import { checkLinkAvailability, MAX_SHORT_LINK_HOPS, resolveLink, TIMEOUT_MS } from "./links";
 
 const YT_ID = "dQw4w9WgXcQ";
 const SP_ID = "4uLU6hMCjMI75M1A2tKUQC";
@@ -356,5 +356,47 @@ describe("resolveLink · entrada e modo de teste", () => {
     resetEnvForTests();
     routes.set(YT_OEMBED, json(ytBody));
     expect((await resolveLink(`https://youtu.be/${YT_ID}`)).title).toBe("Never Gonna Give You Up");
+  });
+});
+
+describe("checkLinkAvailability", () => {
+  it("200 do oEmbed: ok, consultando só o endereço de oEmbed da plataforma", async () => {
+    routes.set(YT_OEMBED, json(ytBody));
+    routes.set(SP_OEMBED, json(spBody));
+    expect(await checkLinkAvailability("youtube", YT_ID)).toBe("ok");
+    expect(await checkLinkAvailability("spotify", SP_ID)).toBe("ok");
+    expect(calls.map((call) => call.url)).toEqual([YT_OEMBED, SP_OEMBED]);
+  });
+
+  it("401, 403 e 404 (privado, removido, sem incorporação): broken", async () => {
+    for (const status of [401, 403, 404]) {
+      routes.set(YT_OEMBED, json({}, status));
+      expect(await checkLinkAvailability("youtube", YT_ID), String(status)).toBe("broken");
+    }
+    routes.set(SP_OEMBED, json({}, 404));
+    expect(await checkLinkAvailability("spotify", SP_ID)).toBe("broken");
+  });
+
+  it("erro do serviço, limite de uso, rede fora e tempo esgotado não provam nada: unreachable", async () => {
+    for (const status of [400, 429, 500, 502, 503]) {
+      routes.set(YT_OEMBED, json({}, status));
+      expect(await checkLinkAvailability("youtube", YT_ID), String(status)).toBe("unreachable");
+    }
+    routes.set(YT_OEMBED, new Error("rede fora"));
+    expect(await checkLinkAvailability("youtube", YT_ID)).toBe("unreachable");
+    routes.set(YT_OEMBED, new DOMException("tempo esgotado", "TimeoutError"));
+    expect(await checkLinkAvailability("youtube", YT_ID)).toBe("unreachable");
+  });
+
+  it("um redirecionamento não é seguido (nem vira ok): unreachable", async () => {
+    routes.set(YT_OEMBED, redirect("https://evil.example/"));
+    expect(await checkLinkAvailability("youtube", YT_ID)).toBe("unreachable");
+  });
+
+  it("com SERENO_FAKE_OEMBED não sai para a rede", async () => {
+    vi.stubEnv("SERENO_FAKE_OEMBED", "1");
+    resetEnvForTests();
+    expect(await checkLinkAvailability("youtube", YT_ID)).toBe("ok");
+    expect(calls).toEqual([]);
   });
 });

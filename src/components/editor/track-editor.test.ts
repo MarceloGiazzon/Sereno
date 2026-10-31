@@ -419,3 +419,31 @@ describe("letra e tradução", () => {
     expect(saved.translation("nova")).toEqual({ lang: "pt-BR", body: "nova" });
   });
 });
+
+describe("aviso de link indisponível (T45)", () => {
+  const broken = makeTrack(2, { linkStatus: "broken" });
+  const view = makeView([makeTrack(1), broken, makeTrack(3)]);
+
+  it("faixa que ainda pode mudar: selo de aviso no cabeçalho e a explicação", () => {
+    const html = renderTrack(view, broken);
+    expect(html).toContain('<span class="badge badge--warn"');
+    expect(html).toContain("Link indisponível");
+    expect(html).toContain("Troque o link antes de a faixa chegar.");
+    expect(html).toMatch(/class="callout callout--warn"[^>]*role="note"/);
+  });
+
+  it("ok, não checado ou liberada: nada de aviso", () => {
+    for (const track of [
+      makeTrack(2, { linkStatus: "ok" }),
+      makeTrack(2, { linkStatus: "unknown" }),
+      makeTrack(2, { linkStatus: "broken", editable: false }),
+    ]) {
+      const html = renderTrack(makeView([makeTrack(1), track]), track);
+      expect(html, track.linkStatus + track.editable).not.toContain("Link indisponível");
+    }
+  });
+
+  it("playlist removida: sem aviso (ninguém mais troca o link)", () => {
+    expect(renderTrack(view, broken, { readOnly: true })).not.toContain("Link indisponível");
+  });
+});

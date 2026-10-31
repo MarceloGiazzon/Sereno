@@ -1,7 +1,10 @@
 import { notifyReleases } from "./notify-releases";
+import { revalidateLinks } from "./revalidate-links";
 
 /** O aviso de liberação roda a cada 5 minutos (02, "Agendador"). */
 const NOTIFY_EVERY_MS = 5 * 60 * 1000;
+/** A checagem de links roda a cada 6 horas. */
+const REVALIDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Executa `job` sem sobrepor: se a execução anterior ainda não terminou (um serviço de push
@@ -26,14 +29,18 @@ export function singleFlight(name: string, job: () => Promise<unknown>): () => P
 
 /**
  * Agendador interno da instância Docker (02, "Agendamento"). Roda `notifyReleases` a cada 5
- * minutos; a T45 acrescenta a revalidação de links. A liberação das faixas não depende dele: o
+ * minutos e `revalidateLinks` a cada 6 horas. A liberação das faixas não depende dele: o
  * estado é calculado sempre a partir do tempo. Devolve a função que o para.
  */
 export function startScheduler(): () => void {
   const notify = singleFlight("notify", () => notifyReleases(new Date()));
-  const timer = setInterval(() => void notify(), NOTIFY_EVERY_MS);
-  // O intervalo não deve manter o processo vivo sozinho (testes, encerramento).
-  timer.unref();
+  const revalidate = singleFlight("revalidate-links", () => revalidateLinks(new Date()));
+  const timers = [
+    setInterval(() => void notify(), NOTIFY_EVERY_MS),
+    setInterval(() => void revalidate(), REVALIDATE_EVERY_MS),
+  ];
+  // Os intervalos não devem manter o processo vivo sozinhos (testes, encerramento).
+  for (const timer of timers) timer.unref();
   console.log("agendador iniciado");
-  return () => clearInterval(timer);
+  return () => timers.forEach((timer) => clearInterval(timer));
 }

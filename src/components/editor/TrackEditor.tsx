@@ -27,6 +27,7 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
   const { view } = state;
   const scope = trackScope(track.id);
   const editable = track.editable && !readOnly;
+  const linkBroken = track.linkStatus === "broken" && editable;
   const moveKey = fieldKey(scope, "move");
   const removeKey = fieldKey(scope, "remove");
   const note = bind(scope, "note");
@@ -75,6 +76,11 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
             {date ? (
               <span className="track-editor__date" style={{ display: "block" }}>
                 {date}
+              </span>
+            ) : null}
+            {linkBroken ? (
+              <span className="badge badge--warn" style={{ marginTop: "var(--space-1)" }}>
+                {t("editor.linkBroken")}
               </span>
             ) : null}
           </span>
@@ -144,6 +150,13 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
           <div className="callout" role="note">
             <Icon name="lock" />
             <span>{t("editor.trackLocked")}</span>
+          </div>
+        ) : null}
+
+        {linkBroken ? (
+          <div className="callout callout--warn" role="note">
+            <Icon name="info" />
+            <span>{t("editor.linkBrokenHelp")}</span>
           </div>
         ) : null}
 

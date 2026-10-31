@@ -300,3 +300,30 @@ describe("playlist removida pela moderação (D-005)", () => {
     expect(articles(html).every((a) => a.includes("track-editor--collapsed"))).toBe(true);
   });
 });
+
+describe("faixa recolhida com link indisponível (T45)", () => {
+  const tracks = [
+    makeTrack(1, { note: "Um bilhete com várias palavras aqui." }),
+    makeTrack(2, { linkStatus: "broken", note: "Outro bilhete com várias palavras." }),
+    makeTrack(3, { linkStatus: "broken" }),
+    makeTrack(4, { linkStatus: "ok" }),
+  ];
+  const list = articles(render(makeView(tracks, { title: "Dez" })));
+
+  it("o selo aparece só na faixa com o link quebrado, no lugar do 'Sem bilhete'", () => {
+    expect(list[1]).toContain("Link indisponível");
+    expect(list[1]).toContain("badge badge--warn");
+    expect(list[2]).toContain("Link indisponível");
+    expect(list[2]).not.toContain("Sem bilhete");
+    expect(list[3]).not.toContain("Link indisponível");
+    expect(list[3]).toContain("Sem bilhete");
+    expect(list[0]).not.toContain("Link indisponível");
+  });
+
+  it("playlist removida: nenhuma faixa mostra o selo (ninguém mais troca o link)", () => {
+    const removed = articles(
+      render(makeView(tracks, { title: "Dez", status: "removed", slug: "dez-k7qx9m2p" })),
+    );
+    for (const article of removed) expect(article).not.toContain("Link indisponível");
+  });
+});

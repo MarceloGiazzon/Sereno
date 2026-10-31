@@ -1,5 +1,5 @@
-import { and, asc, count, eq, gt, sql } from "drizzle-orm";
-import { tracks, type Track } from "../db/schema";
+import { and, asc, count, eq, gt, ne, sql } from "drizzle-orm";
+import { playlists, tracks, type Playlist, type Track } from "../db/schema";
 import type { Executor } from "./executor";
 
 export type NewTrack = Omit<
@@ -154,4 +154,50 @@ export async function reorder(
       throw new Error("reorder: a lista de IDs não cobre todas as faixas da playlist");
     }
   });
+}
+
+/**
+ * Faixas de playlists não removidas, a de checagem mais antiga primeiro (as nunca checadas na
+ * frente). Quem filtra as já liberadas é o chamador, que sabe o calendário.
+ */
+export async function listForLinkCheck(
+  db: Executor,
+  limit: number,
+  offset: number,
+): Promise<{ track: Track; playlist: Playlist }[]> {
+  return db
+    .select({ track: tracks, playlist: playlists })
+    .from(tracks)
+    .innerJoin(playlists, eq(playlists.id, tracks.playlistId))
+    .where(ne(playlists.status, "removed"))
+    .orderBy(sql`${tracks.linkCheckedAt} asc nulls first`, asc(tracks.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * Grava o resultado de uma checagem de links, **só se os links da faixa ainda são os que foram
+ * checados**: se o criador trocou o link no meio, o resultado vale para o link antigo e é descartado.
+ * `status` ausente só atualiza a data. Não mexe em `updatedAt`: não é uma edição.
+ */
+export async function recordLinkCheck(
+  db: Executor,
+  track: Pick<Track, "id" | "youtubeId" | "spotifyId">,
+  status: Track["linkStatus"] | undefined,
+  at: Date,
+): Promise<boolean> {
+  const same = (column: typeof tracks.youtubeId | typeof tracks.spotifyId, id: string | null) =>
+    id === null ? sql`${column} is null` : eq(column, id);
+  const rows = await db
+    .update(tracks)
+    .set({ linkCheckedAt: at, ...(status ? { linkStatus: status } : {}) })
+    .where(
+      and(
+        eq(tracks.id, track.id),
+        same(tracks.youtubeId, track.youtubeId),
+        same(tracks.spotifyId, track.spotifyId),
+      ),
+    )
+    .returning({ id: tracks.id });
+  return rows.length > 0;
 }

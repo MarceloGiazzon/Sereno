@@ -430,8 +430,11 @@ describe("updateTrack", () => {
     await addTrack(token, { url: yt(1), altUrl: sp(1) }, BEFORE);
     const [track] = (await getEditor(token, BEFORE)).tracks;
 
+    expect((await getEditor(token, BEFORE)).tracks[0]!.linkStatus).toBe("ok");
     const view = await updateTrack(token, track!.id, { youtubeUrl: null }, BEFORE);
     expect(view.tracks[0]).toMatchObject({ youtube: null, spotify: { id: spId(1) } });
+    // Sem o link que saiu, o "ok" (ou o "Link indisponível") dele não vale mais: a checagem olha de novo.
+    expect(view.tracks[0]!.linkStatus).toBe("unknown");
 
     await fails(updateTrack(token, track!.id, { spotifyUrl: null }, BEFORE), 400, "VALIDATION");
     await fails(updateTrack(token, track!.id, { spotifyUrl: "  " }, BEFORE), 400, "VALIDATION");

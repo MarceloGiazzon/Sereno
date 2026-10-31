@@ -415,6 +415,11 @@ function trackValues(
   if (edits.youtube || edits.spotify) {
     values.linkStatus = metas.length > 0 ? "ok" : "unknown";
     values.linkCheckedAt = metas.length > 0 ? now : null;
+  } else if (patch.youtubeUrl !== undefined || patch.spotifyUrl !== undefined) {
+    // Tirou um link e não pôs outro: o aviso "Link indisponível" podia ser do que saiu. Volta a
+    // "não sei" e a checagem de links olha de novo (as nunca checadas vão na frente).
+    values.linkStatus = "unknown";
+    values.linkCheckedAt = null;
   }
   if (metas.length > 0) {
     values.title = firstFilled(metas.map((meta) => meta.title)) || track.title;

@@ -68,6 +68,32 @@ export async function resolveLink(input: string): Promise<ResolvedLink> {
   return { platform: "spotify", id, start: 0, music: false, canonicalUrl: spotifyUrl(id), ...meta };
 }
 
+export type LinkAvailability = "ok" | "broken" | "unreachable";
+
+/**
+ * O link ainda abre? É a mesma consulta oEmbed de `resolveLink`, sem ler o corpo. 401, 403 e 404 são
+ * a resposta do serviço para vídeo privado, removido ou que não pode ser incorporado (`broken`);
+ * rede fora do ar, tempo esgotado ou erro do serviço não provam nada (`unreachable`).
+ */
+export async function checkLinkAvailability(
+  platform: "youtube" | "spotify",
+  id: string,
+): Promise<LinkAvailability> {
+  if (env().fakeOembed) return "ok";
+  const url =
+    platform === "youtube"
+      ? `https://www.youtube.com/oembed?url=${encodeURIComponent(youtubeUrl(id))}&format=json`
+      : `https://open.spotify.com/oembed?url=${encodeURIComponent(spotifyUrl(id))}`;
+  try {
+    const response = await request(url, { redirect: "error" });
+    void response.body?.cancel().catch(() => {}); // só o status interessa; solta a conexão sem esperar
+    if (response.ok) return "ok";
+    return [401, 403, 404].includes(response.status) ? "broken" : "unreachable";
+  } catch {
+    return "unreachable";
+  }
+}
+
 /** `spotify.link/…` redireciona para `open.spotify.com/track/…`. Só o `Location` é lido. */
 async function followShortLink(shortUrl: string): Promise<ParsedLink | null> {
   let current = shortUrl;

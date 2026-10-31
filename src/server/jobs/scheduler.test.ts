@@ -6,9 +6,15 @@ vi.mock("./notify-releases", () => ({
   notifyReleases: (...args: unknown[]) => notifyReleases(...args),
 }));
 
+const revalidateLinks = vi.fn();
+vi.mock("./revalidate-links", () => ({
+  revalidateLinks: (...args: unknown[]) => revalidateLinks(...args),
+}));
+
 import { singleFlight, startScheduler } from "./scheduler";
 
 const FIVE_MINUTES = 5 * 60 * 1000;
+const SIX_HOURS = 6 * 60 * 60 * 1000;
 
 describe("singleFlight", () => {
   it("roda o trabalho e diz que rodou", async () => {
@@ -55,6 +61,7 @@ describe("startScheduler", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-01T11:00:00Z"));
     notifyReleases.mockReset().mockResolvedValue({ sent: 0 });
+    revalidateLinks.mockReset().mockResolvedValue({ checked: 0 });
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -93,18 +100,51 @@ describe("startScheduler", () => {
     stop();
   });
 
-  it("o intervalo não mantém o processo vivo sozinho", () => {
+  it("a checagem de links roda a cada 6 horas, com o relógio daquele instante, não na hora", async () => {
+    const stop = startScheduler();
+    await vi.advanceTimersByTimeAsync(SIX_HOURS - 1);
+    expect(revalidateLinks).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(revalidateLinks).toHaveBeenCalledTimes(1);
+    expect(revalidateLinks.mock.calls[0]![0]).toEqual(new Date("2026-12-01T17:00:00Z"));
+    await vi.advanceTimersByTimeAsync(SIX_HOURS);
+    expect(revalidateLinks).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("uma checagem lenta não é sobreposta, e não trava o aviso de liberação", async () => {
+    let finish!: () => void;
+    revalidateLinks.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    const stop = startScheduler();
+    await vi.advanceTimersByTimeAsync(SIX_HOURS);
+    const notifiedBefore = notifyReleases.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 2);
+    expect(notifyReleases.mock.calls.length).toBe(notifiedBefore + 2);
+    expect(revalidateLinks).toHaveBeenCalledTimes(1);
+    // Passam mais 6 horas com a primeira ainda em andamento: a segunda é pulada.
+    await vi.advanceTimersByTimeAsync(SIX_HOURS);
+    expect(revalidateLinks).toHaveBeenCalledTimes(1);
+    finish();
+    await vi.advanceTimersByTimeAsync(SIX_HOURS);
+    expect(revalidateLinks).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("os intervalos não mantêm o processo vivo sozinhos", () => {
     const spy = vi.spyOn(globalThis, "setInterval");
     const stop = startScheduler();
-    const timer = spy.mock.results[0]!.value as { hasRef(): boolean };
-    expect(timer.hasRef()).toBe(false);
+    expect(spy.mock.results).toHaveLength(2);
+    for (const result of spy.mock.results) {
+      expect((result.value as { hasRef(): boolean }).hasRef()).toBe(false);
+    }
     stop();
   });
 
   it("a função devolvida para o agendador", async () => {
     const stop = startScheduler();
     stop();
-    await vi.advanceTimersByTimeAsync(FIVE_MINUTES * 3);
+    await vi.advanceTimersByTimeAsync(SIX_HOURS);
     expect(notifyReleases).not.toHaveBeenCalled();
+    expect(revalidateLinks).not.toHaveBeenCalled();
   });
 });

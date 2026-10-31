@@ -50,6 +50,12 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-013 · O que conta como "link indisponível" e quais faixas a checagem olha
+- **Tarefa:** T45
+- **Contexto:** 10 diz "marque `ok` ou `broken`" para faixas ainda não liberadas, mas não diz o que fazer com uma faixa de dois links em que só um quebrou, com a falha de rede, nem se rascunho entra.
+- **Dúvida:** (1) um link de dois quebrado marca a faixa?; (2) falha de rede marca `broken`?; (3) rascunho entra?
+- **Minha sugestão e status:** decidida em 2026-10-30, **provisoriamente e pela IA**. (1) Sim: qualquer link quebrado marca `broken`, porque o criador quer saber mesmo que o outro toque. (2) Não: só 401, 403 e 404 do oEmbed quebram (os mesmos que `resolveLink` trata como "privado, removido ou sem incorporação"); rede fora, tempo esgotado e 5xx não afirmam nada e só a data da checagem anda, para a faixa não ficar na frente da fila para sempre. (3) Sim: o rascunho não tem faixa liberada, e é nele que o criador mais está montando a lista. Um vídeo que o dono desativa só a incorporação também aparece como `broken`, o que está de acordo com o que o editor já recusa ao adicionar.
+
 ### D-012 · Como a moderação autentica, o que "remover" faz e quem fica sabendo de uma denúncia
 - **Tarefa:** T44
 - **Contexto:** 05 diz só que a moderação existe com `ADMIN_TOKEN`, que a comparação é em tempo constante, que a página lista as denúncias abertas e que as ações são `remove`, `restore` e `resolve-report`. Ficaram em aberto: como a rota autentica, o que acontece com as denúncias quando se remove, como restaurar uma playlist sem denúncia aberta e se alguém é avisado de uma denúncia nova (sem e-mail nem chave de terceiros, regra 5 do AGENTS).

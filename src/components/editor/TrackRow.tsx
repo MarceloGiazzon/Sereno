@@ -11,6 +11,8 @@ export function TrackRow({ track }: { track: EditorTrack }) {
   const { t, dispatch, readOnly } = useEditor();
   const { fallbackText, colors } = coverFallback(track.title, track.artist);
   const noNote = track.note.trim() === "";
+  // Só vale para a que ainda pode mudar: depois da liberação a checagem para e o link não se troca mais.
+  const linkBroken = track.linkStatus === "broken" && track.editable && !readOnly;
   const meta = [track.artist.trim(), platformLabel(track, t), noNote ? null : t("editor.noteReady")]
     .filter(Boolean)
     .join(" · ");
@@ -41,6 +43,8 @@ export function TrackRow({ track }: { track: EditorTrack }) {
           </span>
           {!track.editable && !readOnly ? (
             <span className="badge">{t("editor.released")}</span>
+          ) : linkBroken ? (
+            <span className="badge badge--warn">{t("editor.linkBroken")}</span>
           ) : noNote && !readOnly ? (
             <span className="badge badge--warn">{t("editor.noNote")}</span>
           ) : null}

@@ -231,6 +231,9 @@ export const messages = {
   "editor.translation": "Tradução",
   "editor.translationPlaceholder": "Cole a tradução aqui",
   "editor.translationHint": "Para tirar a tradução, apague o texto dela e escolha “Nenhuma”.",
+  "editor.linkBroken": "Link indisponível",
+  "editor.linkBrokenHelp":
+    "Na última checagem, o YouTube ou o Spotify não abriu um dos links desta faixa (o vídeo pode ter ficado privado ou ter sido removido). Troque o link antes de a faixa chegar.",
   "editor.add": "Adicionar faixa",
   "editor.adding": "Adicionando…",
   "editor.addHint": "Aceita youtube.com, youtu.be, music.youtube.com e open.spotify.com/track.",
