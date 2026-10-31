@@ -481,3 +481,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Arquivos:** `src/core/calendar/` (`nextReleaseAfter`), `src/server/jobs/wake.ts`, `scheduler.ts`, `src/app/api/queues/wake/route.ts`, `vercel.json`, as rotas que mudam instantes, `02`, `05`, `09` e `docs/self-hosting.md`.
 - **Passos:** planejar o próximo instante de liberação para quem pediu aviso e agendar um despertar para ele (fila da Vercel; `setTimeout` no Docker); ao acordar, esperar o instante exato, avisar e agendar o seguinte; manter o cron diário como rede de segurança que refaz o encadeamento.
 - **Aceite:** testes provam que o instante agendado é o da próxima faixa, que o aviso não sai antes dele, que um aviso que falhou volta a ser tentado logo e que sem fila nada quebra. 🧑 Depois do deploy: conferir numa playlist de `dayLengthSeconds: 300` que o aviso chega no minuto da faixa.
+
+### T63 🤖 Pronto para a Vercel (proximos-passos.md, fase 0)
+- **Depende de:** T62
+- **Ler antes:** [proximos-passos.md](proximos-passos.md) (fase 0) e o caminho B de `docs/self-hosting.md`.
+- **Arquivos:** `package.json` (`engines`), `src/server/env.ts`, `src/server/db/migrate.ts`, `src/server/http/schemas.ts`, `src/app/api/edit/[token]/route.ts`, `src/app/api/queues/wake/route.ts` e testes, `deploy/docker-compose.prod.yml`, `README.md`, `docs/self-hosting.md`, `09-infra-e-deploy.md`.
+- **Passos:** fixar o Node 24 na Vercel; migrations pela conexão direta da Neon (`DATABASE_URL_UNPOOLED`) quando existir; só acordar a fila quando o `PATCH` da playlist mexe no calendário; criar o cliente da fila só na Vercel (o aviso de região sujava o build no Docker); `name: sereno` no compose; README, 09 e caminho B atualizados (Neon só em Production, Corepack, região, `PUBLIC_URL`, deploy pelo Git).
+- **Aceite:** `pnpm verify` e `pnpm test:int` verdes; teste prova que mudar o título não acorda a fila e mudar o calendário acorda; teste prova que fora da Vercel o cliente da fila nem é criado; `next build` sem o aviso do `QueueClient`.

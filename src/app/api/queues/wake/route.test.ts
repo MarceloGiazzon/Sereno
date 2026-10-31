@@ -25,10 +25,11 @@ const request = () => new Request("http://127.0.0.1:3000/api/queues/wake", { met
 describe("POST /api/queues/wake", () => {
   beforeEach(() => runWake.mockReset().mockResolvedValue({ sent: 0 }));
 
-  it("fora da Vercel a rota não existe e nada roda", async () => {
+  it("fora da Vercel a rota não existe, nada roda e o cliente da fila nem é criado", async () => {
     vercel.value = undefined;
     expect((await POST(request())).status).toBe(404);
     expect(runWake).not.toHaveBeenCalled();
+    expect(captured.body).toBeUndefined();
   });
 
   it("um navegador de outro site é barrado, na Vercel ou não", async () => {

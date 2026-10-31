@@ -15,12 +15,15 @@ export const maxDuration = 120;
  * decide nada: o que fazer sai do banco e do relógio, então uma chamada estranha só repete um aviso
  * que já é idempotente.
  */
-const callback = handleCallback(async () => {
-  await runWake();
-});
+// Criado na primeira chamada, e só na Vercel: criar o cliente da fila no carregamento do módulo
+// avisava "Region not detected" no build do Docker.
+let callback: ((request: Request) => Promise<Response>) | undefined;
 
 export const POST = handle(async (request: Request) => {
   rejectCrossSite(request); // a fila chama de servidor para servidor; só um navegador de outro site seria barrado
   if (env().VERCEL !== "1") throw notFound();
+  callback ??= handleCallback(async () => {
+    await runWake();
+  });
   return callback(request);
 });

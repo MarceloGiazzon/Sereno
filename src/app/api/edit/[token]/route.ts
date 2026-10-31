@@ -2,7 +2,7 @@ import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
 import { wakeAfterChange } from "@/server/jobs/wake";
 import { json, noContent, readJson, rejectCrossSite } from "@/server/http/respond";
-import { playlistPatch } from "@/server/http/schemas";
+import { playlistPatch, touchesCalendar } from "@/server/http/schemas";
 import { deletePlaylist, getEditor, updatePlaylist } from "@/server/services/editor";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,8 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
   const { token } = await params;
   const patch = await readJson(request, playlistPatch);
   const view = await updatePlaylist(token, patch, getNow(request.headers));
-  await wakeAfterChange(); // o calendário pode ter mudado o instante do próximo aviso
+  // Só o calendário muda o instante do próximo aviso; o salvamento automático do título não acorda a fila.
+  if (touchesCalendar(patch)) await wakeAfterChange();
   return json(view);
 });
 

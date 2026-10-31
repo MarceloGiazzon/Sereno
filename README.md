@@ -18,11 +18,11 @@ Quem cria cola links do YouTube ou do Spotify e escreve um bilhete para cada fai
 
 Qualquer pessoa pode hospedar o Sereno. Os passos completos estão em **[docs/self-hosting.md](docs/self-hosting.md)**.
 
-**Na Vercel, de graça** (com um banco Neon; o aviso push roda uma vez por dia):
+**Na Vercel, de graça** (com um banco Neon; o aviso push sai no instante de cada faixa pela Vercel Queues, em beta, e um cron diário é a rede de segurança):
 
 [![Deploy na Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/MarceloGiazzon/Sereno)
 
-Depois de importar, crie o banco em **Storage → Neon** e defina `CRON_SECRET` (o guia explica).
+Depois de importar, crie o banco em **Storage → Neon** (só no ambiente Production) e defina `CRON_SECRET` e `PUBLIC_URL` (o guia explica).
 
 **Numa VPS com Docker** (HTTPS automático com Caddy e avisos push no horário certo):
 

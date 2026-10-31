@@ -206,10 +206,10 @@ Passos (vão para `docs/self-hosting.md`):
 Botão de deploy para o README (T54):
 
 ```md
-[![Deploy na Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/MarceloGiazzon/Sereno&stores=[{"type":"integration","integrationSlug":"neon","productSlug":"neon","protocol":"storage"}])
+[![Deploy na Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/MarceloGiazzon/Sereno)
 ```
 
-O formato do parâmetro `stores` muda de tempos em tempos. Teste o botão e, se não funcionar, use só `repository-url` e explique o passo 3.
+Sem o parâmetro `stores` (D-018): o formato dele muda de tempos em tempos, e o README explica o passo da Neon à mão.
 
 ## CI (`.github/workflows/ci.yml`)
 

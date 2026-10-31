@@ -22,6 +22,7 @@ import {
   reorderBody,
   reportBody,
   resolveLinkBody,
+  touchesCalendar,
   trackPatch,
 } from "./schemas";
 
@@ -156,6 +157,22 @@ describe("playlistPatch", () => {
     expect(ok(playlistPatch, { calendarMode: "fixed" })).toBe(true);
     expect(ok(playlistPatch, { calendarMode: "per_listener" })).toBe(true);
     expect(ok(playlistPatch, { calendarMode: "outro" })).toBe(false);
+  });
+});
+
+describe("touchesCalendar", () => {
+  it("título, descrição e nome não mexem nos instantes; cada campo do calendário mexe", () => {
+    expect(touchesCalendar({ title: "x", description: null, creatorName: "Ana" })).toBe(false);
+    expect(touchesCalendar({})).toBe(false);
+    for (const patch of [
+      { timezone: "America/Sao_Paulo" },
+      { releaseTime: "08:00" },
+      { startDate: "2026-12-01" },
+      { calendarMode: "per_listener" as const },
+      { dayLengthSeconds: 86_400 },
+    ]) {
+      expect(touchesCalendar({ title: "x", ...patch })).toBe(true);
+    }
   });
 });
 

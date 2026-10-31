@@ -140,6 +140,18 @@ export const adminAction = z.discriminatedUnion("action", [
 
 export type CreatePlaylistInput = z.infer<typeof createPlaylistBody>;
 export type PlaylistPatch = z.infer<typeof playlistPatch>;
+
+const CALENDAR_FIELDS = [
+  "timezone",
+  "releaseTime",
+  "startDate",
+  "calendarMode",
+  "dayLengthSeconds",
+] as const satisfies readonly (keyof PlaylistPatch)[];
+
+/** A mudança mexe nos instantes de liberação? (Título e textos não: não há por que replanejar avisos.) */
+export const touchesCalendar = (patch: PlaylistPatch): boolean =>
+  CALENDAR_FIELDS.some((field) => patch[field] !== undefined);
 export type AddTrackInput = z.infer<typeof addTrackBody>;
 export type TrackPatch = z.infer<typeof trackPatch>;
 export type ReportInput = z.infer<typeof reportBody>;

@@ -7,6 +7,8 @@ const bool = z
 
 const schema = z.object({
   DATABASE_URL: z.url(),
+  /** Conexão direta da Neon (a `DATABASE_URL` dela passa pelo pooler); as migrations preferem esta. */
+  DATABASE_URL_UNPOOLED: z.url().optional(),
   PUBLIC_URL: z.url().optional(),
   CREATOR_INVITE_CODE: z.string().min(4).optional(),
   ADMIN_TOKEN: z.string().min(24).optional(),
