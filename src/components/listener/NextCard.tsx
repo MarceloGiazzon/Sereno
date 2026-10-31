@@ -3,7 +3,7 @@ import type { ListenerTrack } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
 import { stackGap } from "../shared/css";
 import { Countdown } from "../shared/Countdown";
-import { isTomorrowLabel, type ListenerFormat } from "./format";
+import { formatLead, isTomorrowLabel, type ListenerFormat } from "./format";
 import { ScrambleNote } from "./ScrambleNote";
 import { RELEASE_GRACE_MS } from "./scramble-timing";
 
@@ -63,7 +63,13 @@ export function NextCard({
         </div>
       </div>
 
-      {track.phase === "locked" ? <p className="text-s muted">{t("listener.noteSoon")}</p> : null}
+      {track.phase === "locked" ? (
+        <p className="text-s muted">
+          {t("listener.noteSoon", {
+            lead: formatLead(Date.parse(track.releaseAt) - Date.parse(track.revealStartAt), t),
+          })}
+        </p>
+      ) : null}
       {reveal ? (
         <>
           {creatorName ? (

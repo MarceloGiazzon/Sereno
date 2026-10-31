@@ -13,7 +13,8 @@ export type ListenerLinks = {
 };
 
 export type ListenerTrack =
-  | { position: number; phase: "locked"; releaseAt: string }
+  /** `revealStartAt`: quando o bilhete começa a aparecer (é só horário; a rota do bilhete já o diz). */
+  | { position: number; phase: "locked"; releaseAt: string; revealStartAt: string }
   | { position: number; phase: "revealing"; releaseAt: string; reveal: RevealPayload | null }
   | {
       position: number;
@@ -135,7 +136,12 @@ export function toListenerView(input: ListenerInput): ListenerView {
     const releaseAt = entry.releaseAt.toISOString();
 
     if (entry.phase === "locked") {
-      return { position: entry.position, phase: "locked", releaseAt };
+      return {
+        position: entry.position,
+        phase: "locked",
+        releaseAt,
+        revealStartAt: entry.revealStartAt.toISOString(),
+      };
     }
 
     const note = notes.get(track.id);

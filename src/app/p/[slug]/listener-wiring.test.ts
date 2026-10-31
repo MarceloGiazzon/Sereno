@@ -95,7 +95,12 @@ const view = (over: Partial<Extract<ListenerView, { kind: "ready" }>> = {}): Lis
       translation: { lang: "pt-BR", body: "tradução" },
       chords: { body: "[C]letra" },
     }),
-    { position: 4, phase: "locked", releaseAt: "2026-12-04T08:00:00.000Z" },
+    {
+      position: 4,
+      phase: "locked",
+      releaseAt: "2026-12-04T08:00:00.000Z",
+      revealStartAt: "2026-12-03T08:00:00.000Z",
+    },
   ],
   ...over,
 });
@@ -257,7 +262,14 @@ describe("o que a tela entrega aos componentes cliente", () => {
     const none = render(
       view({
         playlist: { ...playlist, releasedCount: 0 },
-        tracks: [{ position: 1, phase: "locked", releaseAt: "2026-12-10T08:00:00.000Z" }],
+        tracks: [
+          {
+            position: 1,
+            phase: "locked",
+            releaseAt: "2026-12-10T08:00:00.000Z",
+            revealStartAt: "2026-12-09T08:00:00.000Z",
+          },
+        ],
       }),
     );
     expect(attr(none, "open-buttons")).toEqual([]);

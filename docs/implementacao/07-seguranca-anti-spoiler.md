@@ -36,7 +36,7 @@ O produto depende de uma promessa: **ninguém descobre a música antes da hora.*
 import type { RevealPayload } from "@/core/reveal";
 
 export type ListenerTrack =
-  | { position: number; phase: "locked"; releaseAt: string }
+  | { position: number; phase: "locked"; releaseAt: string; revealStartAt: string } // T66: só horário
   | { position: number; phase: "revealing"; releaseAt: string; reveal: RevealPayload | null }
   | {
       position: number; phase: "released"; releaseAt: string;
@@ -104,7 +104,8 @@ export function toListenerView(input: ListenerInput): ListenerView {
     const e = tl[i]!;
     const releaseAt = e.releaseAt.toISOString();
 
-    if (e.phase === "locked") return { position: e.position, phase: "locked", releaseAt };
+    if (e.phase === "locked")
+      return { position: e.position, phase: "locked", releaseAt, revealStartAt: e.revealStartAt.toISOString() };
 
     const note = notes.get(track.id);
     if (e.phase === "revealing") {

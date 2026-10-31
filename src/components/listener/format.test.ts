@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createListenerFormat, isLatestToday, isTomorrowLabel, langLabel, nextDay } from "./format";
+import { createT } from "@/i18n";
+import {
+  createListenerFormat,
+  formatLead,
+  isLatestToday,
+  isTomorrowLabel,
+  langLabel,
+  nextDay,
+} from "./format";
 
 const HOUR = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -127,5 +135,21 @@ describe("langLabel", () => {
 
   it("não quebra com texto estranho", () => {
     expect(langLabel("")).toBe("");
+  });
+});
+
+describe("formatLead (com quanta antecedência o bilhete aparece)", () => {
+  const t = createT("pt-BR");
+  it("horas ou minutos só quando são exatos; senão, segundos", () => {
+    expect(formatLead(86_400_000, t)).toBe("24 h");
+    expect(formatLead(3_600_000, t)).toBe("1 h");
+    expect(formatLead(300_000, t)).toBe("5 min");
+    expect(formatLead(5_400_000, t)).toBe("90 min");
+    expect(formatLead(60_000, t)).toBe("1 min");
+    expect(formatLead(90_000, t)).toBe("90 s");
+  });
+  it("nunca negativo nem quebrado", () => {
+    expect(formatLead(-5, t)).toBe("0 s");
+    expect(formatLead(299_999.6, t)).toBe("5 min");
   });
 });

@@ -94,6 +94,12 @@ describe("rascunho com faixas", () => {
   ];
   const html = render(makeView(tracks, { title: "Dezembro", creatorName: "Ana" }));
 
+  it("a dica do bilhete diz a antecedência do calendário: 24 h, ou a do dia curto (R-13)", () => {
+    expect(articles(html)[0]).toContain("Aparece embaralhado 24 h antes da faixa");
+    const short = render(makeView(tracks, { title: "Demo", dayLengthSeconds: 300 }));
+    expect(articles(short)[0]).toContain("Aparece embaralhado 5 min antes da faixa");
+  });
+
   it("a primeira faixa vem aberta e as outras recolhidas, em ordem", () => {
     const list = articles(html);
     expect(list).toHaveLength(3);

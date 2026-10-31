@@ -59,7 +59,12 @@ const view: ListenerView = {
   tracks: [
     released,
     { position: 2, phase: "revealing", releaseAt: "2026-12-02T11:00:00.000Z", reveal: null },
-    { position: 3, phase: "locked", releaseAt: "2026-12-03T11:00:00.000Z" },
+    {
+      position: 3,
+      phase: "locked",
+      releaseAt: "2026-12-03T11:00:00.000Z",
+      revealStartAt: "2026-12-02T11:00:00.000Z",
+    },
   ],
 };
 

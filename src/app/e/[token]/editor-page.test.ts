@@ -86,7 +86,14 @@ describe("/e/[token]", () => {
       keys.every(
         (key) =>
           key.startsWith("editor.") ||
-          ["app.brand", "open.copied", "open.copyFailed"].includes(key),
+          [
+            "app.brand",
+            "duration.hours",
+            "duration.minutes",
+            "duration.seconds",
+            "open.copied",
+            "open.copyFailed",
+          ].includes(key),
       ),
     ).toBe(true);
   });

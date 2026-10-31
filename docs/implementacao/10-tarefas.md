@@ -503,3 +503,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Passos:** `notifyReleases` devolve `due`, `sent`, `failed` e `gone`; cada origem grava a última execução em `instance_settings` e `ensureWake` grava o despertar planejado, sem nunca derrubar o aviso; o `/admin` mostra cada origem, o próximo despertar, as assinaturas e um selo (em dia, ninguém assinou, atrasado, com falhas).
 - **Aceite:** testes da regra do selo (26 h, 15 min, falhas), da tela e do registro com o banco (uma linha por chave, valor estranho ignorado, falha ao gravar não escapa); o cron responde e registra as contagens; sem migration.
 
+### T66 🤖 A antecedência do bilhete com dias curtos (R-13, item 3)
+- **Depende de:** T64
+- **Ler antes:** [REVISOES.md](REVISOES.md) R-13, [07](07-seguranca-anti-spoiler.md) (`ListenerTrack`), [06](06-telas-e-componentes.md) (textos).
+- **Arquivos:** `src/server/views/listener.ts` (`revealStartAt` na faixa fechada), `src/core/calendar/calendar.ts` (assinatura de `revealWindowMs`), `src/components/listener/format.ts` (`formatLead`), `NextCard.tsx`, `src/components/editor/TrackEditor.tsx` e `messages.ts`, os três dicionários e testes.
+- **Passos:** a faixa fechada leva `revealStartAt` (só horário, que a rota do bilhete já dava); "O bilhete aparece {lead} antes" e a dica do editor dizem a antecedência de verdade: 24 h, ou a de um dia curto, em horas, minutos ou segundos exatos.
+- **Aceite:** `formatLead` testado; ouvinte e editor com dia de 300 s dizem "5 min"; o formato exato da faixa fechada e a propriedade anti-spoiler atualizados; `anti-spoiler` e `listener-day` verdes.
+

@@ -205,10 +205,15 @@ describe("toListenerView: formato exato de cada fase", () => {
     return view.tracks[pos - 1]!;
   };
 
-  it("locked: só position, phase e releaseAt", () => {
+  it("locked: só position, phase, releaseAt e quando o bilhete começa a aparecer", () => {
     const track = trackAt(5, new Date("2026-12-02T15:00:00Z"));
-    expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt"]);
-    expect(track).toEqual({ position: 5, phase: "locked", releaseAt: "2026-12-05T00:00:00.000Z" });
+    expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt", "revealStartAt"]);
+    expect(track).toEqual({
+      position: 5,
+      phase: "locked",
+      releaseAt: "2026-12-05T00:00:00.000Z",
+      revealStartAt: "2026-12-04T00:00:00.000Z",
+    });
   });
 
   it("revealing: position, phase, releaseAt e reveal, com chaves exatas no payload", () => {
@@ -643,7 +648,10 @@ describe("toListenerView: propriedade com playlists e relógios aleatórios", ()
           for (const value of allSecrets(secretsOf(pos))) expect(json).not.toContain(value);
 
           if (track.phase === "locked") {
-            expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt"]);
+            expect(sortedKeys(track)).toEqual(["phase", "position", "releaseAt", "revealStartAt"]);
+            // A revelação ainda não começou: o horário dela é futuro e vem antes da liberação.
+            expect(Date.parse(track.revealStartAt)).toBeGreaterThan(now.getTime());
+            expect(Date.parse(track.revealStartAt)).toBeLessThan(Date.parse(track.releaseAt));
             for (const w of words) expect(json).not.toContain(w + '"');
             continue;
           }

@@ -59,7 +59,7 @@ export const messages = {
   "listener.next": "Próxima · faixa {n}",
   "listener.arrivesIn": "Chega em",
   "listener.noteRevealing": "O bilhete de {name} está se organizando. Quando a música chegar, ele estará inteiro.",
-  "listener.noteSoon": "O bilhete aparece 24 h antes da música.",
+  "listener.noteSoon": "O bilhete aparece {lead} antes da música.", // T66: {lead} = "24 h", ou "5 min" num dia curto
   "listener.allTracks": "Todas as faixas",
   "listener.releasedOf": "{n} de {total} liberadas",
   "listener.locked": "Fechada",
@@ -92,7 +92,7 @@ export const messages = {
   "editor.addDay": "Adicionar o dia {n}",
   "editor.pastePlaceholder": "Cole um link do YouTube ou do Spotify",
   "editor.note": "Bilhete",
-  "editor.noteHint": "Aparece embaralhado 24 h antes da faixa e se organiza até a hora em que ela chega.",
+  "editor.noteHint": "Aparece embaralhado {lead} antes da faixa e se organiza até a hora em que ela chega.",
   "editor.editLinkWarning": "Guarde o link de edição. Sem conta, ele é a única forma de alterar esta playlist. Não compartilhe com quem vai ouvir.",
   "ics.summary": "Sereno · faixa {n} de “{title}”",
   "ics.description": "Uma nova música chegou.",

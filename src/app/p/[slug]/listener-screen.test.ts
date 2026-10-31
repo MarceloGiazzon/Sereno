@@ -177,6 +177,12 @@ describe("estado: antes da primeira faixa", () => {
     expect(far).toContain('<p class="countdown">10 dias</p>');
   });
 
+  it("com dias curtos de demonstração, o texto diz a antecedência de verdade (R-13)", () => {
+    const short = render(view(3, T0 - 10 * DAY, { playlist: { dayLengthSeconds: 300 } }));
+    expect(short).toContain("O bilhete aparece 5 min antes da música.");
+    expect(short).not.toContain("24 h");
+  });
+
   it("mostra a contagem com a hora do servidor e a capa de cadeado", () => {
     expect(revealing).toContain('<p class="countdown">12:00:00</p>');
     expect(revealing).toContain("Chega em");

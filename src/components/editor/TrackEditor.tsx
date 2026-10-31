@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { revealWindowMs } from "@/core/calendar";
 import { MAX_TRACK_ARTIST, MAX_TRACK_TITLE } from "@/core/limits";
 import type { EditorTrack } from "@/server/views/editor";
 import { Icon } from "../icons/Icon";
+import { formatLead } from "../listener/format";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
 import { canMove, noteMode, trackScope } from "./editor-state";
@@ -180,7 +182,7 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
           className="textarea--serif"
           maxLength={view.limits.maxNote}
           disabled={!editable}
-          hint={t("editor.noteHint")}
+          hint={t("editor.noteHint", { lead: formatLead(revealWindowMs(view.playlist), t) })}
           counter={
             <span className="text-xs subtle">
               {t("editor.noteCount", { n: note.value.length, max: view.limits.maxNote })}

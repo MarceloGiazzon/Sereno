@@ -5,12 +5,16 @@ export type Messages = Partial<Record<MessageKey, string>>;
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 /**
- * As chaves que o editor usa: tudo de `editor.*`, a marca do cabeçalho e os rótulos de "Copiar". Um
+ * As chaves que o editor usa: tudo de `editor.*`, a marca do cabeçalho, os rótulos de "Copiar" e as
+ * unidades da antecedência do bilhete (`formatLead`). Um
  * texto novo fora destas famílias precisa entrar aqui, senão o editor o mostra como a chave crua (o
  * teste `messages.test.ts` confere todos os `t("…")` dos componentes).
  */
 export const EDITOR_MESSAGE_KEYS: readonly MessageKey[] = [
   "app.brand",
+  "duration.hours",
+  "duration.minutes",
+  "duration.seconds",
   "open.copied",
   "open.copyFailed",
 ];

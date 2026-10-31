@@ -48,7 +48,10 @@ export const messages: Dictionary = {
   "listener.arrivesIn": "Llega en",
   "listener.noteRevealing":
     "La nota de {name} se está ordenando. Cuando llegue la canción, estará completa.",
-  "listener.noteSoon": "La nota aparece 24 h antes de la canción.",
+  "duration.hours": "{n} h",
+  "duration.minutes": "{n} min",
+  "duration.seconds": "{n} s",
+  "listener.noteSoon": "La nota aparece {lead} antes de la canción.",
   "listener.allTracks": "Todas las canciones",
   "listener.releasedOf": "{n} de {total} liberadas",
   "listener.locked": "Cerrada",
@@ -189,7 +192,7 @@ export const messages: Dictionary = {
   "editor.pastePlaceholder": "Pega un enlace de YouTube o de Spotify",
   "editor.note": "Nota",
   "editor.noteHint":
-    "Aparece desordenada 24 h antes de la canción y se va ordenando hasta la hora en que llega.",
+    "Aparece desordenada {lead} antes de la canción y se va ordenando hasta la hora en que llega.",
   "editor.editLinkWarning":
     "Guarda el enlace de edición. Sin cuenta, es la única forma de modificar esta playlist. No lo compartas con quien va a escuchar.",
   "editor.heading": "Una canción por día, a tu manera",

@@ -1,4 +1,5 @@
 import { DAY_SECONDS } from "@/core/calendar";
+import type { Translate } from "@/i18n";
 
 const DAY_MS = DAY_SECONDS * 1000;
 
@@ -84,4 +85,16 @@ export function isTomorrowLabel(fmt: ListenerFormat, releaseAtIso: string): bool
 /** `es` → `ES`, `pt-BR` → `PT`: o código da língua de uma letra, para o rótulo da aba. */
 export function langLabel(lang: string): string {
   return (lang.split("-")[0] ?? lang).toUpperCase();
+}
+
+/**
+ * Com quanta antecedência o bilhete aparece: "24 h" num dia de verdade, "5 min" num dia curto de
+ * demonstração. Horas ou minutos só quando são exatos; senão, segundos. Sai do dicionário, e não do
+ * `Intl`, porque o editor o mostra antes da hidratação e o texto tem de ser o mesmo no Node e no navegador.
+ */
+export function formatLead(ms: number, t: Translate): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds > 0 && seconds % 3600 === 0) return t("duration.hours", { n: seconds / 3600 });
+  if (seconds > 0 && seconds % 60 === 0) return t("duration.minutes", { n: seconds / 60 });
+  return t("duration.seconds", { n: seconds });
 }

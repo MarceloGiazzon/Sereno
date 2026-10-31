@@ -95,6 +95,10 @@ describe("dicionários", () => {
     "app.name",
     "app.brand",
     "report.count",
+    // Símbolos de unidade, iguais nas três línguas.
+    "duration.hours",
+    "duration.minutes",
+    "duration.seconds",
     "editor.noteCount",
     "editor.platform.youtube",
     "editor.platform.ytMusic",

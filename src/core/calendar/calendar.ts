@@ -37,7 +37,7 @@ export function releaseAt(cfg: CalendarConfig, position: number, listenerStarted
     .toJSDate();
 }
 
-export function revealWindowMs(cfg: CalendarConfig): number {
+export function revealWindowMs(cfg: Pick<CalendarConfig, "dayLengthSeconds">): number {
   return Math.min(cfg.dayLengthSeconds, DAY_SECONDS) * 1000;
 }
 
