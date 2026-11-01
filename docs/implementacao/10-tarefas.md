@@ -545,3 +545,59 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Arquivos:** `eslint.config.mjs`, `src/lint-boundaries.test.ts` (novo), `02-arquitetura.md`.
 - **Passos:** um teste que passa texto de arquivos imaginários ao ESLint do projeto e confere o que é recusado; cobre `core` puro, `server` sem interface e componentes só com `import type` das views, e fecha as três lacunas: (1) componente que importa o servidor por caminho relativo (`../../server/…`), (2) página ou rota do ouvinte (`src/app/p`, `src/app/api/p`) que importa `repos` ou `db` direto (o tipo do esquema e os testes podem), (3) `seededRandom` em qualquer código que não seja teste (por qualquer caminho, com ou sem `as`, ou `import *`).
 - **Aceite:** o teste cobre cada regra nos dois sentidos (recusa e aceita); `pnpm lint` segue sem erro; mutações na configuração pegas.
+
+## M5 · O presente que fica (proposta de 2026-11-01)
+
+Escrito a partir da linha da fase 3 de [proximos-passos.md](proximos-passos.md). As escolhas que só a pessoa pode fazer estão marcadas como **provisórias** e reunidas na R-17 de [REVISOES.md](REVISOES.md). **Nenhum código do M5 entra antes do sim da pessoa à R-17.**
+
+Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e podem ser feitas antes de dezembro. T76 e T77 mexem nos instantes (dia N+1 e despertar) e **não** entram de 1 a 25/12. T78 depende de uma decisão de privacidade e moderação e vem por último.
+
+### T72 🤖 Exportar a playlist
+- **Depende de:** T25, T60
+- **Ler antes:** [03](03-modelo-de-dados.md) ("Dados de exemplo"), [05](05-api.md) (rotas do editor), `src/server/services/seed.ts`.
+- **Arquivos:** `src/server/services/playlist-file.ts` (novo: o esquema do arquivo, tirado de `seed.ts`, que passa a importá-lo), `src/server/services/export.ts` (novo), `src/app/api/edit/[token]/export/route.ts` (novo), `src/components/editor/SharePanel.tsx` (botão), os três dicionários, `03` e `05`, testes.
+- **Passos:** o arquivo é o mesmo JSON do `pnpm seed:json`, com `"version": 1` e dois acréscimos opcionais: `chords` (a cifra, que o seed não tinha) e `dayLengthSeconds`. Título e artista da faixa passam a ser opcionais no esquema (a busca automática já existe desde a T23). `GET /api/edit/:token/export` devolve `Content-Disposition: attachment; filename="sereno-<slug>.json"`, `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. Os links saem montados dos IDs (`youtube.com/watch?v=…&t=…`, `music.youtube.com` quando for o caso, `open.spotify.com/track/…`). **Provisório:** o arquivo não leva slug, token, status, ouvintes, assinaturas, denúncias nem a permutação do bilhete.
+- **Aceite:** ida e volta: exportar e semear de novo dá as mesmas faixas, bilhetes, letras, traduções e cifras; o arquivo não contém o token, o slug nem `initialOrder`/`settleOrder`; token errado dá 404; o seed antigo (sem `version`) continua aceito.
+
+### T73 🤖 Duplicar e importar
+- **Depende de:** T72, T34
+- **Ler antes:** [05](05-api.md) (`POST /api/playlists`, limites por IP, `CREATOR_INVITE_CODE`), [06](06-telas-e-componentes.md) (página inicial e "Minhas playlists").
+- **Arquivos:** `src/server/services/import.ts` (novo, sobre `playlist-file.ts`), `src/app/api/playlists/import/route.ts` (novo), `src/app/api/edit/[token]/duplicate/route.ts` (novo), `src/components/home/` (botão "Importar arquivo"), `SharePanel.tsx` (botão "Duplicar"), os três dicionários, `05`, testes.
+- **Passos:** importar recebe o JSON (até 1 MB) e cria um **rascunho** novo, com slug e token novos, numa transação; duplicar faz o mesmo a partir da playlist do token, sem passar arquivo pelo navegador. Os dois seguem as regras do `POST /api/playlists`: o mesmo limite por IP, o código de convite quando existir, a mesma origem. O bilhete é preparado de novo (`prepareNote`, sorteio novo). O link de edição volta uma vez só e entra em "Minhas playlists". **Provisório:** o título duplicado ganha o sufixo "(cópia)" na língua de quem pediu, e a data de início importada fica como veio (num rascunho tudo se edita).
+- **Aceite:** um arquivo inválido devolve 400 com os erros por campo, traduzidos (T67), e nada é gravado; a cópia não herda ouvintes, assinaturas nem denúncias; o sorteio da cópia é outro; a playlist removida pela moderação não pode ser duplicada (410); com `CREATOR_INVITE_CODE`, sem o código dá 403.
+
+### T74 🤖 Encarte para ler e imprimir
+- **Depende de:** T24, T43, T60
+- **Ler antes:** [07](07-seguranca-anti-spoiler.md) (regras 1 e 4), [06](06-telas-e-componentes.md) (lista de faixas, `LyricsTabs`), `mockup/`.
+- **Arquivos:** `src/app/p/[slug]/encarte/page.tsx` (novo), `src/components/listener/Booklet.tsx` (novo), `src/styles/print.css` (novo, `@media print`), link na lista de faixas, os três dicionários, testes e `e2e/anti-spoiler.spec.ts` (mais uma rota).
+- **Passos:** uma página só de leitura, montada **só** da `ListenerView` (nenhuma consulta nova): capa da playlist, depois cada faixa liberada com título, artista, bilhete, letra, tradução e cifra, e um botão "Imprimir" (`window.print()`). As faixas fechadas aparecem como "Faixa 7 · chega em 7/12", sem nada da música. No modo presente, vale o cookie, como na página da playlist. `force-dynamic`.
+- **Aceite:** o teste de vazamento da `ListenerView` roda também sobre o HTML do encarte (nada de faixa fechada ou em revelação: nem o bilhete embaralhado entra); a impressão no Chrome a 390 px e em A4 não corta letra nem acorde; sem cookie no modo presente, a tela "Começar".
+
+### T75 🤖 Feed Atom da playlist
+- **Depende de:** T24, T40
+- **Ler antes:** [07](07-seguranca-anti-spoiler.md) (regras 1, 4 e 11), `src/core/ics/` e a rota `calendario.ics` (o mesmo desenho).
+- **Arquivos:** `src/core/feed/` (novo, puro: `buildAtom(view, urls, now)`), `src/app/p/[slug]/feed.xml/route.ts` (novo), `<link rel="alternate" type="application/atom+xml">` no `generateMetadata` da página, os três dicionários, `07` (o feed entra na lista de saídas), testes.
+- **Passos:** Atom 1.0 escrito à mão, sem dependência nova, com escape de XML testado como o do `.ics`. Uma entrada por faixa **liberada**, com o id estável `urn:sereno:<slug>:<posição>`, o `updated` no `releaseAt`, título e artista, o bilhete e os links. Nenhuma entrada para faixa fechada ou em revelação, nem um "em breve". `Cache-Control: public, max-age` até a próxima liberação (entre 60 s e 1 h). **Provisório:** no modo presente o leitor de feed não tem cookie, então o feed sai só com o cabeçalho da playlist e sem entradas (como o `.ics` sem cookie), e a página não anuncia o feed. Nunca pôr o token do ouvinte na URL do feed.
+- **Aceite:** teste de propriedade: para qualquer `now`, o feed não contém título, artista, IDs nem bilhete de faixa que não esteja `released` (o mesmo gerador dos testes da `ListenerView`); XML válido (parse de volta) com caracteres de controle e `]]>` no bilhete; rascunho e removida dão 404 e 410; um leitor de feed real (por exemplo o do Thunderbird) mostra as entradas. Os dois últimos são 🧑.
+
+### T76 🤖 Epílogo: um bilhete sem música no dia N+1
+- **Depende de:** T75 (fora de 1 a 25/12)
+- **Ler antes:** [04](04-nucleo-de-dominio.md) (calendário), [07](07-seguranca-anti-spoiler.md), [01](01-escopo-e-decisoes.md) (regras de edição).
+- **Arquivos:** `schema.ts` e uma migration (`playlists.epilogue text`, 0–600), `src/core/limits.ts`, `src/server/views/listener.ts` (`epilogue` na view), `views/editor.ts`, `services/editor.ts`, `src/components/editor/` (campo no fim da lista de faixas), `src/components/listener/Epilogue.tsx` (novo), `playlist-file.ts` (o arquivo da T72 leva `epilogue`), os três dicionários, `03`, `05`, `07`, testes.
+- **Passos:** o epílogo libera no instante da posição N+1 do calendário que já existe, sem função nova no `core`. A view leva `{ releaseAt }` antes dessa hora e `{ releaseAt, body }` depois; a contagem regressiva da última faixa passa a apontar para ele. **Provisório:** o epílogo **não** se embaralha (não passa pelo motor da revelação). Antes da hora, só a existência e o horário são públicos. Trava como uma faixa liberada: depois da hora, não se edita.
+- **Aceite:** teste da view: 1 ms antes do instante não há `body`, no instante há; playlist sem epílogo não tem a chave; modo presente pelo `startedAt` do ouvinte; o encarte e o feed mostram o epílogo só depois da hora; `anti-spoiler` e `listener-day` verdes.
+
+### T77 🤖 Epílogo no aviso e no calendário
+- **Depende de:** T76, T62 (fora de 1 a 25/12)
+- **Arquivos:** `src/server/jobs/wake.ts` e `notify-releases.ts` (o instante N+1 entra no planejamento), `src/core/ics/` (um evento a mais), os três dicionários (o texto neutro do aviso: "Um último bilhete chegou em *Título*"), testes.
+- **Passos:** quem assinou o aviso recebe o epílogo como mais uma liberação; o `.ics` ganha um evento para ele; o cron de segurança também o cobre.
+- **Aceite:** testes provam que o despertar seguinte ao da última faixa é o do epílogo, que sem epílogo nada muda, e que o aviso não sai antes da hora.
+
+### T78 🤖 Responder ao bilhete (desligado por padrão)
+- **Depende de:** T44, T69, e o sim da pessoa à R-17 (privacidade e moderação)
+- **Ler antes:** [05](05-api.md) (`POST /api/reports`: o mesmo desenho de limite, origem e campo), [07](07-seguranca-anti-spoiler.md), a página de privacidade (T69).
+- **Arquivos:** `schema.ts` e uma migration (tabela `replies`: `track_id`, `body` até 600, `created_at`; coluna `playlists.replies_enabled boolean default false`), `src/server/repos/replies.ts`, `services/replies.ts`, `src/app/api/p/[slug]/tracks/[position]/reply/route.ts`, `views/editor.ts`, o editor (chave de ligar, lista das respostas por faixa, apagar), `src/components/listener/ReplyForm.tsx`, `PrivacyScreen.tsx` (mais um dado guardado), os três dicionários, `03`, `05`, testes.
+- **Passos:** **provisório:** quem cria liga por playlist (vem desligado) e o operador pode bloquear em toda a instância com `REPLIES_DISABLED=1`. O ouvinte só responde a faixa **liberada** para ele, sem nome e sem conta. Só o link de edição lê as respostas, que nunca aparecem na página pública. Quem cria apaga uma ou todas. Limite de 5 por hora por IP e origem conferida, como a denúncia. Nada de push para quem cria nesta tarefa.
+- **Aceite:** responder a faixa fechada ou em revelação dá 404 (sem confirmar que existe); com a chave desligada ou na instância bloqueada, 404; a resposta é renderizada como texto (teste com HTML); a `ListenerView` e o HTML público não contêm resposta nenhuma; apagar a playlist apaga as respostas (cascade).
+
+**🎯 M5 concluído: o presente fica depois do último dia.**
