@@ -569,7 +569,7 @@ Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e po
 ### T74 🤖 Encarte para ler e imprimir
 - **Depende de:** T24, T43, T60
 - **Ler antes:** [07](07-seguranca-anti-spoiler.md) (regras 1 e 4), [06](06-telas-e-componentes.md) (lista de faixas, `LyricsTabs`), `mockup/`.
-- **Arquivos:** `src/app/p/[slug]/encarte/page.tsx` (novo), `src/components/listener/Booklet.tsx` (novo), `src/styles/print.css` (novo, `@media print`), link na lista de faixas, os três dicionários, testes e `e2e/anti-spoiler.spec.ts` (mais uma rota).
+- **Arquivos:** `src/app/p/[slug]/encarte/page.tsx` (novo), `src/components/listener/Booklet.tsx` (novo) e `PrintButton.tsx` (novo, o único pedaço cliente), `src/styles/print.css` (novo, `@media print`), link na lista de faixas (`ListenerScreen.tsx`), `src/server/test/listener-views.ts` (o montador de views dos testes da tela do ouvinte, que o encarte também usa), os três dicionários, testes e `e2e/anti-spoiler.spec.ts` (mais uma rota).
 - **Passos:** uma página só de leitura, montada **só** da `ListenerView` (nenhuma consulta nova): capa da playlist, depois cada faixa liberada com título, artista, bilhete, letra, tradução e cifra, e um botão "Imprimir" (`window.print()`). As faixas fechadas aparecem como "Faixa 7 · chega em 7/12", sem nada da música. No modo presente, vale o cookie, como na página da playlist. `force-dynamic`.
 - **Aceite:** o teste de vazamento da `ListenerView` roda também sobre o HTML do encarte (nada de faixa fechada ou em revelação: nem o bilhete embaralhado entra); a impressão no Chrome a 390 px e em A4 não corta letra nem acorde; sem cookie no modo presente, a tela "Começar".
 

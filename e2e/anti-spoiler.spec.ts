@@ -11,7 +11,7 @@ import {
 
 // OBRIGATÓRIA (07-seguranca-anti-spoiler.md, "E2E"). Antes da liberação nada que revele a faixa
 // pode sair do servidor, em nenhuma das portas: HTML bruto (com o payload RSC), a API, a rota do
-// bilhete, o .ics e a imagem de compartilhamento. Depois da liberação os dados DEVEM aparecer.
+// bilhete, o .ics, a imagem de compartilhamento e o encarte. Depois da liberação os dados DEVEM aparecer.
 
 const TRACKS: SeedTrack[] = [
   {
@@ -54,7 +54,7 @@ test.afterAll(async () => {
 });
 
 /** Tudo o que um navegador pode baixar sobre a playlist, no relógio dado, como texto. */
-type Door = "html" | "rsc" | "api" | "note2" | "note3" | "ics" | "og";
+type Door = "html" | "rsc" | "api" | "note2" | "note3" | "ics" | "og" | "booklet" | "bookletRsc";
 async function everyDoor(request: APIRequestContext, now: number): Promise<Record<Door, string>> {
   const headers = clockAt(now);
   // A imagem é binária: `latin1` lê byte a byte, sem inventar caracteres; o resto é UTF-8.
@@ -72,6 +72,9 @@ async function everyDoor(request: APIRequestContext, now: number): Promise<Recor
     note3: await get(`/api/p/${slug}/tracks/3/note`),
     ics: await get(`/p/${slug}/calendario.ics`),
     og: await get(`/p/${slug}/opengraph-image`, {}, "latin1"),
+    // O encarte (T74): só as faixas que já chegaram.
+    booklet: await get(`/p/${slug}/encarte`),
+    bookletRsc: await get(`/p/${slug}/encarte`, { RSC: "1" }),
   };
 }
 
@@ -80,6 +83,7 @@ test("antes da liberação da faixa 2 nada dela nem da 3 sai do servidor", async
   const doors = await everyDoor(request, dec(1, 12));
 
   expect(doors.html).toContain(TRACKS[0]!.title); // a porta funciona e a faixa 1 aparece
+  expect(doors.booklet).toContain(TRACKS[0]!.title);
   for (const [door, body] of Object.entries(doors)) {
     for (const secret of [...secretsOf(second), ...secretsOf(third), ...wordsOf(third)]) {
       expect(body, `${door} vazou: ${secret}`).not.toContain(secret);
@@ -116,7 +120,13 @@ test("depois da liberação os mesmos dados aparecem", async ({ request }) => {
     expect(doors[door], door).toContain(second.title);
     expect(doors[door], door).toContain(second.id);
   }
+  // O encarte é para ler: título e bilhete, sem links nem ids das plataformas.
+  for (const door of ["booklet", "bookletRsc"] as const) {
+    expect(doors[door], door).toContain(second.title);
+    expect(doors[door], door).not.toContain(second.id);
+  }
   expect(doors.html).toContain(second.note);
+  expect(doors.booklet).toContain(second.note);
   // A faixa 3 continua fechada.
   for (const [door, body] of Object.entries(doors)) {
     for (const secret of [third.title, third.artist, third.id, third.note]) {

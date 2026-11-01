@@ -131,6 +131,12 @@ export function ListenerScreen({
               {t("listener.releasedOf", { n: playlist.releasedCount, total: playlist.trackCount })}
             </span>
           </div>
+          {/* A prévia do criador não tem encarte: a playlist pode nem estar publicada. */}
+          {!preview && playlist.releasedCount > 0 ? (
+            <p className="text-s">
+              <a href={`/p/${playlist.slug}/encarte`}>{t("booklet.link")}</a>
+            </p>
+          ) : null}
           <DayList
             slug={playlist.slug}
             tracks={tracks}

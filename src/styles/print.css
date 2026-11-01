@@ -1,0 +1,55 @@
+/* O encarte (T74): uma faixa depois da outra, para ler na tela ou imprimir. */
+
+.booklet__tracks {
+  list-style: none;
+  padding: 0;
+}
+
+.booklet__track--released + .booklet__track--released {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--c-line);
+}
+
+.booklet__label {
+  color: var(--c-ink-3);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media print {
+  @page { margin: 16mm 14mm; }
+
+  /* Só o encarte: cabeçalho, rodapé e botões ficam na tela. O arquivo vale para o site todo
+     depois de carregado, então tudo aqui pergunta antes se a página é o encarte. */
+  body:has(.booklet) .app-header,
+  body:has(.booklet) .app-footer,
+  .booklet .no-print { display: none !important; }
+
+  body:has(.booklet) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .page.booklet {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Cada faixa começa numa página; o título não fica sozinho no pé de uma. */
+  .booklet__track--released + .booklet__track--released {
+    break-before: page;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .booklet__track header,
+  .booklet__label { break-after: avoid; }
+  .note,
+  .chords__line { break-inside: avoid; }
+
+  .booklet .lyrics,
+  .booklet .chords__text,
+  .booklet .chords__chord,
+  .booklet .note { color: #000 !important; }
+}

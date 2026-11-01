@@ -1,128 +1,17 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { seededRandom } from "@/core/random";
-import { prepareNote } from "@/core/reveal";
 import { createT } from "@/i18n";
-import type { Playlist, Track, TrackNote, TrackText } from "@/server/db/schema";
-import { toListenerView } from "@/server/views/listener";
 import { ListenerScreen } from "@/components/listener/ListenerScreen";
+import { DAY, HOUR, T0, expectNoSpoilerOf, view } from "@/server/test/listener-views";
 
 // O `StartButton` usa o roteador do app, que não existe fora do Next.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const t = createT("pt-BR");
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const T0 = Date.UTC(2026, 11, 1); // a faixa 1 é liberada em 2026-12-01T00:00Z (fuso UTC, 00:00)
-
-const playlist = (over: Partial<Playlist> = {}): Playlist => ({
-  id: "PLAYLIST_UUID_SEGREDO",
-  slug: "doze-cancoes-k7qx9m2p",
-  editTokenHash: "EDIT_TOKEN_HASH_SEGREDO",
-  title: "Doze canções",
-  description: "Uma música por dia",
-  creatorName: "Ana",
-  timezone: "UTC",
-  releaseTime: "00:00",
-  startDate: "2026-12-01",
-  calendarMode: "fixed",
-  dayLengthSeconds: 86_400,
-  status: "published",
-  publishedAt: new Date("2026-11-20T00:00:00Z"),
-  removedAt: null,
-  createdAt: new Date("2026-11-19T00:00:00Z"),
-  updatedAt: new Date("2026-11-19T00:00:00Z"),
-  ...over,
-});
-
-const secrets = (n: number) => ({
-  title: `SEGREDO_TITULO_${n}`,
-  artist: `SEGREDO_ARTISTA_${n}`,
-  cover: `https://img.example/SEGREDO_CAPA_${n}.jpg`,
-  youtube: `yt${n}_AAAAAAA`,
-  spotify: `SEGREDO_SPOTIFY_${n}`,
-  note: `SEGREDO_BILHETE_${n} alfa beta gama delta epsilon`,
-  lyrics: `SEGREDO_LETRA_${n}`,
-  translation: `SEGREDO_TRADUCAO_${n}`,
-});
-
-function view(
-  count: number,
-  now: number,
-  over: { playlist?: Partial<Playlist>; started?: Date; note?: string } = {},
-) {
-  const tracks: Track[] = [];
-  const notes = new Map<string, TrackNote>();
-  const texts = new Map<string, TrackText[]>();
-  for (let n = 1; n <= count; n++) {
-    const s = { ...secrets(n), ...(over.note === undefined ? {} : { note: over.note }) };
-    const id = `TRACK_UUID_${n}`;
-    const at = new Date("2026-11-19T00:00:00Z");
-    tracks.push({
-      id,
-      playlistId: "PLAYLIST_UUID_SEGREDO",
-      position: n,
-      title: s.title,
-      artist: s.artist,
-      coverUrl: s.cover,
-      youtubeId: s.youtube,
-      youtubeStart: 0,
-      youtubeMusic: false,
-      spotifyId: s.spotify,
-      linkStatus: "ok",
-      linkCheckedAt: null,
-      createdAt: at,
-      updatedAt: at,
-    });
-    notes.set(id, {
-      trackId: id,
-      body: s.note,
-      ...prepareNote(s.note, seededRandom(n)),
-      updatedAt: at,
-    });
-    texts.set(
-      id,
-      (["lyrics", "translation"] as const).map((kind) => ({
-        id: `TEXT_${kind}_${n}`,
-        trackId: id,
-        kind,
-        lang: "pt-BR",
-        body: s[kind],
-        updatedAt: at,
-      })),
-    );
-  }
-  return toListenerView({
-    playlist: playlist(over.playlist),
-    tracks,
-    notes,
-    texts,
-    listenerStartedAt: over.started ?? null,
-    now: new Date(now),
-  });
-}
 
 const render = (v: ReturnType<typeof view>) =>
   renderToStaticMarkup(createElement(ListenerScreen, { view: v, t, locale: "pt-BR" }));
-
-/** Nada de uma faixa ainda não liberada pode estar no HTML (07). */
-function expectNoSpoilerOf(html: string, n: number) {
-  const s = secrets(n);
-  for (const secret of [
-    s.title,
-    s.artist,
-    s.cover,
-    s.youtube,
-    s.spotify,
-    s.note,
-    s.lyrics,
-    s.translation,
-  ]) {
-    expect(html, `faixa ${n}: ${secret}`).not.toContain(secret);
-  }
-  expect(html).not.toContain(`TRACK_UUID_${n}`);
-}
 
 describe("estado: Começar (modo presente, sem início)", () => {
   const v = view(3, T0 + DAY, { playlist: { calendarMode: "per_listener" } });
@@ -480,5 +369,25 @@ describe("sem nome do criador nem descrição", () => {
     expect(html).not.toContain("note__by");
     expect(html).not.toContain("está se organizando");
     expect(html).not.toContain('<p class="muted">');
+  });
+});
+
+describe("T74: link para o encarte", () => {
+  it("aparece na lista de faixas quando alguma já chegou", () => {
+    const html = render(view(3, T0 + HOUR));
+    expect(html).toContain('<a href="/p/doze-cancoes-k7qx9m2p/encarte">Ler o encarte</a>');
+  });
+
+  it("antes da primeira faixa, e na prévia do criador, não aparece", () => {
+    expect(render(view(3, T0 - HOUR))).not.toContain("/encarte");
+    const preview = renderToStaticMarkup(
+      createElement(ListenerScreen, {
+        view: view(3, T0 + HOUR),
+        t,
+        locale: "pt-BR",
+        preview: true,
+      }),
+    );
+    expect(preview).not.toContain("/encarte");
   });
 });

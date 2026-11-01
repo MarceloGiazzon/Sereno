@@ -111,6 +111,7 @@ describe("dicionários", () => {
       "admin.noticesRun.wake",
       "admin.noticesStatus.late",
       "admin.statusPublished",
+      "booklet.print",
       "editor.cancel",
       "editor.chordsPlaceholder",
       "editor.copy",
