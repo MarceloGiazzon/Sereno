@@ -183,6 +183,8 @@ Lidas **somente** em `src/server/env.ts`, validadas com Zod na primeira chamada.
 | `PUBLIC_URL` | não | Vercel: `https://${VERCEL_PROJECT_PRODUCTION_URL}`; senão `http://127.0.0.1:3000` | Links absolutos (OG, `.ics`, push) |
 | `CREATOR_INVITE_CODE` | não | vazio = criação aberta | Exige código para criar playlist |
 | `ADMIN_TOKEN` | não | vazio = `/admin` desligado | Moderação (mínimo de 24 caracteres) |
+| `OPERATOR_NAME` | não | vazio = a página `/privacidade` diz que o operador não se identificou | Nome de quem opera a instância (T69) |
+| `CONTACT_EMAIL` | não | vazio = sem contato na página | E-mail de contato da página `/privacidade` (T69); só vira `mailto:` com a forma de um endereço |
 | `ALLOW_SHORT_DAYS` | não | `0` | `1` permite `dayLengthSeconds` entre 60 e 86400 (demo) |
 | `SPOTIFY_OG_METADATA` | não | `1` | `0` desliga a leitura das meta tags da página do Spotify (artista) |
 | `RUN_MIGRATIONS_ON_START` | não | `0` | `1` aplica migrations no boot (Docker) |

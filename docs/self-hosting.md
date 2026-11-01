@@ -82,11 +82,13 @@ A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compos
 | `PUBLIC_URL`          | A: `https://<DOMAIN>`; B: o domínio de produção da Vercel | Endereço usado nos links absolutos (imagem de compartilhamento, `.ics`, push)                                                                    |
 | `CREATOR_INVITE_CODE` | vazio = qualquer um cria                                  | Se definida (mínimo de 4 caracteres), quem cria uma playlist precisa digitar este código. Útil para uma instância só sua e de quem você convidar |
 | `ADMIN_TOKEN`         | vazio = moderação desligada                               | Liga a página `/admin?token=…`, onde se vê as denúncias e se remove uma playlist. Mínimo de 24 caracteres: `openssl rand -hex 16` serve          |
+| `OPERATOR_NAME`       | vazio = "o operador não se identificou"                   | Seu nome (ou o da organização), que a página `/privacidade` mostra como quem responde pela instância                                             |
+| `CONTACT_EMAIL`       | vazio = "o operador não informou um contato"              | E-mail para dúvidas e pedidos sobre dados pessoais (LGPD), que a página `/privacidade` mostra. Preencha antes de divulgar a instância            |
 | `CRON_SECRET`         | —                                                         | Só no caminho B (veja acima). No A não é preciso: os jobs rodam dentro do app                                                                    |
 | `ALLOW_SHORT_DAYS`    | `0`                                                       | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo)                                             |
 | `SPOTIFY_OG_METADATA` | `1`                                                       | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa                                                 |
 
-**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN` e `ALLOW_SHORT_DAYS`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
+**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL` e `ALLOW_SHORT_DAYS`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
 
 ---
 

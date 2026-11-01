@@ -12,6 +12,9 @@ const schema = z.object({
   PUBLIC_URL: z.url().optional(),
   CREATOR_INVITE_CODE: z.string().min(4).optional(),
   ADMIN_TOKEN: z.string().min(24).optional(),
+  /** Quem opera esta instância e como falar com a pessoa: aparecem na página de privacidade. */
+  OPERATOR_NAME: z.string().trim().max(120).optional(),
+  CONTACT_EMAIL: z.string().trim().max(200).optional(),
   ALLOW_SHORT_DAYS: bool,
   SPOTIFY_OG_METADATA: z
     .enum(["0", "1"])

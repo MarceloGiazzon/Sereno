@@ -517,10 +517,17 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Passos:** cada erro passa a ter uma chave `error.*`; `handle` escolhe a língua pelo pedido (cookie, `Accept-Language`, português) e traduz com as variáveis; `HttpError.message` segue em português para os logs.
 - **Aceite:** o mesmo erro sai em espanhol, inglês e português conforme o pedido; o cookie vale mais que o navegador; sem língua, português (os testes que conferem o texto em português seguem verdes); o erro interno também traduzido.
 
-### T68 🤖 Bilhete não dedutível (D-021, R-11) — na branch `d021-bilhete-nao-dedutivel`
-- **Depende de:** T12, T58, T64; **e do sim da pessoa** para entrar na `main`
+### T68 🤖 Bilhete não dedutível (D-021, R-11)
+- **Depende de:** T12, T58, T64 (entrou na `main` com o sim da pessoa, 2026-10-31)
 - **Ler antes:** [DUVIDAS.md](DUVIDAS.md) D-021, [ADR 0002](../adr/0002-anti-spoiler.md), [04](04-nucleo-de-dominio.md) (motor da revelação).
 - **Arquivos:** `src/core/reveal/` (`state.ts`, `prepare.ts`, `mode.ts`, `index.ts`, testes), `src/core/calendar/` (`maxRevealStartedPosition`), `src/server/views/editor.ts` (`noteEditable`, `noteLockedUpTo`), `src/server/services/editor.ts` (`saveNote`), `src/components/editor/TrackEditor.tsx`, os três dicionários e testes; ADR 0002, 03, 04, 05, 07 e 08.
 - **Passos:** 3 peças soltas até a hora; bordas primeiro; recusar o sorteio que precisaria girar; mínimos 5; travar o bilhete desde que a revelação começou para alguém (só espaços passam, o sorteio fica).
 - **Aceite:** o atacante que só lê os payloads fica sempre com ao menos 2 bilhetes possíveis, e acerta sempre com a regra antiga; mutações no motor e na trava pegas; E2E verdes.
 
+
+### T69 🤖 Página de privacidade (LGPD)
+- **Depende de:** T30, T50
+- **Ler antes:** [proximos-passos.md](proximos-passos.md) (fase 2, item 2), [03](03-modelo-de-dados.md) (o que o banco guarda), [07](07-seguranca-anti-spoiler.md).
+- **Arquivos:** `src/app/privacidade/page.tsx`, `src/components/privacy/PrivacyScreen.tsx`, `src/components/layout/AppFooter.tsx` (link), `src/server/env.ts` (`OPERATOR_NAME`, `CONTACT_EMAIL`), os três dicionários, `deploy/docker-compose.prod.yml`, `.env.example`, `docs/self-hosting.md`.
+- **Passos:** página `/privacidade` nas três línguas com o que o banco guarda, o que fica no aparelho (cookies e armazenamento), os outros serviços (capas, consulta aos links, push, hospedagem), o prazo e os direitos da LGPD. Quem opera e o contato vêm do ambiente (opcionais), porque cada instância tem o seu operador; sem eles a página diz que o operador não se identificou. O e-mail só vira `mailto:` se tiver a forma de um endereço. Link "Privacidade" no rodapé de todas as páginas.
+- **Aceite:** testes da página (seções, contato presente e ausente, e-mail sem forma de endereço e HTML escapados, Vercel e fora dela, três línguas, link no rodapé); mutações pegas; a página não leva nada de playlist.

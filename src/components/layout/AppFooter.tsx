@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AVAILABLE_LOCALES, LOCALE_COOKIE, type Locale, type TFunction } from "@/i18n";
 import { LocaleSwitcher } from "./LocaleSwitcher";
@@ -13,6 +14,9 @@ export function AppFooter({ t, children }: { t: TFunction; children?: ReactNode 
   return (
     <footer className="app-footer">
       <span>{t("app.footer")}</span>
+      <Link href="/privacidade" style={{ color: "inherit" }}>
+        {t("privacy.link")}
+      </Link>
       {children}
       <LocaleSwitcher
         label={t("locale.label")}

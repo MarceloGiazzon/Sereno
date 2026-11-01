@@ -365,4 +365,66 @@ export const messages: Dictionary = {
   "error.onlyRemovedRestore": "Solo una playlist eliminada se puede restaurar.",
   "error.noteRevealing":
     "La nota ya está apareciendo desordenada para quien escucha: ya no se puede cambiar ni quitar.",
+  "privacy.link": "Privacidad",
+  "privacy.title": "Privacidad",
+  "privacy.eyebrow": "Qué se guarda",
+  "privacy.lead":
+    "Sereno no tiene cuentas, anuncios ni estadísticas de uso. Esta página explica qué se guarda de todos modos, dónde y por cuánto tiempo.",
+  "privacy.updated": "Actualizada el {date}.",
+  "privacy.who.title": "Quién responde por esta instancia",
+  "privacy.who.named": "{name} opera esta instancia de Sereno y decide qué se hace con sus datos.",
+  "privacy.who.unnamed":
+    "Sereno es de código abierto y cada instancia tiene quien la opere. El operador de esta todavía no se ha identificado.",
+  "privacy.who.contact": "Para dudas y solicitudes sobre tus datos, escribe a {email}.",
+  "privacy.who.noContact": "El operador todavía no ha indicado un contacto.",
+  "privacy.server.title": "Qué queda en el servidor",
+  "privacy.server.intro": "En la base de datos solo quedan estas cosas:",
+  "privacy.server.playlist":
+    "La playlist: título, descripción, el nombre que quien la creó eligió mostrar (opcional), la zona horaria y la hora de liberación y, de cada canción, título, artista, dirección de la portada, identificadores de YouTube y de Spotify, mensaje y letras.",
+  "privacy.server.editLink":
+    "Del enlace de edición solo se guarda una huella irreversible, nunca el enlace. Quien lo pierde no lo recupera, y el operador tampoco.",
+  "privacy.server.listener":
+    "De quien escucha en el modo presente: un código anónimo por navegador (también solo la huella) y la hora en que empezó. Sin nombre, correo ni IP.",
+  "privacy.server.push":
+    "De quien activa los avisos: la dirección del servicio de notificaciones del navegador, las claves que este entrega y el idioma de la interfaz. Solo existe si la persona lo activa, y desaparece cuando lo desactiva.",
+  "privacy.server.reports":
+    "De las denuncias: el motivo y el texto opcional que escribió la persona. No guardan quién denunció.",
+  "privacy.server.never":
+    "No hay cuenta, correo, teléfono ni cookies de publicidad o de estadística. La IP se lee en el momento, solo en memoria, para limitar abusos, y no va a la base de datos. El proveedor de alojamiento puede registrar los accesos (ver más abajo).",
+  "privacy.device.title": "Qué queda en tu dispositivo",
+  "privacy.device.intro":
+    "Todo esto sirve solo para que la app funcione. Por eso no hay aviso de cookies.",
+  "privacy.device.listenerCookie":
+    "Una cookie por cada playlist que empezaste, con el código anónimo del modo presente. Dura un año.",
+  "privacy.device.localeCookie": "Una cookie con el idioma que elegiste. Dura un año.",
+  "privacy.device.storage":
+    "En el almacenamiento del navegador: el tema, qué canciones ya abriste, la aplicación en la que prefieres abrir los enlaces y, para quien crea, la lista «Mis playlists» con los enlaces de edición.",
+  "privacy.device.clear":
+    "Borrar los datos del sitio en el navegador elimina todo esto. Quien borre los enlaces de edición sin guardar una copia pierde el acceso a sus playlists.",
+  "privacy.third.title": "Otros servicios",
+  "privacy.third.covers":
+    "Las portadas son imágenes de los servidores de YouTube y de Spotify. Tu navegador se las pide directamente a ellos, que ven tu IP y tu dispositivo; Sereno le pide al navegador que no diga desde qué página viene. Una portada solo se pide cuando la canción ya fue liberada.",
+  "privacy.third.lookup":
+    "Cuando quien crea pega un enlace, el servidor consulta a YouTube y a Spotify (título, artista y portada) y después comprueba cada cierto tiempo que el enlace siga abriendo. Esos servicios ven la dirección del servidor, no la de quien creó.",
+  "privacy.third.push":
+    "Los avisos pasan por el servicio de notificaciones del navegador (Google, Mozilla o Apple). El contenido va cifrado, pero el servicio sabe que se envió un aviso y cuándo.",
+  "privacy.third.links":
+    "Los botones «Abrir en YouTube» y «Abrir en Spotify» te llevan fuera de Sereno, y pasa a valer la política de cada uno.",
+  "privacy.third.host":
+    "El servidor y la base de datos están en un proveedor de alojamiento elegido por el operador, que puede registrar los accesos según su política.",
+  "privacy.third.hostVercel":
+    "Esta instancia funciona en Vercel, con la base de datos en Neon, en Estados Unidos. Ambos pueden registrar los accesos según sus políticas.",
+  "privacy.time.title": "Por cuánto tiempo",
+  "privacy.time.keep": "No hay borrado automático: los datos quedan mientras exista la playlist.",
+  "privacy.time.delete":
+    "Quien creó la playlist puede borrarla en cualquier momento en el editor, y desaparece todo de una vez: canciones, mensajes, letras, registros de quien escuchó y avisos.",
+  "privacy.time.moderation":
+    "El operador puede retirar una playlist denunciada. Deja de abrirse para quien escucha, pero el contenido sigue guardado para que lo vea quien la creó.",
+  "privacy.time.backups":
+    "Las copias de seguridad del proveedor pueden conservar datos ya borrados por un tiempo más.",
+  "privacy.rights.title": "Tus derechos",
+  "privacy.rights.body":
+    "Según la Ley General de Protección de Datos de Brasil (Ley 13.709/2018), puedes pedirle al operador la confirmación de que hay datos tuyos, el acceso a ellos, su corrección y su eliminación.",
+  "privacy.rights.how":
+    "Como no hay cuentas, el operador solo encuentra lo que sea tuyo si indicas la dirección de la playlist. Quien creó puede borrar por sí mismo en el editor. Un registro de oyente es anónimo y no se puede vincular a una persona. Quien escuchó desactiva los avisos con el botón de la playlist y borra los datos del sitio en el navegador.",
 };
