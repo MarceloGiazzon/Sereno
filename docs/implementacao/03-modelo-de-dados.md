@@ -249,7 +249,7 @@ O banco não verifica estas regras, então os serviços precisam verificar.
 
 ## Dados de exemplo (seed de desenvolvimento)
 
-`scripts/seed-json.ts` lê um JSON neste formato (usado na rota do advento e nos testes E2E):
+`scripts/seed-json.ts` lê um JSON neste formato (usado na rota do advento e nos testes E2E). É também o arquivo que o editor exporta (T72); o esquema fica em `src/server/services/playlist-file.ts`:
 
 ```json
 {
@@ -270,10 +270,16 @@ O banco não verifica estas regras, então os serviços precisam verificar.
       "artist": "Banda Norte",
       "note": "Comecei esta playlist num domingo de manhã…",
       "lyrics": { "lang": "pt-BR", "body": "…" },
-      "translation": { "lang": "es", "body": "…" }
+      "translation": { "lang": "es", "body": "…" },
+      "chords": "[G]Primeiro [D]café…"
     }
   ]
 }
 ```
 
-Se `title` ou `artist` forem omitidos, o script busca os metadados como o editor faz. Ao terminar, imprime `Link público: <PUBLIC_URL>/p/<slug>` e `Link de edição: <PUBLIC_URL>/e/<token>`.
+- `version` é opcional: a exportação escreve `1`, e o arquivo sem ela (o seed antigo) também vale.
+- `title` e `artist` da faixa são opcionais e ficam vazios, como no editor; o script não busca os metadados.
+- `chords` é a cifra em ChordPro, sem idioma (gravada como `und`).
+- O rascunho (`publish` ausente ou `false`) pode vir sem título e sem faixas; `publish: true` exige os dois, como o botão Publicar.
+
+ Ao terminar, imprime `Link público: <PUBLIC_URL>/p/<slug>` e `Link de edição: <PUBLIC_URL>/e/<token>`.

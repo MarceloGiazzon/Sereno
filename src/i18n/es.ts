@@ -298,6 +298,10 @@ export const messages: Dictionary = {
   "editor.editLink": "Enlace de edición (secreto)",
   "editor.sendToMe": "Enviármelo",
   "editor.savedHere": "También queda guardado en este dispositivo, en “Mis playlists”.",
+  "editor.fileSection": "Copia de la playlist",
+  "editor.export": "Descargar una copia",
+  "editor.exportHint":
+    "Un archivo con las canciones, las notas, las letras y los acordes, para guardar. No incluye el enlace de edición.",
   "editor.deleteSection": "Eliminar la playlist",
   "editor.delete": "Eliminar playlist",
   "editor.deleteHint": "Elimina la playlist entera y el enlace de edición. No se puede deshacer.",

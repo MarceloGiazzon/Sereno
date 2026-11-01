@@ -6,6 +6,7 @@ import type { EditorView } from "@/server/views/editor";
 import { Editor } from "./Editor";
 import { TOKEN, makeTrack, makeView } from "./fixtures";
 import { pickEditorMessages } from "./messages";
+import { exportUrl } from "./PlaylistFile";
 
 // O que cada clique faz (fila, pedidos, diálogo) foi visto no navegador e está nos testes da fila e do
 // estado; aqui se confere o que a tela mostra para cada `EditorView` que o servidor pode mandar.
@@ -433,5 +434,36 @@ describe('"Pré-visualizar" na barra de baixo (T46)', () => {
 
   it("o token não aparece no HTML: o caminho da prévia sai do endereço da página", () => {
     expect(render(makeView([makeTrack(1)], { title: "Dez" }))).not.toContain(TOKEN);
+  });
+});
+
+describe("baixar uma cópia (T72)", () => {
+  const published = {
+    title: "Dezembro",
+    status: "published" as const,
+    slug: "dezembro-k7qx9m2p",
+    publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+  };
+
+  it("rascunho, publicada e removida têm o botão, antes de apagar e depois de compartilhar", () => {
+    const draft = render(makeView([], { title: "" }));
+    const live = render(makeView([makeTrack(1)], published));
+    const removed = render(
+      makeView([makeTrack(1, { editable: false })], { ...published, status: "removed" }),
+    );
+    for (const html of [draft, live, removed]) {
+      expect(html).toContain('aria-label="Cópia da playlist"');
+      expect(html).toContain(">Baixar uma cópia</button>");
+      expect(html).toContain("Não leva o link de edição.");
+    }
+    for (const html of [draft, live]) {
+      expect(html.indexOf("Baixar uma cópia")).toBeLessThan(html.indexOf('class="danger-zone"'));
+    }
+    expect(live.indexOf("Baixar uma cópia")).toBeGreaterThan(live.indexOf('id="share-title"'));
+  });
+
+  it("o endereço do arquivo é a rota do token, codificado", () => {
+    expect(exportUrl("ab/c?d")).toBe("/api/edit/ab%2Fc%3Fd/export");
+    expect(exportUrl(TOKEN)).toBe(`/api/edit/${TOKEN}/export`);
   });
 });

@@ -44,7 +44,7 @@ import { resolveLink, type ResolvedLink } from "./links";
 const DEFAULT_TIMEZONE = "America/Sao_Paulo";
 const DEFAULT_RELEASE_TIME = "08:00";
 /** Bilhete, letra e tradução têm idioma; a cifra não. `und` é o "indeterminado" do BCP 47. */
-const NO_LANGUAGE = "und";
+export const NO_LANGUAGE = "und";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLATFORM_NAME = { youtube: "YouTube", spotify: "Spotify" } as const;
 

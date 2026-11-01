@@ -294,6 +294,10 @@ export const messages = {
   "editor.editLink": "Link de edição (secreto)",
   "editor.sendToMe": "Enviar para mim",
   "editor.savedHere": "Também fica salvo neste aparelho, em “Minhas playlists”.",
+  "editor.fileSection": "Cópia da playlist",
+  "editor.export": "Baixar uma cópia",
+  "editor.exportHint":
+    "Um arquivo com as faixas, os bilhetes, as letras e as cifras, para guardar. Não leva o link de edição.",
   "editor.deleteSection": "Apagar a playlist",
   "editor.delete": "Apagar playlist",
   "editor.deleteHint": "Apaga a playlist inteira e o link de edição. Não dá para desfazer.",

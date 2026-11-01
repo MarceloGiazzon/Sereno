@@ -301,7 +301,7 @@ describe("seedPlaylistFromJson: links das faixas", () => {
 
 describe("seedPlaylistFromJson: validação (nada é gravado se algo estiver errado)", () => {
   it.each([
-    ["sem título", minimal({ title: "" }), "title"],
+    ["publicar sem título", minimal({ title: " ", publish: true }), "title"],
     ["título grande demais", minimal({ title: "x".repeat(81) }), "title"],
     ["descrição grande demais", minimal({ description: "x".repeat(301) }), "description"],
     ["nome de quem cria grande demais", minimal({ creatorName: "x".repeat(41) }), "creatorName"],
@@ -343,11 +343,14 @@ describe("seedPlaylistFromJson: validação (nada é gravado se algo estiver err
       minimal({ tracks: [track({ translation: { lang: "es", body: `a${NUL}` } })] }),
       "tracks.0.translation.body",
     ],
+    [
+      "caractere nulo na cifra",
+      minimal({ tracks: [track({ chords: `[G]a${NUL}` })] }),
+      "tracks.0.chords",
+    ],
     ["campo que não existe (erro de digitação)", minimal({ publicar: true }), ""],
-    ["sem faixas", minimal({ tracks: [] }), "tracks"],
+    ["publicar sem faixas", minimal({ tracks: [], publish: true }), "tracks"],
     ["61 faixas", minimal({ tracks: Array.from({ length: 61 }, () => track()) }), "tracks"],
-    ["faixa sem título", minimal({ tracks: [track({ title: "" })] }), "tracks.0.title"],
-    ["faixa sem artista", minimal({ tracks: [track({ artist: " " })] }), "tracks.0.artist"],
     [
       "título da faixa grande demais",
       minimal({ tracks: [track({ title: "x".repeat(121) })] }),
@@ -410,6 +413,46 @@ describe("seedPlaylistFromJson: validação (nada é gravado se algo estiver err
     expect(await count(schema.playlists)).toBe(0);
   });
 
+  it("o rascunho pode vir sem título, sem faixas e com faixas sem título nem artista", async () => {
+    const empty = await seedPlaylistFromJson(minimal({ title: "", tracks: [] }));
+    expect(empty).toMatchObject({ status: "draft", trackCount: 0 });
+    const untitled = await seedPlaylistFromJson(
+      minimal({ tracks: [{ url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }] }),
+    );
+    const playlist = (await playlistsRepo.findBySlug(db, untitled.slug))!;
+    const [only] = await tracksRepo.listByPlaylist(db, playlist.id);
+    expect(only).toMatchObject({ title: "", artist: "" });
+  });
+
+  it("publicar com faixa sem título vale, como no editor", async () => {
+    const result = await seedPlaylistFromJson(
+      minimal({ publish: true, tracks: [track({ title: "", artist: " " })] }),
+    );
+    expect(result.status).toBe("published");
+  });
+
+  it("a cifra entra como texto `chords`, sem idioma", async () => {
+    const result = await seedPlaylistFromJson(
+      minimal({ tracks: [track({ chords: "[G]Sol [D]lá" }), track({ chords: "  " })] }),
+    );
+    const playlist = (await playlistsRepo.findBySlug(db, result.slug))!;
+    const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
+    const texts = await textsRepo.getMany(
+      db,
+      tracks.map((t) => t.id),
+    );
+    expect(texts.map((row) => [row.trackId, row.kind, row.lang, row.body])).toEqual([
+      [tracks[0]!.id, "chords", "und", "[G]Sol [D]lá"],
+    ]);
+  });
+
+  it("aceita `version: 1` e recusa outra versão", async () => {
+    expect(await issuesOf(minimal({ version: 1 }))).toEqual([]);
+    expect((await issuesOf(minimal({ version: 2 }))).some((i) => i.startsWith("version"))).toBe(
+      true,
+    );
+  });
+
   it("não é um objeto: erro, nada gravado", async () => {
     for (const input of [null, undefined, "texto", 42, [], [minimal()]]) {
       expect((await issuesOf(input)).length, JSON.stringify(input)).toBeGreaterThan(0);
@@ -453,7 +496,7 @@ describe("seedPlaylistFromJson: validação (nada é gravado se algo estiver err
 
   it("mostra todos os problemas de uma vez, não só o primeiro", async () => {
     const issues = await issuesOf(
-      minimal({ title: "", timezone: "Marte/Base", releaseTime: "99:99" }),
+      minimal({ title: "x".repeat(81), timezone: "Marte/Base", releaseTime: "99:99" }),
     );
     expect(issues.length).toBeGreaterThanOrEqual(3);
   });

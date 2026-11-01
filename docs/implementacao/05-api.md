@@ -209,6 +209,13 @@ Saída: `EditorView` (com `publicUrl`).
 
 - Apaga a playlist e tudo em cascata. Saída: **204**. O editor chama esta rota pelo botão "Apagar playlist" (T56), que pede o título; numa playlist removida pela moderação responde `GONE`.
 
+### `GET /api/edit/:token/export`: a playlist em arquivo (T72)
+
+- Devolve o JSON da playlist no formato de [03](03-modelo-de-dados.md#dados-de-exemplo-seed-de-desenvolvimento), o mesmo do `pnpm seed:json`, com `"version": 1`. Leva tudo o que quem cria escreveu (também as faixas que ainda não chegaram, porque só o link de edição chega aqui) e nada da instância: slug, token, status, ouvintes, assinaturas, denúncias e o sorteio do bilhete ficam de fora.
+- Cabeçalhos: `Content-Type: application/json; charset=utf-8`, `Content-Disposition: attachment; filename="sereno-<slug>.json"`, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`.
+- Token errado: 404. A playlist removida pela moderação também se exporta (o texto é de quem criou).
+- O editor chama esta rota pelo botão "Baixar uma cópia", depois de esperar a fila de salvamento.
+
 ### `POST /api/links/resolve`: pré-visualização do link no editor
 
 Entrada: `{ "url": string }`. Saída:
