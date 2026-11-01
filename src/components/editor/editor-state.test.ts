@@ -420,18 +420,20 @@ describe("bilhete curto (D-003, D-019)", () => {
   it("o modo é o que o servidor vai usar: palavras, letras ou nada; em branco não tem modo", () => {
     expect(noteMode("")).toBeNull();
     expect(noteMode("   \n")).toBeNull();
-    expect(noteMode("Que dezembro comece devagar.")).toBe("words");
-    expect(noteMode("  uma   frase,\ncom quebra  ")).toBe("words");
+    expect(noteMode("Que dezembro comece bem devagar.")).toBe("words");
+    expect(noteMode("  uma   frase,\ncom quebra  no meio")).toBe("words");
+    expect(noteMode("Que dezembro comece devagar.")).toBe("letters"); // 4 palavras (D-021)
     expect(noteMode("Boa viagem, amiga")).toBe("letters");
     expect(noteMode("Saudade.")).toBe("letters");
   });
 
-  it("curto demais (menos de 4 letras) ou só de peças iguais só aparece na hora; o resto não avisa", () => {
+  it("curto demais (menos de 5 letras) ou só de peças iguais só aparece na hora; o resto não avisa", () => {
     expect(noteTooShortToScramble("")).toBe(false);
     expect(noteTooShortToScramble("   ")).toBe(false);
     expect(noteTooShortToScramble("Oi")).toBe(true);
     expect(noteTooShortToScramble("Sim")).toBe(true);
     expect(noteTooShortToScramble("aaaa")).toBe(true);
+    expect(noteTooShortToScramble("Oi!!")).toBe(true);
     expect(noteTooShortToScramble("Saudade.")).toBe(false);
     expect(noteTooShortToScramble("Boa viagem")).toBe(false);
   });

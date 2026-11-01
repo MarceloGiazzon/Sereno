@@ -3,7 +3,12 @@
 // view só sai por rotas que exigem o token e NUNCA chega a uma página ou rota do ouvinte.
 // Como a do ouvinte, cada objeto é montado campo a campo.
 
-import { calendarEditable, maxReachedPosition, timeline } from "../../core/calendar";
+import {
+  calendarEditable,
+  maxReachedPosition,
+  maxRevealStartedPosition,
+  timeline,
+} from "../../core/calendar";
 import { MAX_NOTE, MAX_TRACKS } from "../../core/limits";
 import { spotifyUrl, youtubeUrl } from "../../core/links";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
@@ -25,6 +30,8 @@ export interface EditorTrack {
   releaseAt: string; // ISO; no modo presente, como se o ouvinte começasse "agora"
   phase: "locked" | "revealing" | "released"; // para um ouvinte hipotético que começou no primeiro dia
   editable: boolean; // link, bilhete, título, artista, mover e remover
+  /** O bilhete ainda pode mudar: falso desde que a revelação começou para alguém (D-021). */
+  noteEditable: boolean;
 }
 
 export interface EditorView {
@@ -78,12 +85,29 @@ export function lockedUpTo(
   return maxReachedPosition(calendarConfigOf(playlist), trackCount, now, listenerStarts);
 }
 
+/**
+ * Os bilhetes até esta posição (inclusive) não podem mais mudar: alguém já os viu embaralhados, e um
+ * sorteio novo do mesmo texto, comparado com o anterior, ajuda a deduzir a ordem (D-021, A2).
+ * Rascunho: nenhum (só o criador vê a prévia). Removida: todos.
+ */
+export function noteLockedUpTo(
+  playlist: Playlist,
+  trackCount: number,
+  listenerStarts: Date[],
+  now: Date,
+): number {
+  if (playlist.status === "removed") return trackCount;
+  if (playlist.status === "draft") return 0;
+  return maxRevealStartedPosition(calendarConfigOf(playlist), trackCount, now, listenerStarts);
+}
+
 export function toEditorView(input: EditorInput): EditorView {
   const { playlist, notes, texts, listenerStarts, now } = input;
   const tracks = input.tracks.slice().sort((a, b) => a.position - b.position);
   const config = calendarConfigOf(playlist);
   const listenerCount = listenerStarts.length;
   const locked = lockedUpTo(playlist, tracks.length, listenerStarts, now);
+  const noteLocked = noteLockedUpTo(playlist, tracks.length, listenerStarts, now);
 
   // No modo presente não há um início só: mostra como seria para quem começasse agora.
   const entries = timeline(
@@ -124,6 +148,7 @@ export function toEditorView(input: EditorInput): EditorView {
       releaseAt: entry.releaseAt.toISOString(),
       phase: entry.phase,
       editable: track.position > locked,
+      noteEditable: track.position > noteLocked,
     };
   });
 

@@ -191,6 +191,7 @@ export const messages: Dictionary = {
   "editor.note": "Note",
   "editor.noteHint":
     "Shows up scrambled {lead} before the track and sorts itself out by the time it arrives.",
+  "editor.noteLockedHint": "Already showing up scrambled for listeners: it can’t change anymore.",
   "editor.editLinkWarning":
     "Keep the edit link. With no account, it’s the only way to change this playlist. Don’t share it with whoever will listen.",
   "editor.heading": "One song a day, your way",
@@ -258,9 +259,9 @@ export const messages: Dictionary = {
   "editor.trackArtist": "Artist",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "With fewer than 4 letters (or only identical letters) the note isn’t scrambled: it only appears in full when the song arrives.",
+    "With fewer than 5 letters (or only identical letters) the note isn’t scrambled: it only appears in full when the song arrives.",
   "editor.noteLetters":
-    "With fewer than 4 words, the note is scrambled by letters instead of by words.",
+    "With fewer than 5 words, the note is scrambled by letters instead of by words.",
   "editor.lyricsSummary": "Lyrics, translation and chords",
   "editor.lyricsLang": "Original language",
   "editor.translationLang": "Translated into",
@@ -353,4 +354,6 @@ export const messages: Dictionary = {
   "error.startFirst": "Start the playlist before turning on notifications.",
   "error.onlyPublishedRemove": "Only a published playlist can be removed.",
   "error.onlyRemovedRestore": "Only a removed playlist can be restored.",
+  "error.noteRevealing":
+    "The note is already showing up scrambled for listeners: it can’t be changed or removed anymore.",
 };

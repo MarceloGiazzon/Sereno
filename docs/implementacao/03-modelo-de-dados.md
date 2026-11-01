@@ -78,7 +78,7 @@ export const tracks = pgTable("tracks", {
 export const trackNotes = pgTable("track_notes", {
   trackId: uuid("track_id").primaryKey().references(() => tracks.id, { onDelete: "cascade" }),
   body: text("body").notNull(),
-  // Por palavras (4 ou mais), por letras (menos de 4 palavras) ou sem embaralhar (D-003, D-019).
+  // Por palavras (5 ou mais, D-021), por letras (menos de 5 palavras) ou sem embaralhar (D-003, D-019).
   mode: text("mode").$type<"words" | "letters" | "none">().notNull().default("words"),
   tokens: jsonb("tokens").$type<string[]>().notNull(),
   initialOrder: jsonb("initial_order").$type<number[]>().notNull(),

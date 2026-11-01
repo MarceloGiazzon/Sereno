@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { resetEnvForTests } from "@/server/env";
@@ -369,6 +370,7 @@ describe("GET /api/edit/:token", () => {
         "chords",
         "coverUrl",
         "editable",
+        "noteEditable",
         "id",
         "linkStatus",
         "lyrics",
@@ -771,5 +773,77 @@ describe("a mensagem de erro na língua de quem pediu (T67)", () => {
       code: "LINK_UNSUPPORTED",
       message: "This field is for a Spotify link.",
     });
+  });
+});
+
+describe("o bilhete trava quando a revelação começa (D-021)", () => {
+  const NOTE = "Uma mensagem com bastante palavra para embaralhar bem";
+  /** Publicada com bilhete na 3 e na 4; em `DAY_TWO` a 3 está em revelação e a 4 ainda fechada. */
+  async function published() {
+    const token = await draft(5);
+    await api.patch(token, { title: "Doze canções" }, { now: BEFORE });
+    const ids = (await data(await api.get(token, { now: BEFORE }))).tracks.map(
+      (t: { id: string }) => t.id,
+    ) as string[];
+    for (const id of [ids[2]!, ids[3]!]) {
+      await api.patchTrack(token, id, { note: NOTE }, { now: BEFORE });
+    }
+    const slug = (await data(await api.publish(token, { now: BEFORE }))).playlist.slug as string;
+    return { token, slug, ids };
+  }
+  const revealIds = async (slug: string) =>
+    (
+      (await data(await api.listener(slug, { now: DAY_TWO }))).tracks[2].reveal.tokens as {
+        id: string;
+      }[]
+    ).map((token) => token.id);
+
+  it("mudar ou tirar o bilhete em revelação é 409; a view diz que ele não pode mais mudar", async () => {
+    const { token, ids } = await published();
+    const view = await data(await api.get(token, { now: DAY_TWO }));
+    expect(view.tracks.map((t: { noteEditable: boolean }) => t.noteEditable)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    for (const note of ["Outra mensagem com outras palavras para embaralhar", ""]) {
+      const response = await api.patchTrack(token, ids[2]!, { note }, { now: DAY_TWO });
+      expect(response.status, JSON.stringify(note)).toBe(409);
+      expect((await data(response)).error).toEqual({
+        code: "LOCKED",
+        message:
+          "O bilhete já está aparecendo embaralhado para quem ouve: não dá mais para mudá-lo nem tirá-lo.",
+      });
+    }
+  });
+
+  it("só espaços passam, e o sorteio fica: quem ouve vê as mesmas peças na mesma ordem", async () => {
+    const { token, slug, ids } = await published();
+    const before = await revealIds(slug);
+    const spaced = `  ${NOTE.replace(" com ", "  com\n")} `;
+    const response = await api.patchTrack(token, ids[2]!, { note: spaced }, { now: DAY_TWO });
+    expect(response.status).toBe(200);
+    expect((await data(response)).tracks[2].note).toBe(spaced);
+    expect(await revealIds(slug)).toEqual(before);
+  });
+
+  it("antes da revelação o bilhete muda livre, e onde não havia bilhete dá para pôr um", async () => {
+    const { token, ids } = await published();
+    // A 4 ainda está fechada: mudar é livre.
+    const later = await api.patchTrack(
+      token,
+      ids[3]!,
+      { note: "Mudou antes da hora sem problema nenhum" },
+      { now: DAY_TWO },
+    );
+    expect(later.status).toBe(200);
+    // Sem bilhete, a 3 não mostrava nada: pôr um agora é um sorteio só, e depois ele trava.
+    await db.execute(sql`delete from track_notes where track_id = ${ids[2]!}`);
+    const fresh = await api.patchTrack(token, ids[2]!, { note: NOTE }, { now: DAY_TWO });
+    expect(fresh.status).toBe(200);
+    const again = await api.patchTrack(token, ids[2]!, { note: `${NOTE} sim` }, { now: DAY_TWO });
+    expect(again.status).toBe(409);
   });
 });

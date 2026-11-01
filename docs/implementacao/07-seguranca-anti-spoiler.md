@@ -15,7 +15,7 @@ O produto depende de uma promessa: **ninguém descobre a música antes da hora.*
 
 1. **Uma única porta de saída.** Todo dado do ouvinte sai de `toListenerView()` (`src/server/views/listener.ts`). Páginas, APIs, OG, `.ics` e push usam essa função ou os mesmos critérios.
 2. **Faixa `locked`** expõe só `position`, `phase` e `releaseAt`.
-3. **Faixa `revealing`** expõe `position`, `phase`, `releaseAt` e o `RevealPayload`: as palavras (ou, nos bilhetes de menos de 4 palavras, as letras e o tamanho de cada palavra) na ordem atual, com IDs opacos. **Nada** da música. Bilhete curto demais (`mode: "none"`) não sai: `reveal: null`.
+3. **Faixa `revealing`** expõe `position`, `phase`, `releaseAt` e o `RevealPayload`: as palavras (ou, nos bilhetes de menos de 5 palavras, as letras e o tamanho de cada palavra) na ordem atual, com IDs opacos. **Nada** da música. Bilhete curto demais (`mode: "none"`) não sai: `reveal: null`.
 4. **Faixa `released`** expõe tudo: título, artista, capa, links, bilhete original, letra e tradução. O endpoint do bilhete passa a devolver a ordem certa só aqui (T64), com `now ≥ releaseAt` decidido pelo servidor, e nunca a música.
 5. **Modo presente:** as fases são calculadas com o `startedAt` do ouvinte do cookie. Sem cookie, a página mostra a tela "Começar" e **nenhuma** faixa.
 6. **Rascunho:** responde 404 ao ouvinte. A prévia do criador (`/e/<token>/previa`) é a única exceção.

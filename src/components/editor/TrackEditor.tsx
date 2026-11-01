@@ -181,8 +181,12 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
           multiline
           className="textarea--serif"
           maxLength={view.limits.maxNote}
-          disabled={!editable}
-          hint={t("editor.noteHint", { lead: formatLead(revealWindowMs(view.playlist), t) })}
+          disabled={!editable || !track.noteEditable}
+          hint={
+            editable && !track.noteEditable
+              ? t("editor.noteLockedHint")
+              : t("editor.noteHint", { lead: formatLead(revealWindowMs(view.playlist), t) })
+          }
           counter={
             <span className="text-xs subtle">
               {t("editor.noteCount", { n: note.value.length, max: view.limits.maxNote })}

@@ -192,6 +192,7 @@ export const messages = {
   "editor.note": "Bilhete",
   "editor.noteHint":
     "Aparece embaralhado {lead} antes da faixa e se organiza até a hora em que ela chega.",
+  "editor.noteLockedHint": "Já está aparecendo embaralhado para quem ouve: não pode mais mudar.",
   "editor.editLinkWarning":
     "Guarde o link de edição. Sem conta, ele é a única forma de alterar esta playlist. Não compartilhe com quem vai ouvir.",
   "editor.heading": "Uma música por dia, do seu jeito",
@@ -261,9 +262,9 @@ export const messages = {
   "editor.trackArtist": "Artista",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "Com menos de 4 letras (ou só letras iguais) o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
+    "Com menos de 5 letras (ou só letras iguais) o bilhete não se embaralha: ele só aparece inteiro na hora da música.",
   "editor.noteLetters":
-    "Com menos de 4 palavras, o bilhete se embaralha por letras em vez de por palavras.",
+    "Com menos de 5 palavras, o bilhete se embaralha por letras em vez de por palavras.",
   "editor.lyricsSummary": "Letra, tradução e cifra",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Tradução para",
@@ -355,6 +356,8 @@ export const messages = {
   "error.startFirst": "Comece a playlist antes de ativar os avisos.",
   "error.onlyPublishedRemove": "Só uma playlist publicada pode ser removida.",
   "error.onlyRemovedRestore": "Só uma playlist removida pode ser restaurada.",
+  "error.noteRevealing":
+    "O bilhete já está aparecendo embaralhado para quem ouve: não dá mais para mudá-lo nem tirá-lo.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

@@ -193,6 +193,8 @@ export const messages: Dictionary = {
   "editor.note": "Nota",
   "editor.noteHint":
     "Aparece desordenada {lead} antes de la canción y se va ordenando hasta la hora en que llega.",
+  "editor.noteLockedHint":
+    "Ya está apareciendo desordenada para quien escucha: ya no puede cambiar.",
   "editor.editLinkWarning":
     "Guarda el enlace de edición. Sin cuenta, es la única forma de modificar esta playlist. No lo compartas con quien va a escuchar.",
   "editor.heading": "Una canción por día, a tu manera",
@@ -263,9 +265,9 @@ export const messages: Dictionary = {
   "editor.trackArtist": "Artista",
   "editor.noteCount": "{n} / {max}",
   "editor.noteShort":
-    "Con menos de 4 letras (o solo letras iguales) la nota no se desordena: solo aparece completa a la hora de la canción.",
+    "Con menos de 5 letras (o solo letras iguales) la nota no se desordena: solo aparece completa a la hora de la canción.",
   "editor.noteLetters":
-    "Con menos de 4 palabras, la nota se desordena por letras en vez de por palabras.",
+    "Con menos de 5 palabras, la nota se desordena por letras en vez de por palabras.",
   "editor.lyricsSummary": "Letra, traducción y acordes",
   "editor.lyricsLang": "Idioma original",
   "editor.translationLang": "Traducción a",
@@ -361,4 +363,6 @@ export const messages: Dictionary = {
   "error.startFirst": "Empieza la playlist antes de activar los avisos.",
   "error.onlyPublishedRemove": "Solo una playlist publicada se puede eliminar.",
   "error.onlyRemovedRestore": "Solo una playlist eliminada se puede restaurar.",
+  "error.noteRevealing":
+    "La nota ya está apareciendo desordenada para quien escucha: ya no se puede cambiar ni quitar.",
 };

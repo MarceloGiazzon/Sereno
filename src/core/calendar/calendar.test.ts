@@ -6,6 +6,7 @@ import {
   firstReleaseAt,
   isValidTimezone,
   maxReachedPosition,
+  maxRevealStartedPosition,
   nextReleaseAfter,
   phaseAt,
   PREVIEW_REVEAL_FRACTION,
@@ -195,6 +196,19 @@ describe("timeline, releasedCount e maxReachedPosition", () => {
 
   it("modo presente sem ouvintes: 0", () => {
     expect(maxReachedPosition(perListener(), 10, new Date(), [])).toBe(0);
+  });
+
+  it("maxRevealStartedPosition conta também a que está em revelação (D-021)", () => {
+    // Em 12-02 12:00Z a 1 e a 2 saíram e a janela da 3 está aberta.
+    const now = new Date("2026-12-02T12:00:00.000Z");
+    expect(maxRevealStartedPosition(fixed(), 4, now, [])).toBe(3);
+    // Um instante antes da janela da 3 abrir (12-02 11:00Z), só as 2 liberadas.
+    expect(maxRevealStartedPosition(fixed(), 4, new Date("2026-12-02T10:59:59.999Z"), [])).toBe(2);
+    const t = new Date("2026-12-01T10:00:00.000Z");
+    const later = new Date(t.getTime() + 2 * DAY);
+    // Modo presente: o ouvinte mais adiantado, que tem a 3 liberada e a 4 em revelação.
+    expect(maxRevealStartedPosition(perListener(), 10, later, [later, t])).toBe(4);
+    expect(maxRevealStartedPosition(perListener(), 10, later, [])).toBe(0);
   });
 });
 

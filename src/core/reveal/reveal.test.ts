@@ -5,6 +5,9 @@ import { prepareNote, type PreparedNote } from "./prepare";
 import { MIN_SCRAMBLE_LETTERS, MIN_SCRAMBLE_WORDS, planNote, splitLetters } from "./mode";
 import {
   canScramble,
+  LOOSE_AT_END,
+  maxSettledBefore,
+  needsRotation,
   nextChangeAt,
   revealPayload,
   revealProgress,
@@ -56,11 +59,14 @@ const runs = { numRuns: 300 };
 describe("settledCount", () => {
   it.each([
     [10, 0, 0],
-    [10, 0.5, 3], // floor(10 × 0.5^1.35)
-    [10, 0.999999, 8], // limite n − 2
+    [10, 0.5, 3], // floor(8 × 0.5^1.35): a curva vai até n − 3, não até n
+    [10, 0.999999, 7], // limite n − 3: sempre 3 soltas (D-021)
     [10, 1, 10],
+    [5, 0.999999, 2],
+    [4, 0.9, 1],
     [1, 0.9, 0],
     [2, 0.9, 0],
+    [3, 0.9, 0],
     [0, 0.5, 0],
     [10, -0.5, 0],
   ])("settledCount(%d, %d) = %d", (n, progress, expected) => {
@@ -72,33 +78,22 @@ describe("canScramble", () => {
   const words = (n: number) => ({ mode: "words" as const, tokens: range(n).map(String) });
   const letters = (n: number) => ({ mode: "letters" as const, tokens: range(n).map(String) });
 
-  it("por palavras só a partir de 4; por letras, só a partir de 4 letras (D-003, D-019)", () => {
-    expect(MIN_SCRAMBLE_WORDS).toBe(4);
-    expect(MIN_SCRAMBLE_LETTERS).toBe(4);
-    expect([0, 1, 2, 3, 4, 60].map((n) => canScramble(words(n)))).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
-    ]);
-    expect([0, 1, 2, 3, 4, 60].map((n) => canScramble(letters(n)))).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
-    ]);
+  it("por palavras só a partir de 5; por letras, só a partir de 5 letras (D-003, D-019, D-021)", () => {
+    expect(MIN_SCRAMBLE_WORDS).toBe(5);
+    expect(MIN_SCRAMBLE_LETTERS).toBe(5);
+    const sizes = [0, 1, 2, 3, 4, 5, 60];
+    const expected = [false, false, false, false, false, true, true];
+    expect(sizes.map((n) => canScramble(words(n)))).toEqual(expected);
+    expect(sizes.map((n) => canScramble(letters(n)))).toEqual(expected);
   });
 
   it("o modo none nunca embaralha, com quantas peças tiver", () => {
     expect(canScramble({ mode: "none", tokens: range(50).map(String) })).toBe(false);
   });
 
-  it("linha de antes do modo letras (words com 3 palavras) não se embaralha mais", () => {
+  it("linha de antes dos mínimos atuais (words com 3 ou 4 palavras) não se embaralha mais", () => {
     expect(canScramble(words(3))).toBe(false);
+    expect(canScramble(words(4))).toBe(false);
   });
 
   it("com 2 peças a ordem mostrada entrega a certa: é sempre a invertida (por isso o mínimo)", () => {
@@ -135,9 +130,11 @@ describe("nextChangeAt", () => {
     expect(nextChangeAt(0, 0, REVEAL_START, RELEASE_AT)).toBeNull();
   });
 
-  it("nas duas últimas soltas, o próximo passo é a liberação", () => {
+  it("nas três últimas soltas, o próximo passo é a liberação", () => {
+    expect(nextChangeAt(10, 7, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
     expect(nextChangeAt(10, 8, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
     expect(nextChangeAt(10, 9, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
+    expect(nextChangeAt(3, 0, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
     expect(nextChangeAt(2, 0, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
     expect(nextChangeAt(1, 0, REVEAL_START, RELEASE_AT)).toBe(RELEASE_AT);
   });
@@ -167,7 +164,13 @@ describe("prepareNote", () => {
   });
 
   it("funciona com a fonte criptográfica padrão e com texto vazio", () => {
-    expect(prepareNote("um dois três quatro").tokens).toEqual(["um", "dois", "três", "quatro"]);
+    expect(prepareNote("um dois três quatro cinco").tokens).toEqual([
+      "um",
+      "dois",
+      "três",
+      "quatro",
+      "cinco",
+    ]);
     expect(prepareNote("")).toEqual({
       mode: "none",
       tokens: [],
@@ -395,7 +398,7 @@ describe("propriedades do motor de revelação", () => {
         const note = prepareNote(text, seededRandom(s));
         const payload = revealPayload(note, now, REVEAL_START, releaseAt);
         expect(payload.total).toBe(note.tokens.length);
-        expect(payload.settled).toBeLessThanOrEqual(payload.total - 2);
+        expect(payload.settled).toBeLessThanOrEqual(maxSettledBefore(payload.total));
         expect(payload.progress).toBeGreaterThanOrEqual(0);
         expect(payload.progress).toBeLessThan(1 + 1e-9);
         expect(new Date(payload.nextChangeAt!).getTime()).toBeGreaterThan(now.getTime());
@@ -406,16 +409,20 @@ describe("propriedades do motor de revelação", () => {
 });
 
 describe("planNote: o modo de cada bilhete (D-003, D-019)", () => {
-  it("4 palavras ou mais, com variedade: por palavras", () => {
-    const plan = planNote("Que dezembro comece devagar");
+  it("5 palavras ou mais, com variedade: por palavras", () => {
+    const plan = planNote("Que dezembro comece bem devagar");
     expect(plan).toEqual({
       mode: "words",
-      tokens: ["Que", "dezembro", "comece", "devagar"],
+      tokens: ["Que", "dezembro", "comece", "bem", "devagar"],
       groups: null,
     });
   });
 
-  it("de 1 a 3 palavras: por letras, com o tamanho de cada palavra", () => {
+  it("de 1 a 4 palavras: por letras, com o tamanho de cada palavra", () => {
+    expect(planNote("Que dezembro comece devagar")).toMatchObject({
+      mode: "letters",
+      groups: [3, 8, 6, 7],
+    });
     expect(planNote("Boa viagem")).toEqual({
       mode: "letters",
       tokens: ["B", "o", "a", "v", "i", "a", "g", "e", "m"],
@@ -438,11 +445,22 @@ describe("planNote: o modo de cada bilhete (D-003, D-019)", () => {
   });
 
   it("curto demais ou sem variedade: nada (só aparece na liberação)", () => {
-    for (const text of ["", "   ", "Oi", "Sim", "Oi!", "aaaa", "a a a a a", "la la la la"]) {
+    for (const text of [
+      "",
+      "   ",
+      "Oi",
+      "Sim",
+      "Oi!!",
+      "aaab",
+      "aaaaa",
+      "a a a a a",
+      "la la la la la",
+    ]) {
       expect(planNote(text).mode, JSON.stringify(text)).toBe("none");
     }
-    expect(planNote("Oi!!").mode).toBe("letters"); // 4 caracteres, 2 diferentes
-    expect(planNote("aaab").mode).toBe("letters");
+    expect(planNote("Oi!!!").mode).toBe("letters"); // 5 caracteres, 2 diferentes
+    expect(planNote("aaaab").mode).toBe("letters");
+    expect(planNote("la la la la").mode).toBe("letters"); // 4 palavras iguais, mas 2 letras diferentes
   });
 
   it("splitLetters e tokenize não discordam do que é espaço", () => {
@@ -489,9 +507,9 @@ const shortText = fc
   .map((words) => words.join(" "));
 
 describe("nunca mostra a ordem certa antes da liberação (também com peças repetidas)", () => {
-  /** O texto exibido em cada passo k ≤ n − 2, por inteiro. */
+  /** O texto exibido em cada passo antes da liberação (k ≤ n − 3), por inteiro. */
   const shownTexts = (note: PreparedNote) =>
-    range(Math.max(1, note.tokens.length - 1)).map((k) =>
+    range(maxSettledBefore(note.tokens.length) + 1).map((k) =>
       revealTokens(note, k)
         .map((token) => token.t)
         .join(""),
@@ -520,7 +538,7 @@ describe("nunca mostra a ordem certa antes da liberação (também com peças re
         const note = prepareNote(text, seededRandom(s));
         if (note.mode === "none") return;
         const truth = note.tokens.join(" ");
-        const shown = range(Math.max(1, note.tokens.length - 1)).map((k) =>
+        const shown = range(maxSettledBefore(note.tokens.length) + 1).map((k) =>
           revealTokens(note, k)
             .map((token) => token.t)
             .join(" "),
@@ -531,13 +549,13 @@ describe("nunca mostra a ordem certa antes da liberação (também com peças re
     );
   });
 
-  it('o caso difícil, duas peças de cada: "a a b b" e "aabb"', () => {
+  it('o caso difícil, quase só duas peças: "a a b b b" e "aabbb"', () => {
     for (let s = 1; s <= 200; s++) {
-      for (const text of ["a a b b", "aabb", "abab"]) {
+      for (const text of ["a a b b b", "aabbb", "ababa"]) {
         const note = prepareNote(text, seededRandom(s));
         expect(note.mode).not.toBe("none");
         const truth = note.tokens.join(note.mode === "words" ? " " : "");
-        for (let k = 0; k <= note.tokens.length - 2; k++) {
+        for (let k = 0; k <= maxSettledBefore(note.tokens.length); k++) {
           const shown = revealTokens(note, k)
             .map((token) => token.t)
             .join(note.mode === "words" ? " " : "");
@@ -564,10 +582,10 @@ describe("nunca mostra a ordem certa antes da liberação (também com peças re
 
   it("se nenhum sorteio esconde a resposta, o bilhete não se embaralha em vez de entregá-la", () => {
     // Uma fonte que repete sempre o mesmo embaralhamento (os IDs seguem variando, senão não haveria
-    // IDs distintos): com "abaa" todo passo mostra o texto certo ou o deixa à vista.
+    // IDs distintos): com "abaaa" todo sorteio mostra o texto certo em algum passo, ou precisaria girar.
     let id = 0;
     const stuck = { int: (max: number) => (max === 62 ? id++ % 62 : Math.min(0, max - 1)) };
-    const note = prepareNote("abaa", stuck);
+    const note = prepareNote("abaaa", stuck);
     expect(note.mode).toBe("none");
     expect(note.groups).toBeNull();
     expect(canScramble(note)).toBe(false);
@@ -576,6 +594,124 @@ describe("nunca mostra a ordem certa antes da liberação (também com peças re
   it("um texto de peças todas iguais não se embaralha, em qualquer modo", () => {
     for (const text of ["aaaa", "a a a a", "la la la la la"]) {
       expect(prepareNote(text, seededRandom(1)).mode).toBe("none");
+    }
+  });
+});
+
+describe("D-021: bordas primeiro e nenhum sorteio que precise girar", () => {
+  it("restam sempre 3 soltas antes da liberação", () => {
+    expect(LOOSE_AT_END).toBe(3);
+    expect([0, 2, 3, 5, 20].map(maxSettledBefore)).toEqual([0, 0, 0, 2, 17]);
+  });
+
+  it("a primeira e a última peça são as duas primeiras a assentar", () => {
+    fc.assert(
+      fc.property(noteText, seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        const n = note.tokens.length;
+        if (n < 3) return;
+        expect([...note.settleOrder.slice(0, 2)].sort((a, b) => a - b)).toEqual([0, n - 1]);
+      }),
+      runs,
+    );
+  });
+
+  it("needsRotation acha o passo em que as soltas cairiam todas no lugar", () => {
+    // k = 2 assenta 0 e 4; as soltas 1, 2 e 3 vêm na ordem certa em `initialOrder`.
+    expect(needsRotation(handMadeNote([4, 1, 2, 3, 0], [0, 4, 1, 2, 3]))).toBe(true);
+    expect(needsRotation(handMadeNote([4, 2, 1, 3, 0], [0, 4, 1, 2, 3]))).toBe(false);
+  });
+
+  it("prepareNote nunca devolve um sorteio que precise girar", () => {
+    fc.assert(
+      fc.property(noteText, seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        if (note.mode !== "none") expect(needsRotation(note)).toBe(false);
+      }),
+      runs,
+    );
+  });
+});
+
+/**
+ * O atacante de D-021: conhece o algoritmo e só vê o que o navegador recebe (ids, textos e `settled`
+ * de cada passo). Testa toda ordem das peças soltas no último passo visto e guarda as que explicam
+ * todos os passos: as soltas aparecem na ordem relativa do passo 0, giradas só quando cairiam todas
+ * no lugar. Devolve os textos possíveis do bilhete.
+ */
+function attack(steps: { id: string; t: string; settled: boolean }[][], join: string): Set<string> {
+  const last = steps.at(-1)!;
+  const n = last.length;
+  const known = new Map<string, number>();
+  last.forEach((token, pos) => token.settled && known.set(token.id, pos));
+  const loose = last.filter((token) => !token.settled).map((token) => token.id);
+  const free = range(n).filter((pos) => !last[pos]!.settled);
+  const textOf = new Map(last.map((token) => [token.id, token.t]));
+  const order0 = steps[0]!.map((token) => token.id);
+
+  const texts = new Set<string>();
+  for (const perm of permutations(loose.length)) {
+    const where = new Map(known);
+    loose.forEach((id, i) => where.set(id, free[perm[i]!]!));
+    // Na ordem certa por inteiro, o passo 0 teria sido girado: não é o que se viu.
+    if (order0.every((id, pos) => where.get(id) === pos)) continue;
+    const explains = steps.every((step) => {
+      const shown = step.filter((token) => !token.settled).map((token) => token.id);
+      const relative = order0.filter((id) => shown.includes(id));
+      const slots = range(n).filter((pos) => !step[pos]!.settled);
+      const allRight = relative.length > 1 && relative.every((id, j) => where.get(id) === slots[j]);
+      const expected = allRight ? [...relative.slice(1), relative[0]!] : relative;
+      return expected.every((id, j) => id === shown[j]);
+    });
+    if (!explains) continue;
+    const text = range(n).map((pos) => [...where].find(([, at]) => at === pos)![0]);
+    texts.add(text.map((id) => textOf.get(id)).join(join));
+  }
+  return texts;
+}
+
+describe("D-021: um atacante que só lê o que o navegador recebe", () => {
+  const stepsUpTo = (note: PreparedNote, top: number) =>
+    range(top + 1).map((k) => revealTokens(note, k));
+
+  it("antes da liberação, sobra sempre mais de um bilhete possível", () => {
+    let checked = 0;
+    fc.assert(
+      fc.property(noteText, seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        if (!canScramble(note)) return;
+        checked += 1;
+        const join = note.mode === "words" ? " " : "";
+        const candidates = attack(stepsUpTo(note, maxSettledBefore(note.tokens.length)), join);
+        expect(candidates.has(note.tokens.join(join))).toBe(true); // o atacante é honesto
+        expect(candidates.size).toBeGreaterThanOrEqual(2);
+      }),
+      { numRuns: 500 },
+    );
+    expect(checked).toBeGreaterThan(300);
+  });
+
+  it("também com peças repetidas (letras e palavras de um alfabeto pequeno)", () => {
+    fc.assert(
+      fc.property(fc.oneof(shortText, repeatedWords), seed, (text, s) => {
+        const note = prepareNote(text, seededRandom(s));
+        if (!canScramble(note)) return;
+        const join = note.mode === "words" ? " " : "";
+        const candidates = attack(stepsUpTo(note, maxSettledBefore(note.tokens.length)), join);
+        expect(candidates.size).toBeGreaterThanOrEqual(2);
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it("o atacante tem dentes: com 2 soltas, a regra antiga, ele acerta sempre", () => {
+    for (let s = 1; s <= 200; s++) {
+      const note = prepareNote(
+        "uma frase de dez palavras distintas para o teste aqui",
+        seededRandom(s),
+      );
+      const candidates = attack(stepsUpTo(note, note.tokens.length - 2), " ");
+      expect(candidates, `seed=${s}`).toEqual(new Set([note.tokens.join(" ")]));
     }
   });
 });

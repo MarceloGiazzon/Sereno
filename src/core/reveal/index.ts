@@ -10,6 +10,9 @@ export {
 export { prepareNote, type PreparedNote } from "./prepare";
 export {
   canScramble,
+  LOOSE_AT_END,
+  maxSettledBefore,
+  needsRotation,
   nextChangeAt,
   revealPayload,
   revealTokens,

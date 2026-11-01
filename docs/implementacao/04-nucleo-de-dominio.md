@@ -69,20 +69,22 @@ export function randomString(length: number, rnd: RandomSource, alphabet = BASE6
 
 - `tokens[i]` é a i-ésima palavra **na ordem correta**. A posição final de `tokens[i]` é `i`.
 - `initialOrder[pos]` é o índice da palavra exibida na posição `pos` **no início** da janela de revelação.
-- `settleOrder` é a ordem em que as **posições** se acertam. As primeiras `k` posições dessa lista já mostram a palavra certa.
+- `settleOrder` é a ordem em que as **posições** se acertam. As primeiras `k` posições dessa lista já mostram a palavra certa. **As duas primeiras são sempre a primeira e a última posição** (em ordem sorteada; D-021): maiúscula no começo e pontuação no fim são pistas, e assim nunca estão entre as soltas do fim.
 - `tokenIds[i]` é um ID **opaco e aleatório** da palavra `i`. O cliente usa o ID para animar (FLIP). **Ele nunca pode ser derivado de `i`.**
-- `k` é a quantidade de palavras assentadas no instante atual. **Antes da liberação, `k ≤ n − 2`**: com uma única palavra solta, ela cairia na única posição livre, que é a certa, e o texto ficaria completo antes da hora.
-- Se, por acaso, todas as palavras soltas caírem nas posições certas, elas são **rotacionadas**, e nenhuma fica no lugar.
+- `k` é a quantidade de palavras assentadas no instante atual. **Antes da liberação, `k ≤ n − 3`** (`LOOSE_AT_END = 3`, D-021): com uma solta, ela cairia na única posição livre, que é a certa; com duas, como nunca estão certas, estariam sempre trocadas, e trocá-las de volta dava o bilhete. Com três sobram 5 ordens além da mostrada. A curva é `k = min(n − 3, floor((n − 2) · p^1.35))`: vai até n − 3, então o último passo chega mais tarde que numa curva até n.
+- Se todas as palavras soltas caíssem nas posições certas, elas seriam **rotacionadas**. Mas a rotação é visível (quem compara deduz que a ordem anterior era a certa), então `prepareNote` recusa o sorteio que precisaria dela em algum passo (`needsRotation`), e ela fica só de rede de segurança.
 
 ### Modos: palavras, letras ou nada (D-003, D-019)
 
 `mode.ts` decide, sem sorteio, como o bilhete se embaralha (`planNote`):
 
-- **`words`:** 4 palavras ou mais (`MIN_SCRAMBLE_WORDS = 4`) e pelo menos duas diferentes. Cada ficha é uma palavra.
-- **`letters`:** menos de 4 palavras, com 4 caracteres ou mais (`MIN_SCRAMBLE_LETTERS = 4`) e pelo menos dois diferentes. Cada ficha é um caractere que não é espaço (pontuação e emoji contam; o acento fica junto da letra). `groups` guarda quantas letras tem cada palavra, e a tela agrupa as fichas assim; os espaços não se mexem.
+- **`words`:** 5 palavras ou mais (`MIN_SCRAMBLE_WORDS = 5`, desde a D-021) e pelo menos duas diferentes. Cada ficha é uma palavra.
+- **`letters`:** menos de 5 palavras, com 5 caracteres ou mais (`MIN_SCRAMBLE_LETTERS = 5`) e pelo menos dois diferentes. Cada ficha é um caractere que não é espaço (pontuação e emoji contam; o acento fica junto da letra). `groups` guarda quantas letras tem cada palavra, e a tela agrupa as fichas assim; os espaços não se mexem.
 - **`none`:** o resto ("Oi", "aaaa"). O bilhete só aparece inteiro na liberação, e a view manda `reveal: null`.
 
-Peças repetidas (letras, ou palavras como em "la la na na") podem fazer um passo mostrar o texto certo por acaso, sem nenhuma ficha no índice dela. Por isso `prepareNote` confere o sorteio contra **todos** os passos antes da liberação (`showsAnswerEarly`, k de 0 a n − 2) e sorteia de novo, até 50 vezes; se nenhum serve, o modo vira `none`. `canScramble(note)` vale também para linhas antigas: `words` com menos de 4 palavras não sai.
+Peças repetidas (letras, ou palavras como em "la la na na") podem fazer um passo mostrar o texto certo por acaso, sem nenhuma ficha no índice dela. Por isso `prepareNote` confere o sorteio contra **todos** os passos antes da liberação (`showsAnswerEarly`, k de 0 a n − 3), e também contra a rotação (`needsRotation`), e sorteia de novo, até 50 vezes; se nenhum serve, o modo vira `none`. `canScramble(note)` vale também para linhas antigas: `words` com menos de 5 palavras não sai.
+
+**O teste do atacante (D-021):** `reveal.test.ts` tem um atacante que conhece o algoritmo e só vê os payloads de cada passo; ele testa toda ordem das soltas e guarda as que explicam tudo o que viu. Antes da liberação sobram sempre ao menos 2 bilhetes possíveis; com a regra antiga (2 soltas), o mesmo atacante acerta sempre.
 
 ### `tokenize.ts`
 
@@ -173,11 +175,13 @@ export function revealProgress(now: Date, revealStart: Date, releaseAt: Date): n
   return Math.min(1, Math.max(0, (now.getTime() - revealStart.getTime()) / total));
 }
 
-/** Quantas palavras estão assentadas. Antes de p = 1, nunca passa de n − 2. */
+/** Quantas palavras estão assentadas. Antes de p = 1, nunca passa de n − 3 (D-021). Código atual: `src/core/reveal/state.ts`. */
 export function settledCount(n: number, progress: number): number {
   if (progress >= 1) return n;
   if (n < 2 || progress <= 0) return 0;
-  return Math.min(n - 2, Math.floor(n * Math.pow(progress, REVEAL_EXPONENT)));
+  const top = Math.max(0, n - 3);
+  if (top === 0 || progress <= 0) return 0;
+  return Math.min(top, Math.floor((top + 1) * Math.pow(progress, REVEAL_EXPONENT)));
 }
 
 export interface RevealToken {
@@ -209,7 +213,7 @@ export function revealTokens(note: PreparedNote, k: number): RevealToken[] {
 /** Próximo instante em que k aumenta, ou null se já estiver completo. */
 export function nextChangeAt(n: number, k: number, revealStart: Date, releaseAt: Date): Date | null {
   if (k >= n) return null;
-  if (n < 2 || k >= n - 2) return releaseAt;
+  if (k >= Math.max(0, n - 3)) return releaseAt; // D-021; o resto: src/core/reveal/state.ts
   const start = revealStart.getTime();
   const total = releaseAt.getTime() - start;
   const p = Math.pow((k + 1) / n, 1 / REVEAL_EXPONENT);
@@ -246,7 +250,7 @@ export function revealPayload(note: PreparedNote, now: Date, revealStart: Date, 
 
 `index.ts` reexporta `tokenize`, `planNote`, `prepareNote`, `canScramble`, `showsAnswerEarly`, `revealPayload`, `settledCount`, `nextChangeAt`, `revealTokens`, os mínimos e os tipos.
 
-No modo letras, `tokens` são as letras e `PreparedNote` ganha `mode` e `groups`; o resto (ordens, IDs opacos, `k ≤ n − 2`, rotação) é igual.
+No modo letras, `tokens` são as letras e `PreparedNote` ganha `mode` e `groups`; o resto (ordens, IDs opacos, `k ≤ n − 3`, bordas primeiro, sorteio sem rotação) é igual.
 
 ---
 

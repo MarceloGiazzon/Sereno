@@ -440,7 +440,7 @@ describe("toListenerView: bilhete curto (D-003, D-019)", () => {
     return { track, json: JSON.stringify(view) };
   };
 
-  it.each([["Oi"], ["Sim"], ["aaaa"], ["la la la la"]])(
+  it.each([["Oi"], ["Sim"], ["aaaa"], ["Oi!!"], ["la la la la la"]])(
     "%j é curto demais ou sem variedade: não sai durante a revelação",
     (body) => {
       const { track, json } = reveal(body);
@@ -462,8 +462,8 @@ describe("toListenerView: bilhete curto (D-003, D-019)", () => {
     expect(view.tracks[1]).toMatchObject({ phase: "released", note: "Oi" });
   });
 
-  it.each([["Saudade."], ["Zumbido Fantasma"], ["um dois tres"]])(
-    "%j tem menos de 4 palavras: sai por letras, com o tamanho das palavras e sem o texto",
+  it.each([["Saudade."], ["Zumbido Fantasma"], ["um dois tres"], ["um dois tres quatro"]])(
+    "%j tem menos de 5 palavras: sai por letras, com o tamanho das palavras e sem o texto",
     (body) => {
       const { track, json } = reveal(body);
       const plan = planNote(body);
@@ -478,9 +478,9 @@ describe("toListenerView: bilhete curto (D-003, D-019)", () => {
     },
   );
 
-  it("quatro palavras são embaralhadas por palavras, sem grupos", () => {
-    const { track } = reveal("um dois tres quatro");
-    expect(track.reveal?.total).toBe(4);
+  it("cinco palavras são embaralhadas por palavras, sem grupos (D-021)", () => {
+    const { track } = reveal("um dois tres quatro cinco");
+    expect(track.reveal?.total).toBe(5);
     expect(track.reveal?.groups).toBeNull();
   });
 

@@ -3,7 +3,7 @@ import { calendarEditable, isValidTimezone } from "../../core/calendar";
 import { MAX_TRACKS } from "../../core/limits";
 import { parseMusicLink } from "../../core/links";
 import { cryptoRandom } from "../../core/random";
-import { prepareNote } from "../../core/reveal";
+import { canScramble, planNote, prepareNote } from "../../core/reveal";
 import { makeSlug } from "../../core/slug";
 import { db } from "../db/client";
 import type { Playlist, Track, TrackText } from "../db/schema";
@@ -31,7 +31,7 @@ import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { checkInvite } from "../security/invite";
 import { hashToken, newToken } from "../security/tokens";
-import { lockedUpTo, toEditorView, type EditorView } from "../views/editor";
+import { lockedUpTo, noteLockedUpTo, toEditorView, type EditorView } from "../views/editor";
 import { calendarConfigOf } from "../views/listener";
 import { resolveLink, type ResolvedLink } from "./links";
 
@@ -371,7 +371,7 @@ export async function updateTrack(
 
     const values = trackValues(track, patch, edits, now);
     if (Object.keys(values).length > 0) await tracksRepo.update(tx, track.id, values);
-    await saveNote(tx, track, patch.note);
+    await saveNote(tx, playlist, track, patch.note, now);
     await saveTexts(tx, track, patch);
     return readView(tx, playlist, now);
   });
@@ -428,10 +428,60 @@ function trackValues(
   return values;
 }
 
-/** Bilhete em branco apaga a linha de `track_notes`; o mesmo texto não embaralha de novo. */
-async function saveNote(x: Executor, track: Track, body: string | undefined) {
+/** O bilhete desta faixa já apareceu embaralhado para alguém (ver `noteLockedUpTo`)? */
+async function noteRevealStarted(
+  x: Executor,
+  playlist: Playlist,
+  track: Track,
+  now: Date,
+): Promise<boolean> {
+  const [count, starts] = await Promise.all([
+    tracksRepo.countByPlaylist(x, playlist.id),
+    listenersRepo.listStarts(x, playlist.id),
+  ]);
+  return track.position <= noteLockedUpTo(playlist, count, starts, now);
+}
+
+const sameList = (a: readonly unknown[] | null, b: readonly unknown[] | null) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Bilhete em branco apaga a linha de `track_notes`; o mesmo texto não embaralha de novo.
+ *
+ * Depois que alguém o viu embaralhado, o bilhete não muda nem sai: um sorteio novo do mesmo texto,
+ * comparado com o anterior, ajuda a deduzir a ordem (D-021, A2). Só passa o que deixa as mesmas peças
+ * (espaços a mais ou a menos), e aí o sorteio fica. Pôr um bilhete onde não havia é um sorteio só.
+ */
+async function saveNote(
+  x: Executor,
+  playlist: Playlist,
+  track: Track,
+  body: string | undefined,
+  now: Date,
+) {
   if (body === undefined) return;
   const current = (await notesRepo.getMany(x, [track.id])).get(track.id);
+  if (current && canScramble(current) && (await noteRevealStarted(x, playlist, track, now))) {
+    const plan = planNote(body);
+    const samePieces =
+      !blank(body) &&
+      plan.mode === current.mode &&
+      sameList(plan.tokens, current.tokens) &&
+      sameList(plan.groups, current.groups);
+    if (!samePieces) throw locked("error.noteRevealing");
+    if (current.body !== body) {
+      await notesRepo.upsert(x, track.id, {
+        body,
+        mode: current.mode,
+        tokens: current.tokens,
+        initialOrder: current.initialOrder,
+        settleOrder: current.settleOrder,
+        tokenIds: current.tokenIds,
+        groups: current.groups,
+      });
+    }
+    return;
+  }
   if (blank(body)) {
     if (current) await notesRepo.remove(x, track.id);
   } else if (current?.body !== body) {

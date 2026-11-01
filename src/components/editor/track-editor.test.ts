@@ -171,8 +171,8 @@ describe("faixa aberta e editável", () => {
   });
 
   it("bilhete curto demais avisa que só aparece na hora (D-003); os outros, não", () => {
-    const warn = "Com menos de 4 letras (ou só letras iguais) o bilhete não se embaralha";
-    for (const note of ["Oi", "Sim", "aaaa"]) {
+    const warn = "Com menos de 5 letras (ou só letras iguais) o bilhete não se embaralha";
+    for (const note of ["Oi", "Sim", "aaaa", "Oi!!"]) {
       const short = makeTrack(2, { note });
       expect(renderTrack(makeView([short]), short), note).toContain(warn);
     }
@@ -182,23 +182,43 @@ describe("faixa aberta e editável", () => {
     }
   });
 
-  it("com menos de 4 palavras e letras de sobra, avisa que o bilhete se embaralha por letras (D-019)", () => {
+  it("com menos de 5 palavras e letras de sobra, avisa que o bilhete se embaralha por letras (D-019)", () => {
     const info = "se embaralha por letras";
-    for (const note of ["Saudade.", "Boa viagem", "Boa viagem, amiga."]) {
+    for (const note of [
+      "Saudade.",
+      "Boa viagem",
+      "Boa viagem, amiga.",
+      "Que dezembro comece devagar",
+    ]) {
       const track = makeTrack(2, { note });
       expect(renderTrack(makeView([track]), track), note).toContain(info);
     }
-    for (const note of ["", "Oi", "Que dezembro comece devagar"]) {
+    for (const note of ["", "Oi", "Que dezembro comece bem devagar"]) {
       const track = makeTrack(2, { note });
       expect(renderTrack(makeView([track]), track), note).not.toContain(info);
     }
+  });
+
+  it("bilhete já em revelação: campo desabilitado e o porquê no lugar da dica (D-021)", () => {
+    const revealing = makeTrack(2, {
+      note: "Um bilhete com várias palavras aqui.",
+      noteEditable: false,
+    });
+    const html = renderTrack(makeView([revealing]), revealing);
+    expect(html).toContain("Já está aparecendo embaralhado para quem ouve: não pode mais mudar.");
+    expect(html).not.toContain("Aparece embaralhado 24 h antes");
+    expect(html).toMatch(/<textarea[^>]*id="t-[^"]*-note"[^>]*disabled=""/);
+    const open = makeTrack(2, { note: "Um bilhete com várias palavras aqui." });
+    expect(renderTrack(makeView([open]), open)).not.toMatch(
+      /<textarea[^>]*id="t-[^"]*-note"[^>]*disabled=""/,
+    );
   });
 
   it("o aviso olha o que está sendo digitado, não só o que o servidor guardou", () => {
     const saved = makeTrack(2, { note: "Um bilhete com várias palavras." });
     const key = fieldKey(trackScope(saved.id), "note");
     expect(renderTrack(makeView([saved]), saved, { drafts: { [key]: "Oi" } })).toContain(
-      "Com menos de 4 letras",
+      "Com menos de 5 letras",
     );
     expect(renderTrack(makeView([saved]), saved, { drafts: { [key]: "Boa noite" } })).toContain(
       "se embaralha por letras",

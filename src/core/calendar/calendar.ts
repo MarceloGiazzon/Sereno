@@ -126,6 +126,27 @@ export function maxReachedPosition(
   return max;
 }
 
+/**
+ * A posição mais avançada cuja revelação já começou para alguém: no calendário fixo, para a
+ * playlist; no modo presente, para o ouvinte mais adiantado. Daí em diante o bilhete já foi visto
+ * embaralhado e não pode mais mudar (D-021).
+ */
+export function maxRevealStartedPosition(
+  cfg: CalendarConfig,
+  trackCount: number,
+  now: Date,
+  listenerStarts: Date[],
+): number {
+  const started = (entries: TimelineEntry[]) =>
+    entries.filter((entry) => entry.phase !== "locked").length;
+  if (cfg.mode === "fixed") return started(timeline(cfg, trackCount, now));
+  let max = 0;
+  for (const start of listenerStarts) {
+    max = Math.max(max, started(timeline(cfg, trackCount, now, start)));
+  }
+  return max;
+}
+
 /** Os campos do calendário podem mudar? (Ver regras em 01-escopo.) */
 export function calendarEditable(
   status: "draft" | "published" | "removed",

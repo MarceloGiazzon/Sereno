@@ -179,6 +179,7 @@ z.object({
 - Se a faixa **não é editável** (`editable === false`), só `lyrics`, `translation` e `chords` são aceitos; os demais campos → 409.
 - Mudou o link: rebusque os metadados **apenas** se `title` e `artist` não vierem no mesmo pedido.
 - Mudou `note`: chame `prepareNote()` e grave tudo em `track_notes`.
+- **Bilhete já visto embaralhado** (`noteEditable === false`: a revelação começou para alguém; D-021): mudar ou tirar o bilhete → 409 `LOCKED`. Só passa o que deixa as mesmas peças (espaços a mais ou a menos), e o sorteio guardado fica. Faixa sem bilhete pode ganhar um (é um sorteio só).
 
 Saída: `EditorView`.
 

@@ -81,8 +81,8 @@ export const trackNotes = pgTable("track_notes", {
     .primaryKey()
     .references(() => tracks.id, { onDelete: "cascade" }),
   body: text("body").notNull(),
-  // Por palavras, por letras (menos de 4 palavras) ou sem embaralhar (D-003, D-019). Uma linha de antes
-  // da T58 é `words`, e o servidor confere o mínimo de palavras também na leitura.
+  // Por palavras, por letras (menos de 5 palavras, D-021) ou sem embaralhar (D-003, D-019). Uma linha de
+  // antes da T58 é `words`, e o servidor confere o mínimo de peças também na leitura.
   mode: text("mode").$type<"words" | "letters" | "none">().notNull().default("words"),
   tokens: jsonb("tokens").$type<string[]>().notNull(),
   initialOrder: jsonb("initial_order").$type<number[]>().notNull(),

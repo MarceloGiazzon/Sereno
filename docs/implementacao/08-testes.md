@@ -80,13 +80,13 @@ Scripts:
 | Caso | Esperado |
 |---|---|
 | `settledCount(10, 0)` | 0 |
-| `settledCount(10, 0.5)` | `floor(10 × 0.5^1.35)` = 3 |
-| `settledCount(10, 0.999999)` | 8 (limite n − 2) |
+| `settledCount(10, 0.5)` | `floor(8 × 0.5^1.35)` = 3 (a curva vai até n − 3, D-021) |
+| `settledCount(10, 0.999999)` | 7 (limite n − 3) |
 | `settledCount(10, 1)` | 10 |
 | `settledCount(1, 0.9)` | 0 |
 | `settledCount(2, 0.9)` | 0 |
 | `nextChangeAt(10, 10, …)` | `null` |
-| `nextChangeAt(10, 8, rs, rel)` | `rel` |
+| `nextChangeAt(10, 7, rs, rel)` | `rel` |
 | `prepareNote("a b c d e", seededRandom(1))` | `initialOrder` não é a identidade; `tokenIds` com 5 valores distintos de 8 caracteres |
 | `revealPayload` com `now = releaseAt` | todas `settled: true`, na ordem original; `nextChangeAt: null` |
 | `revealPayload` com `now = revealStart` | `settled: 0`; ordem = `initialOrder` |

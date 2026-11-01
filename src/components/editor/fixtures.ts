@@ -26,6 +26,7 @@ export function makeTrack(n: number, over: Partial<EditorTrack> = {}): EditorTra
     releaseAt: `2026-12-${day}T11:00:00.000Z`,
     phase: "locked",
     editable: true,
+    noteEditable: true,
     ...over,
   };
 }

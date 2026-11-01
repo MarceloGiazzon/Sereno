@@ -7,13 +7,13 @@ import { tokenize } from "./tokenize";
 export type NoteMode = "words" | "letters" | "none";
 
 /**
- * Menos palavras que isto e o bilhete se embaralha por letras. Com 2 palavras a garantia de "nunca na
- * ordem certa" entrega a certa por eliminação, e com 3 sobram poucas ordens.
+ * Menos palavras que isto e o bilhete se embaralha por letras. Até a liberação ficam sempre 3 peças
+ * soltas (`LOOSE_AT_END`, D-021), e é preciso ao menos 2 assentando antes para a revelação andar.
  */
-export const MIN_SCRAMBLE_WORDS = 4;
+export const MIN_SCRAMBLE_WORDS = 5;
 
-/** Menos letras que isto não dá para embaralhar sem entregar o bilhete (2 têm uma só outra ordem). */
-export const MIN_SCRAMBLE_LETTERS = 4;
+/** Menos letras que isto não dá para embaralhar sem entregar o bilhete (a mesma conta das palavras). */
+export const MIN_SCRAMBLE_LETTERS = 5;
 
 /** O que se embaralha num bilhete: as peças, na ordem certa, e como a tela as agrupa. */
 export interface NotePlan {

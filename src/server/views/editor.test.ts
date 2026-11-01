@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
-import { lockedUpTo, toEditorView, type EditorInput } from "./editor";
+import { lockedUpTo, noteLockedUpTo, toEditorView, type EditorInput } from "./editor";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1); // 2026-12-01T00:00Z: a faixa 1 é liberada neste instante
@@ -259,6 +259,22 @@ describe("editable e lockedUpTo", () => {
       ),
     ).toEqual([false, false, false, false, true, true, true, true]);
     expect(lockedUpTo(present, 8, [], now)).toBe(0);
+  });
+
+  it("o bilhete trava antes: já na revelação, não só na liberação (D-021)", () => {
+    const now = at(T0 + DAY + 3_600_000);
+    const view = toEditorView(input(5, { now }));
+    expect(view.tracks.map((t) => [t.phase, t.editable, t.noteEditable])).toEqual([
+      ["released", false, false],
+      ["released", false, false],
+      ["revealing", true, false],
+      ["locked", true, true],
+      ["locked", true, true],
+    ]);
+    expect(noteLockedUpTo(playlist(), 5, [], now)).toBe(3);
+    // Rascunho: só o criador vê a prévia, nada trava. Removida: tudo.
+    expect(noteLockedUpTo(playlist({ status: "draft" }), 5, [], now)).toBe(0);
+    expect(noteLockedUpTo(playlist({ status: "removed" }), 5, [], at(T0 - 9 * DAY))).toBe(5);
   });
 
   it("removida: nada é editável", () => {

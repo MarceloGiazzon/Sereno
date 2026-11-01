@@ -4,6 +4,15 @@ import type { PreparedNote } from "./prepare";
 /** Curva de assentamento: as últimas palavras chegam mais perto do fim. */
 export const REVEAL_EXPONENT = 1.35;
 
+/**
+ * Quantas peças seguem soltas até a liberação (D-021). Com 2, nunca na ordem certa quer dizer
+ * sempre trocadas, e trocá-las de volta dava o bilhete; com 3 sobram 5 ordens possíveis além da mostrada.
+ */
+export const LOOSE_AT_END = 3;
+
+/** Quantas peças podem estar assentadas antes da liberação. */
+export const maxSettledBefore = (n: number): number => Math.max(0, n - LOOSE_AT_END);
+
 export function revealProgress(now: Date, revealStart: Date, releaseAt: Date): number {
   const total = releaseAt.getTime() - revealStart.getTime();
   if (now.getTime() >= releaseAt.getTime()) return 1;
@@ -23,23 +32,43 @@ export function canScramble(note: Pick<PreparedNote, "mode" | "tokens">): boolea
 }
 
 /**
- * Algum passo antes da liberação (k de 0 a n − 2) mostra o bilhete na ordem certa? Com peças iguais
+ * Algum passo antes da liberação (k de 0 a n − 3) mostra o bilhete na ordem certa? Com peças iguais
  * (letras repetidas) isso pode acontecer sem que nenhuma peça esteja no lugar dela.
  */
 export function showsAnswerEarly(note: PreparedNote): boolean {
   const n = note.tokens.length;
-  for (let k = 0; k <= Math.max(0, n - 2); k++) {
+  for (let k = 0; k <= maxSettledBefore(n); k++) {
     const shown = revealTokens(note, k);
     if (shown.every((token, i) => token.t === note.tokens[i])) return true;
   }
   return false;
 }
 
-/** Quantas palavras estão assentadas. Antes de p = 1, nunca passa de n − 2. */
+/**
+ * Algum passo antes da liberação teria as soltas, na ordem do sorteio, todas no lugar certo? Aí
+ * `revealTokens` as gira, e a mudança é visível: quem compara deduz que a ordem anterior era a certa
+ * (D-021). Um sorteio assim é recusado em `prepareNote`, e a rotação fica só de rede de segurança.
+ */
+export function needsRotation(note: PreparedNote): boolean {
+  const n = note.tokens.length;
+  for (let k = 0; k <= maxSettledBefore(n); k++) {
+    const settled = new Set(note.settleOrder.slice(0, k));
+    const free = Array.from({ length: n }, (_, pos) => pos).filter((pos) => !settled.has(pos));
+    const loose = note.initialOrder.filter((idx) => !settled.has(idx));
+    if (loose.length > 1 && loose.every((idx, j) => idx === free[j])) return true;
+  }
+  return false;
+}
+
+/**
+ * Quantas peças estão assentadas. Antes de p = 1, nunca passa de n − 3 (`LOOSE_AT_END`); a curva vai
+ * até lá, então o último passo antes da liberação chega mais tarde que se fosse até n.
+ */
 export function settledCount(n: number, progress: number): number {
   if (progress >= 1) return n;
-  if (n < 2 || progress <= 0) return 0;
-  return Math.min(n - 2, Math.floor(n * Math.pow(progress, REVEAL_EXPONENT)));
+  const top = maxSettledBefore(n);
+  if (top === 0 || progress <= 0) return 0;
+  return Math.min(top, Math.floor((top + 1) * Math.pow(progress, REVEAL_EXPONENT)));
 }
 
 export interface RevealToken {
@@ -76,10 +105,11 @@ export function nextChangeAt(
   releaseAt: Date,
 ): Date | null {
   if (k >= n) return null;
-  if (n < 2 || k >= n - 2) return releaseAt;
+  const top = maxSettledBefore(n);
+  if (k >= top) return releaseAt;
   const start = revealStart.getTime();
   const total = releaseAt.getTime() - start;
-  const p = Math.pow((k + 1) / n, 1 / REVEAL_EXPONENT);
+  const p = Math.pow((k + 1) / (top + 1), 1 / REVEAL_EXPONENT);
   let t = start + Math.ceil(p * total);
   // corrige arredondamento de ponto flutuante
   while (t < releaseAt.getTime() && settledCount(n, (t - start) / total) <= k) t += 1000;
