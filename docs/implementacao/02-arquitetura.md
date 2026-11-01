@@ -56,6 +56,8 @@ Configuração do ESLint (trecho de `eslint.config.mjs`):
 },
 ```
 
+O trecho acima é o desenho original. A configuração real (T71) pega também o caminho relativo (`**/server/**`), recusa `repos` e `db` nas rotas do ouvinte (`src/app/p`, `src/app/api/p`) e proíbe `seededRandom` fora de teste; as regras são testadas em `src/lint-boundaries.test.ts`.
+
 ## Árvore de arquivos (estado final)
 
 ```

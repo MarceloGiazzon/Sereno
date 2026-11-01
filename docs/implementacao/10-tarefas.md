@@ -538,3 +538,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Arquivos:** `scripts/backup.sh` (novo), `src/server/backup-script.test.ts` (novo), `docs/self-hosting.md`, `09-infra-e-deploy.md`.
 - **Passos:** o script faz `pg_dump` (do serviço `db` do compose, ou de `BACKUP_DATABASE_URL`), cifra com gpg simétrico (AES-256) usando a frase de `BACKUP_PASSPHRASE_FILE`, confere que o arquivo abre de volta e que o dump chegou ao fim, e só então grava, só para o dono. Nada é enviado para fora e nada é apagado: o destino e a custódia da frase são da pessoa.
 - **Aceite:** teste com um `pg_dump` falso (cifrado e sem texto puro, só do dono, outra frase não abre, dump cortado e `pg_dump` com erro não deixam arquivo, frase ausente ou vazia recusada, não sobrescreve); ida e volta com o banco de desenvolvimento, restaurando num banco à parte com as mesmas contagens; mutações pegas.
+
+### T71 🤖 Testes das regras de fronteira do ESLint (D-021, achados menores)
+- **Depende de:** T01, T68
+- **Ler antes:** [DUVIDAS.md](DUVIDAS.md) D-021 (achados menores), [02](02-arquitetura.md) (fronteiras), [07](07-seguranca-anti-spoiler.md).
+- **Arquivos:** `eslint.config.mjs`, `src/lint-boundaries.test.ts` (novo), `02-arquitetura.md`.
+- **Passos:** um teste que passa texto de arquivos imaginários ao ESLint do projeto e confere o que é recusado; cobre `core` puro, `server` sem interface e componentes só com `import type` das views, e fecha as três lacunas: (1) componente que importa o servidor por caminho relativo (`../../server/…`), (2) página ou rota do ouvinte (`src/app/p`, `src/app/api/p`) que importa `repos` ou `db` direto (o tipo do esquema e os testes podem), (3) `seededRandom` em qualquer código que não seja teste (por qualquer caminho, com ou sem `as`, ou `import *`).
+- **Aceite:** o teste cobre cada regra nos dois sentidos (recusa e aceita); `pnpm lint` segue sem erro; mutações na configuração pegas.

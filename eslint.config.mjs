@@ -82,15 +82,60 @@ const eslintConfig = defineConfig([
         "error",
         {
           patterns: [
-            // Um `!@/server/views/*` depois de `@/server/*` não reinclui nada: o diretório já foi excluído.
+            // `**/server/**` pega o alias (`@/server/…`) e o caminho relativo (`../../server/…`). Um
+            // `!…/views/*` depois de `…/server/*` não reinclui nada: o diretório já foi excluído.
             {
-              group: ["@/server/**", "!@/server/views", "!@/server/views/**"],
+              group: ["**/server/**", "!**/server/views", "!**/server/views/**"],
               message: "Componentes não acessam o servidor.",
             },
             {
-              group: ["@/server/views/**"],
+              group: ["**/server/views/**"],
               allowTypeImports: true,
               message: "Componentes só importam tipos de src/server/views (use `import type`).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // As rotas e páginas do ouvinte chegam aos dados só por `services` e `views` (`toListenerView` é o único
+  // portão do anti-spoiler): `repos` e `db` direto pulariam a view. O tipo do esquema pode.
+  {
+    files: ["src/app/p/**/*.{ts,tsx}", "src/app/api/p/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/server/repos/**", "**/server/db/**"],
+              allowTypeImports: true,
+              message:
+                "As rotas do ouvinte usam `services` e `views`, não o banco: `toListenerView` é o único portão dos dados.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // `seededRandom` é previsível: serve para teste, nunca para token, slug ou embaralhamento de verdade.
+  // Regra à parte (a do TypeScript) para não ser apagada pelos blocos de cima, que também configuram
+  // `no-restricted-imports` e, no ESLint, o último bloco vence sem mesclar.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/server/test/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/random"],
+              importNamePattern: "^seededRandom$",
+              message: "`seededRandom` é só de teste: em código de produção use `cryptoRandom`.",
             },
           ],
         },
