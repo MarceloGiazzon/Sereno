@@ -47,11 +47,17 @@ export function noContent(): Response {
  */
 export const MAX_BODY_BYTES = 256 * 1024;
 
+/**
+ * O arquivo de uma playlist importada (T73). Sessenta faixas com letra, tradução e cifra cheias
+ * passam de 1 MB; 4 MB fica abaixo do teto de 4,5 MB do corpo de uma função na Vercel.
+ */
+export const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+
 const tooBig = () => validation("error.tooBig");
 
-async function readText(request: Request): Promise<string> {
+async function readText(request: Request, maxBytes: number): Promise<string> {
   const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooBig();
+  if (Number.isFinite(declared) && declared > maxBytes) throw tooBig();
   if (!request.body) return "";
 
   // O cabeçalho pode faltar ou mentir: o que vale é quanto chegou de fato.
@@ -62,7 +68,7 @@ async function readText(request: Request): Promise<string> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw tooBig();
     }
@@ -76,8 +82,12 @@ async function readText(request: Request): Promise<string> {
  * sem `-d` cria um rascunho); JSON quebrado é 400 `VALIDATION`, e o `ZodError` do esquema vira
  * 400 com `details` em `handle()`.
  */
-export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
-  const text = await readText(request);
+export async function readJson<T>(
+  request: Request,
+  schema: z.ZodType<T>,
+  maxBytes = MAX_BODY_BYTES,
+): Promise<T> {
+  const text = await readText(request, maxBytes);
   let raw: unknown = {};
   if (text.trim() !== "") {
     try {

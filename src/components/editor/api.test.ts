@@ -129,3 +129,34 @@ describe("editorApi.deletePlaylist", () => {
     expect(offline).toMatchObject({ ok: false, status: 0, code: "NETWORK" });
   });
 });
+
+describe("editorApi.duplicate (T73)", () => {
+  const COPY = "k7Qx9mPz2LwRa1B2c3D4e5F6";
+
+  it("POST /api/edit/:token/duplicate, sem corpo; 201 devolve o token da cópia", async () => {
+    const doFetch = fake(reply(201, { editToken: COPY, editUrl: `https://x/e/${COPY}` }));
+    expect(await editorApi(TOKEN, doFetch).duplicate()).toEqual({ ok: true, token: COPY });
+    const [url, init] = doFetch.mock.calls[0]!;
+    expect(`${init?.method} ${url}`).toBe(`POST /api/edit/${TOKEN}/duplicate`);
+    expect(init?.body).toBeUndefined();
+  });
+
+  it("201 sem um token no formato certo é falha (nunca se navega para um link inventado)", async () => {
+    for (const body of [{}, { editToken: "../admin" }, { editToken: 42 }, "ok"]) {
+      const result = await editorApi(TOKEN, fake(reply(201, body))).duplicate();
+      expect(result, JSON.stringify(body)).toMatchObject({ ok: false, code: "INTERNAL" });
+    }
+  });
+
+  it("a recusa do servidor vem no formato único; a rede fora é NETWORK", async () => {
+    const gone = fake(reply(410, { error: { code: "GONE", message: "Removida." } }));
+    expect(await editorApi(TOKEN, gone).duplicate()).toEqual({
+      ok: false,
+      status: 410,
+      code: "GONE",
+      message: "Removida.",
+    });
+    const offline = await editorApi(TOKEN, fake(new TypeError("fetch failed"))).duplicate();
+    expect(offline).toMatchObject({ ok: false, status: 0, code: "NETWORK" });
+  });
+});

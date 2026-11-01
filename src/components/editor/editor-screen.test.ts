@@ -462,6 +462,20 @@ describe("baixar uma cópia (T72)", () => {
     expect(live.indexOf("Baixar uma cópia")).toBeGreaterThan(live.indexOf('id="share-title"'));
   });
 
+  it("duplicar (T73): rascunho e publicada têm o botão; a removida não (o servidor responde 410)", () => {
+    const draft = render(makeView([], { title: "" }));
+    const live = render(makeView([makeTrack(1)], published));
+    const removed = render(
+      makeView([makeTrack(1, { editable: false })], { ...published, status: "removed" }),
+    );
+    for (const html of [draft, live]) {
+      expect(html).toContain(">Duplicar</button>");
+      expect(html).toContain("num link de edição só dele");
+      expect(html.indexOf(">Duplicar<")).toBeLessThan(html.indexOf('class="danger-zone"'));
+    }
+    expect(removed).not.toContain(">Duplicar</button>");
+  });
+
   it("o endereço do arquivo é a rota do token, codificado", () => {
     expect(exportUrl("ab/c?d")).toBe("/api/edit/ab%2Fc%3Fd/export");
     expect(exportUrl(TOKEN)).toBe(`/api/edit/${TOKEN}/export`);

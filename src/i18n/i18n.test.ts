@@ -114,6 +114,8 @@ describe("dicionários", () => {
       "editor.cancel",
       "editor.chordsPlaceholder",
       "editor.copy",
+      "editor.duplicate",
+      "editor.duplicating",
       "editor.lyrics",
       "editor.lyricsLang",
       "editor.mode.fixed",
@@ -127,10 +129,14 @@ describe("dicionários", () => {
       "home.editNamed",
       "home.open",
       "home.openNamed",
+      "import.field.artist",
+      "import.field.lyrics",
+      "import.field.title",
       "listener.releasedOf",
       "listener.report",
       "locale.label",
       "lyrics.original",
+      "nova.importing",
       "open.copied",
       "report.cancel",
       "report.reason",
@@ -139,7 +145,7 @@ describe("dicionários", () => {
       "theme.auto",
       "theme.light",
     ],
-    en: ["editor.chordsPlaceholder", "lyrics.original"],
+    en: ["editor.chordsPlaceholder", "import.field.url", "lyrics.original"],
   };
 
   it.each([

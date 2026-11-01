@@ -672,6 +672,13 @@
   outline-offset: 2px;
 }
 
+/* Escolher um arquivo (importar, T73): o input fica escondido e o rótulo faz o papel do botão. */
+.file-pick:focus-visible + label {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.file-pick:disabled + label { opacity: 0.6; cursor: default; }
+
 .copy-field {
   display: flex;
   gap: var(--space-2);

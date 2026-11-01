@@ -61,7 +61,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 
 | Ação | Limite |
 |---|---|
-| `POST /api/playlists` | 10 por hora |
+| `POST /api/playlists`, importar e duplicar (somados) | 10 por hora |
 | `POST /api/links/resolve` e adicionar faixa | 60 por hora |
 | `POST /api/reports` | 5 por hora |
 | `POST /api/p/:slug/start` | 30 por hora |
@@ -93,6 +93,22 @@ Saída **201**:
 ```
 
 A entrada aceita também `{ "timezone"?: string }`.
+
+### `POST /api/playlists/import`: cria um rascunho a partir de um arquivo (T73)
+
+Entrada: `{ "inviteCode"?: string, "file": <o JSON de "Baixar uma cópia"> }`, até 4 MB (o teto do corpo de uma função na Vercel é 4,5 MB; as outras rotas do criador aceitam 256 KB).
+
+- Conta no **mesmo** limite por IP de `POST /api/playlists` (10 por hora, somados) e pede o mesmo convite.
+- O arquivo é validado pelo esquema de [03](03-modelo-de-dados.md#dados-de-exemplo-seed-de-desenvolvimento). Um `publish: true` nele não vale aqui: importar sempre dá **rascunho**, com slug, token e sorteio do bilhete novos.
+- Arquivo que não vale: **400 `VALIDATION`** com `error.message` na língua de quem pediu e `details.fields`, os lugares do problema já traduzidos (no máximo 10, sem repetir): `["Faixa 2 · Link", "Fuso horário", "O arquivo · campo desconhecido: capa"]`. Nada é gravado.
+- Saída **201**: `{ editToken, editUrl }`, como criar.
+
+### `POST /api/edit/:token/duplicate`: um rascunho novo com o conteúdo desta playlist (T73)
+
+- Sem corpo. O mesmo limite por IP de `POST /api/playlists`; **não** pede o convite, porque o link de edição já prova que a playlist nasceu nesta instância (R-18).
+- A cópia é um rascunho com o conteúdo do arquivo de exportação (faixas, bilhetes, letras, traduções e cifras) e o título com o sufixo "(cópia)" na língua de quem pediu, cortado para caber nos 80 caracteres. Não herda ouvintes, assinaturas de aviso nem denúncias, e o bilhete é sorteado de novo.
+- Token errado: 404. Playlist removida pela moderação: **410 `GONE`**.
+- Saída **201**: `{ editToken, editUrl }`. O editor guarda a cópia em "Minhas playlists" e leva até ela.
 
 ### `GET /api/edit/:token` → `EditorView`
 

@@ -14,20 +14,50 @@ const labels: CreateLabels = {
   starting: t("nova.starting"),
   invite: t("nova.invite"),
   inviteHint: t("nova.inviteHint"),
-  errors: { invite: t("nova.errorInvite"), limit: t("nova.errorLimit"), failed: t("nova.error") },
+  import: t("nova.import"),
+  importHint: t("nova.importHint"),
+  importing: t("nova.importing"),
+  fieldsLead: t("nova.errorFields"),
+  errors: {
+    invite: t("nova.errorInvite"),
+    limit: t("nova.errorLimit"),
+    failed: t("nova.error"),
+    unreadable: t("nova.errorFile"),
+    tooBig: t("nova.errorTooBig"),
+  },
 };
 const render = (inviteRequired: boolean) =>
   renderToStaticMarkup(createElement(CreateButton, { inviteRequired, labels }));
 
 describe("CreateButton", () => {
-  it("sem convite: só o botão, sem campo", () => {
+  it("sem convite: o botão de começar e o de importar, sem campo de código", () => {
     const html = render(false);
     expect(html).toContain(
       '<button class="btn btn--primary btn--block" type="submit">Começar</button>',
     );
-    expect(html).not.toContain("<input");
-    expect(html).not.toContain("<label");
+    expect(html).not.toContain('id="invite-code"');
     expect(html).not.toContain('role="alert"');
+  });
+
+  it("importar (T73): um input de arquivo só de JSON, escondido atrás de um rótulo com cara de botão", () => {
+    const html = render(false);
+    const input = /<input[^>]*id="import-file"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(input).toContain('type="file"');
+    expect(input).toContain('accept=".json,application/json"');
+    expect(input).toContain('class="visually-hidden file-pick"');
+    expect(input).toContain('aria-describedby="import-hint"');
+    expect(html).toContain(
+      '<label class="btn btn--block" for="import-file">Importar um arquivo</label>',
+    );
+    expect(html).toContain('id="import-hint"');
+    // O input vem antes do rótulo: o anel de foco do teclado aparece no rótulo (`.file-pick:focus-visible + label`).
+    expect(html.indexOf('id="import-file"')).toBeLessThan(html.indexOf('for="import-file"'));
+  });
+
+  it("com convite, o código vale também para importar: um campo só", () => {
+    const html = render(true);
+    expect(html.match(/id="invite-code"/g)).toHaveLength(1);
+    expect(html).toContain('id="import-file"');
   });
 
   it("com convite: o campo é pedido, com rótulo, dica e sem correção automática", () => {

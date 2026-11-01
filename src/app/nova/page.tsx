@@ -33,10 +33,16 @@ export default async function NewPlaylist() {
               starting: t("nova.starting"),
               invite: t("nova.invite"),
               inviteHint: t("nova.inviteHint"),
+              import: t("nova.import"),
+              importHint: t("nova.importHint"),
+              importing: t("nova.importing"),
+              fieldsLead: t("nova.errorFields"),
               errors: {
                 invite: t("nova.errorInvite"),
                 limit: t("nova.errorLimit"),
                 failed: t("nova.error"),
+                unreadable: t("nova.errorFile"),
+                tooBig: t("nova.errorTooBig"),
               },
             }}
           />

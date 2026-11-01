@@ -1,17 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { editPath, rememberPlaylist } from "../editor/myPlaylistsStore";
 import { stackGap } from "../shared/css";
-import { createDraft } from "./create-draft";
+import { createDraft, importDraft } from "./create-draft";
 
 export type CreateLabels = {
   start: string;
   starting: string;
   invite: string;
   inviteHint: string;
-  errors: { invite: string; limit: string; failed: string };
+  import: string;
+  importHint: string;
+  importing: string;
+  /** Antes da lista dos lugares do problema, quando o servidor recusa o arquivo. */
+  fieldsLead: string;
+  errors: { invite: string; limit: string; failed: string; unreadable: string; tooBig: string };
 };
 
 function browserTimezone(): string | undefined {
@@ -23,8 +28,9 @@ function browserTimezone(): string | undefined {
 }
 
 /**
- * Cria o rascunho e leva ao editor. Com convite exigido pela instância, pede o código antes. O link de
- * edição só existe nesta resposta, então ele já entra em "Minhas playlists" antes de sair da página.
+ * Cria o rascunho (vazio, ou a partir do arquivo de "Baixar uma cópia") e leva ao editor. Com convite
+ * exigido pela instância, pede o código antes; ele vale para os dois. O link de edição só existe
+ * nesta resposta, então ele já entra em "Minhas playlists" antes de sair da página.
  */
 export function CreateButton({
   inviteRequired,
@@ -35,32 +41,58 @@ export function CreateButton({
 }) {
   const router = useRouter();
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"create" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<string[]>([]);
+  const inviteCode = inviteRequired ? code.trim() : undefined;
+
+  function open(token: string) {
+    const editUrl = editPath(token);
+    rememberPlaylist({
+      title: "",
+      slug: "",
+      editUrl,
+      published: false,
+      updatedAt: new Date().toISOString(),
+    });
+    router.replace(editUrl); // fica ocupado: um segundo clique criaria outro rascunho
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setBusy(true);
+    setBusy("create");
     setError(null);
-    const result = await createDraft({
-      inviteCode: inviteRequired ? code.trim() : undefined,
-      timezone: browserTimezone(),
-    });
-    if (result.kind === "created") {
-      const editUrl = editPath(result.token);
-      rememberPlaylist({
-        title: "",
-        slug: "",
-        editUrl,
-        published: false,
-        updatedAt: new Date().toISOString(),
-      });
-      router.replace(editUrl); // fica ocupado: um segundo clique criaria outro rascunho
-      return;
-    }
+    setFields([]);
+    const result = await createDraft({ inviteCode, timezone: browserTimezone() });
+    if (result.kind === "created") return open(result.token);
     setError(labels.errors[result.kind]);
-    setBusy(false);
+    setBusy(null);
+  }
+
+  async function importFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const chosen = input.files?.[0];
+    input.value = ""; // escolher o mesmo arquivo de novo (depois de corrigi-lo) dispara de novo
+    if (!chosen || busy) return;
+    setBusy("import");
+    setError(null);
+    setFields([]);
+    let text = "";
+    try {
+      text = await chosen.text();
+    } catch {
+      // arquivo que sumiu ou não se lê: vira "unreadable" abaixo
+    }
+    const result = await importDraft({ inviteCode, text });
+    if (result.kind === "created") return open(result.token);
+    if (result.kind === "invalid") {
+      setError(result.message);
+      setFields(result.fields);
+    } else {
+      setError(labels.errors[result.kind]);
+    }
+    setBusy(null);
   }
 
   return (
@@ -88,13 +120,40 @@ export function CreateButton({
           </p>
         </div>
       ) : null}
-      <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
-        {busy ? labels.starting : labels.start}
+      <button className="btn btn--primary btn--block" type="submit" disabled={busy !== null}>
+        {busy === "create" ? labels.starting : labels.start}
       </button>
-      {error ? (
-        <p className="field-result" data-state="error" role="alert">
-          {error}
+      <div className="stack" style={stackGap(2)}>
+        <input
+          className="visually-hidden file-pick"
+          id="import-file"
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => void importFile(event)}
+          disabled={busy !== null}
+          aria-describedby="import-hint"
+        />
+        <label className="btn btn--block" htmlFor="import-file">
+          {busy === "import" ? labels.importing : labels.import}
+        </label>
+        <p className="field__hint" id="import-hint">
+          {labels.importHint}
         </p>
+      </div>
+      {error ? (
+        <div className="field-result" data-state="error" role="alert">
+          <p>{error}</p>
+          {fields.length > 0 ? (
+            <>
+              <p>{labels.fieldsLead}</p>
+              <ul>
+                {fields.map((field) => (
+                  <li key={field}>{field}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

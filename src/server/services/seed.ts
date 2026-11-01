@@ -9,7 +9,7 @@ import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { hashToken, newToken } from "../security/tokens";
 import { NO_LANGUAGE } from "./editor";
-import { playlistFile } from "./playlist-file";
+import { playlistFile, type PlaylistFile } from "./playlist-file";
 
 // Cria uma playlist inteira a partir de um JSON (03-modelo-de-dados.md, "Dados de exemplo"; o
 // esquema está em `playlist-file.ts`). Serve ao `pnpm seed:json` (a rota do advento) e aos testes
@@ -28,6 +28,26 @@ export interface SeedResult {
 /** Lança `ZodError` se o JSON não valer. Cada chamada cria uma playlist nova. */
 export async function seedPlaylistFromJson(input: unknown, now = new Date()): Promise<SeedResult> {
   const file = playlistFile.parse(input);
+  const { slug, status, editToken } = await insertPlaylistFile(file, now);
+  const base = env().publicUrl;
+  return {
+    slug,
+    status,
+    trackCount: file.tracks.length,
+    editToken,
+    publicUrl: `${base}/p/${slug}`,
+    editUrl: `${base}/e/${editToken}`,
+  };
+}
+
+/**
+ * Grava um arquivo já validado como uma playlist nova, com slug, token e sorteio do bilhete novos.
+ * O seed e a importação do editor (T73) passam por aqui.
+ */
+export async function insertPlaylistFile(
+  file: PlaylistFile,
+  now: Date,
+): Promise<Pick<SeedResult, "slug" | "status" | "editToken">> {
   const status = file.publish ? "published" : "draft";
   const editToken = newToken();
   // O slug definitivo nasce na publicação, do título; o rascunho tem um provisório.
@@ -79,13 +99,5 @@ export async function seedPlaylistFromJson(input: unknown, now = new Date()): Pr
     }
   });
 
-  const base = env().publicUrl;
-  return {
-    slug,
-    status,
-    trackCount: file.tracks.length,
-    editToken,
-    publicUrl: `${base}/p/${slug}`,
-    editUrl: `${base}/e/${editToken}`,
-  };
+  return { slug, status, editToken };
 }

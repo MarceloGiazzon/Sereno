@@ -54,11 +54,14 @@ describe("página inicial", () => {
 });
 
 describe("/nova", () => {
-  it("sem CREATOR_INVITE_CODE: botão 'Começar' e nenhum campo", async () => {
+  it("sem CREATOR_INVITE_CODE: 'Começar' e 'Importar um arquivo', sem campo de código", async () => {
     const html = await render(NewPlaylist);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).toContain("Começar");
-    expect(html).not.toContain("<input");
+    expect(html).toContain("Importar um arquivo");
+    // O único input é o do arquivo (T73).
+    expect(html.match(/<input/g)).toHaveLength(1);
+    expect(html).not.toContain('id="invite-code"');
   });
 
   it("com CREATOR_INVITE_CODE: pede o código, e o código em si nunca vai para o HTML", async () => {
@@ -74,7 +77,7 @@ describe("/nova", () => {
   it("variável vazia vale como ausente (é o que o .env.example traz)", async () => {
     vi.stubEnv("CREATOR_INVITE_CODE", "");
     resetEnvForTests();
-    expect(await render(NewPlaylist)).not.toContain("<input");
+    expect(await render(NewPlaylist)).not.toContain('id="invite-code"');
   });
 
   it("é dinâmica: o convite é lido do ambiente a cada pedido, não no build", () => {

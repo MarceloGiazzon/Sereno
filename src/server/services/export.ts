@@ -1,6 +1,6 @@
 import { spotifyUrl, youtubeUrl } from "../../core/links";
 import { db } from "../db/client";
-import type { Track, TrackText } from "../db/schema";
+import type { Playlist, Track, TrackText } from "../db/schema";
 import { notFound } from "../http/errors";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
@@ -46,6 +46,8 @@ function trackOf(track: Track, note: string | undefined, texts: TrackText[]): Fi
 export interface PlaylistExport {
   /** Para o nome do arquivo. */
   slug: string;
+  /** Para quem duplica: a playlist removida pela moderação não volta como cópia. */
+  status: Playlist["status"];
   file: PlaylistFileInput;
 }
 
@@ -63,6 +65,7 @@ export async function exportPlaylist(token: string): Promise<PlaylistExport> {
 
   return {
     slug: playlist.slug,
+    status: playlist.status,
     file: {
       version: PLAYLIST_FILE_VERSION,
       title: playlist.title,

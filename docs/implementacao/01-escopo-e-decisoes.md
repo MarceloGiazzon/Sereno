@@ -15,6 +15,7 @@ A análise completa e o raciocínio por trás de cada decisão estão em [Analis
 - Reordena e remove faixas que ainda não foram liberadas.
 - Publica, copia o link público e guarda o link de edição. "Minhas playlists neste aparelho" fica no `localStorage`.
 - Exclui a playlist.
+- Baixa uma cópia da playlist em JSON, duplica a playlist num rascunho novo e importa um arquivo baixado (M5).
 
 ### Quem ouve (sem conta)
 

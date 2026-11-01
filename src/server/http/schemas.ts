@@ -70,6 +70,13 @@ export const createPlaylistBody = z.strictObject({
   timezone: timezone.optional(),
 });
 
+/** `POST /api/playlists/import`: o arquivo é validado depois, campo a campo, por `playlist-file.ts`. */
+export const importPlaylistBody = z.strictObject({
+  inviteCode: z.string().max(200).optional(),
+  // Opcional aqui só para que a falta dele também saia como "O arquivo", na língua de quem pediu.
+  file: z.unknown().optional(),
+});
+
 /** `PATCH /api/edit/:token`: todos os campos são opcionais, mas nenhum campo desconhecido passa. */
 export const playlistPatch = z
   .strictObject({

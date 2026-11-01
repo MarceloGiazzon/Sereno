@@ -1,23 +1,29 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
+import { errorMessage } from "./errors";
+import { editPath, rememberPlaylist } from "./myPlaylistsStore";
 
 /** O endereço do arquivo da playlist (T72). O token já viaja assim nas outras rotas do editor. */
 export const exportUrl = (token: string) => `/api/edit/${encodeURIComponent(token)}/export`;
 
 /**
- * "Baixar uma cópia", antes de apagar: um JSON com tudo o que quem cria escreveu, no formato do
- * `pnpm seed:json`. Existe antes e depois de publicar, e também na playlist removida (o texto é de
- * quem criou). Espera o que ainda está indo para o servidor, para o arquivo não sair sem a última
- * mudança.
+ * "Baixar uma cópia" e "Duplicar", antes de apagar. A cópia baixada é um JSON com tudo o que quem
+ * cria escreveu, no formato do `pnpm seed:json` (T72); duplicar cria um rascunho novo com o mesmo
+ * conteúdo e leva até ele (T73). Os dois esperam o que ainda está indo para o servidor, para não
+ * sair sem a última mudança. A playlist removida pela moderação só se baixa: o servidor recusa a cópia.
  */
 export function PlaylistFile() {
-  const { t, token, queue } = useEditor();
-  const [busy, setBusy] = useState(false);
+  const { t, token, queue, api, readOnly } = useEditor();
+  const router = useRouter();
+  const [busy, setBusy] = useState<"export" | "duplicate" | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function download() {
-    setBusy(true);
+    setBusy("export");
     try {
       await queue.drain();
       const link = document.createElement("a");
@@ -25,16 +31,63 @@ export function PlaylistFile() {
       link.rel = "noreferrer";
       link.click();
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  async function duplicate() {
+    setBusy("duplicate");
+    setError(null);
+    await queue.drain();
+    const result = await api.duplicate();
+    if (!result.ok) {
+      setError(errorMessage(result, t));
+      setBusy(null);
+      return;
+    }
+    // O link da cópia só existe nesta resposta: entra em "Minhas playlists" antes de sair daqui.
+    const editUrl = editPath(result.token);
+    rememberPlaylist({
+      title: "",
+      slug: "",
+      editUrl,
+      published: false,
+      updatedAt: new Date().toISOString(),
+    });
+    router.push(editUrl); // fica ocupado: um segundo clique criaria outra cópia
+  }
+
   return (
-    <section className="cluster" aria-label={t("editor.fileSection")}>
-      <button className="btn btn--sm" type="button" onClick={() => void download()} disabled={busy}>
-        {t("editor.export")}
-      </button>
-      <p className="text-xs subtle">{t("editor.exportHint")}</p>
+    <section className="stack" style={stackGap(3)} aria-label={t("editor.fileSection")}>
+      <div className="cluster">
+        <button
+          className="btn btn--sm"
+          type="button"
+          onClick={() => void download()}
+          disabled={busy !== null}
+        >
+          {t("editor.export")}
+        </button>
+        <p className="text-xs subtle">{t("editor.exportHint")}</p>
+      </div>
+      {readOnly ? null : (
+        <div className="cluster">
+          <button
+            className="btn btn--sm"
+            type="button"
+            onClick={() => void duplicate()}
+            disabled={busy !== null}
+          >
+            {busy === "duplicate" ? t("editor.duplicating") : t("editor.duplicate")}
+          </button>
+          <p className="text-xs subtle">{t("editor.duplicateHint")}</p>
+        </div>
+      )}
+      {error ? (
+        <p className="field-result" data-state="error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import type { EditorView } from "@/server/views/editor";
+import { EDIT_TOKEN_SHAPE } from "./myPlaylistsStore";
 
 /** Resultado de um pedido ao editor: a `EditorView` nova, ou o erro no formato único de 05-api.md. */
 export type EditorResult =
@@ -7,6 +8,10 @@ export type EditorResult =
 /** Resultado de um pedido que responde sem corpo (apagar a playlist: 204). */
 export type EmptyResult =
   { ok: true } | { ok: false; status: number; code: string; message: string };
+
+/** Resultado de duplicar (201): o token da cópia, que só existe nesta resposta. */
+export type CreatedResult =
+  { ok: true; token: string } | { ok: false; status: number; code: string; message: string };
 
 /** Falha de rede (sem resposta): `status` 0. É a única que vale tentar de novo sem mudar o pedido. */
 export const NETWORK = "NETWORK";
@@ -76,6 +81,28 @@ async function callEmpty(doFetch: typeof fetch, url: string, method: string): Pr
   return failure(response.status, data);
 }
 
+/** Como `call`, para a rota que cria outra playlist e devolve o token dela. */
+async function callCreated(doFetch: typeof fetch, url: string): Promise<CreatedResult> {
+  let response: Response;
+  try {
+    response = await doFetch(url, { method: "POST" });
+  } catch {
+    return { ok: false, status: 0, code: NETWORK, message: "" };
+  }
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    data = undefined;
+  }
+  if (response.status === 201) {
+    const token = (data as { editToken?: unknown } | undefined)?.editToken;
+    if (typeof token === "string" && EDIT_TOKEN_SHAPE.test(token)) return { ok: true, token };
+    return { ok: false, status: response.status, code: "INTERNAL", message: "" };
+  }
+  return failure(response.status, data);
+}
+
 /** As rotas do editor (05-api.md) para um token. Todas devolvem a `EditorView` inteira. */
 export function editorApi(token: string, doFetch: typeof fetch = fetch) {
   const base = `/api/edit/${encodeURIComponent(token)}`;
@@ -92,6 +119,8 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     publish: () => call(doFetch, `${base}/publish`, "POST"),
     /** Apaga a playlist e tudo que é dela (204). */
     deletePlaylist: () => callEmpty(doFetch, base, "DELETE"),
+    /** Um rascunho novo com o conteúdo desta playlist (201 com o token da cópia, T73). */
+    duplicate: () => callCreated(doFetch, `${base}/duplicate`),
   };
 }
 
