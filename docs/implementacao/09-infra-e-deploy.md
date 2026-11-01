@@ -173,7 +173,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 O DNS do domínio precisa apontar para a VPS **antes** de subir, para o Caddy obter o certificado.
 
-**Backup:** `docker compose -f docker-compose.prod.yml exec db pg_dump -U sereno sereno > backup.sql`.
+**Backup:** `scripts/backup.sh` (T70): dump cifrado com gpg, porque ele leva a chave VAPID privada. Receita e restauração em [self-hosting.md](../self-hosting.md).
 
 ## Caminho B: Vercel + Neon
 

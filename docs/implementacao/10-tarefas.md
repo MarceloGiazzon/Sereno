@@ -531,3 +531,10 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 - **Arquivos:** `src/app/privacidade/page.tsx`, `src/components/privacy/PrivacyScreen.tsx`, `src/components/layout/AppFooter.tsx` (link), `src/server/env.ts` (`OPERATOR_NAME`, `CONTACT_EMAIL`), os três dicionários, `deploy/docker-compose.prod.yml`, `.env.example`, `docs/self-hosting.md`.
 - **Passos:** página `/privacidade` nas três línguas com o que o banco guarda, o que fica no aparelho (cookies e armazenamento), os outros serviços (capas, consulta aos links, push, hospedagem), o prazo e os direitos da LGPD. Quem opera e o contato vêm do ambiente (opcionais), porque cada instância tem o seu operador; sem eles a página diz que o operador não se identificou. O e-mail só vira `mailto:` se tiver a forma de um endereço. Link "Privacidade" no rodapé de todas as páginas.
 - **Aceite:** testes da página (seções, contato presente e ausente, e-mail sem forma de endereço e HTML escapados, Vercel e fora dela, três línguas, link no rodapé); mutações pegas; a página não leva nada de playlist.
+
+### T70 🤖 Backup cifrado (fase 2, item 3)
+- **Depende de:** T38
+- **Ler antes:** [proximos-passos.md](proximos-passos.md) (fase 2, item 3), [09](09-infra-e-deploy.md) (backup), `docs/self-hosting.md`.
+- **Arquivos:** `scripts/backup.sh` (novo), `src/server/backup-script.test.ts` (novo), `docs/self-hosting.md`, `09-infra-e-deploy.md`.
+- **Passos:** o script faz `pg_dump` (do serviço `db` do compose, ou de `BACKUP_DATABASE_URL`), cifra com gpg simétrico (AES-256) usando a frase de `BACKUP_PASSPHRASE_FILE`, confere que o arquivo abre de volta e que o dump chegou ao fim, e só então grava, só para o dono. Nada é enviado para fora e nada é apagado: o destino e a custódia da frase são da pessoa.
+- **Aceite:** teste com um `pg_dump` falso (cifrado e sem texto puro, só do dono, outra frase não abre, dump cortado e `pg_dump` com erro não deixam arquivo, frase ausente ou vazia recusada, não sobrescreve); ida e volta com o banco de desenvolvimento, restaurando num banco à parte com as mesmas contagens; mutações pegas.

@@ -109,20 +109,29 @@ git pull
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-**Backup.** Todos os dados estão no banco. Guarde o arquivo gerado em outro lugar (não só na VPS):
+**Backup.** Todos os dados estão no banco, e o dump leva a chave privada dos avisos push (quem a tem manda avisos como a sua instância). Por isso ele só se guarda **cifrado**. O script `scripts/backup.sh`, rodado na pasta do repositório, gera `sereno-AAAA-MM-DD-HHMM.sql.gpg`, confere que o arquivo abre de volta e que o dump chegou ao fim, e só então o grava (um dump cortado no meio não deixa arquivo nenhum):
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U sereno --clean --if-exists sereno > backup-$(date +%F).sql
+(umask 077; openssl rand -base64 32 > ~/.sereno-backup-key)   # uma vez só
+BACKUP_PASSPHRASE_FILE=~/.sereno-backup-key BACKUP_DIR=~/backups ./scripts/backup.sh
 ```
+
+- **A frase é só sua.** Guarde o arquivo dela num gerenciador de senhas ou noutro lugar, **longe do backup**. Sem ela o backup não abre e ninguém a recupera.
+- **Copie o arquivo para fora da VPS** (outro disco, `scp`, `rclone`…). O script não envia nada para lugar nenhum e não apaga backups velhos.
+- **Para agendar**, uma linha no `crontab -e`, por exemplo todo dia às 4h: `0 4 * * * cd ~/sereno && BACKUP_PASSPHRASE_FILE=~/.sereno-backup-key BACKUP_DIR=~/backups ./scripts/backup.sh`.
+- **No caminho B (Neon):** o plano grátis só restaura as últimas 6 horas, então este backup é o que guarda mais. Instale o cliente do Postgres 17 (`postgresql-client-17`) e aponte para a conexão **direta**: `BACKUP_DATABASE_URL="<DATABASE_URL_UNPOOLED>"`.
 
 **Restaurar** um backup (por exemplo, numa VPS nova, depois de subir tudo uma vez). Isto **substitui** o conteúdo do banco:
 
 ```bash
 docker compose -f docker-compose.prod.yml stop app
-docker compose -f docker-compose.prod.yml exec -T db psql -U sereno -d sereno < backup-2026-12-01.sql
+gpg --batch --pinentry-mode loopback --passphrase-file ~/.sereno-backup-key \
+  --decrypt sereno-2026-12-01-0400.sql.gpg \
+  | docker compose -f docker-compose.prod.yml exec -T db psql -U sereno -d sereno -v ON_ERROR_STOP=1
 docker compose -f docker-compose.prod.yml start app
 ```
+
+No caminho B, troque o último `docker compose … psql` por `psql "<DATABASE_URL_UNPOOLED>" -v ON_ERROR_STOP=1`.
 
 **Parar** (os dados ficam guardados): `docker compose -f docker-compose.prod.yml down`. Acrescentar `-v` apagaria também o banco e os certificados; não use sem backup.
 
