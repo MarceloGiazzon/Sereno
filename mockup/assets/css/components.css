@@ -533,9 +533,11 @@
 
 .input[readonly] { background: var(--c-bg); }
 
+/* 16 px sempre, e não só com `pointer: coarse`: Android com caneta ou mouse e iPad com trackpad
+   não casam com `coarse`, e o iOS dá zoom ao focar um campo abaixo disso. */
 .input--mono {
   font-family: var(--font-mono);
-  font-size: var(--text-s);
+  font-size: 1rem;
 }
 
 .field-result {
@@ -747,7 +749,7 @@
 
 /* ---------- Toque e foco (06, "Acessibilidade") ---------- */
 /* Com o dedo, o alvo tem `--tap-min`; com o mouse, os botões compactos do protótipo ficam como são.
-   O campo de link em fonte mono sobe para 16 px: abaixo disso o iOS dá zoom ao focá-lo. */
+   (Os campos de 16 px valem com qualquer ponteiro; ver `.input--mono`.) */
 @media (pointer: coarse) {
   .btn--sm,
   .tabs__tab,
@@ -763,9 +765,5 @@
 
   input[type="range"] {
     min-height: var(--tap-min);
-  }
-
-  .input--mono {
-    font-size: 1rem;
   }
 }

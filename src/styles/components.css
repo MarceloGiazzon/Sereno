@@ -613,9 +613,11 @@
 
 .input[readonly] { background: var(--c-bg); }
 
+/* 16 px sempre, e não só com `pointer: coarse`: Android com caneta ou mouse e iPad com trackpad
+   não casam com `coarse`, e o iOS dá zoom ao focar um campo abaixo disso. */
 .input--mono {
   font-family: var(--font-mono);
-  font-size: var(--text-s);
+  font-size: 1rem;
 }
 
 .field-result {
@@ -882,13 +884,25 @@
 
 /* ---------- Toque e foco (06, "Acessibilidade") ---------- */
 /* Com o dedo, o alvo tem `--tap-min`; com o mouse, os botões compactos do protótipo ficam como são.
-   O campo de link em fonte mono sobe para 16 px: abaixo disso o iOS dá zoom ao focá-lo. */
+   (Os campos de 16 px valem com qualquer ponteiro; ver `.input--mono`.)
+   `.tap-link` é para link sozinho fora de frase; a margem negativa devolve o espaço que a altura
+   mínima tomaria, então nada se mexe. Sem `::after`, para o E2E medir a caixa de verdade. */
 @media (pointer: coarse) {
   .btn--sm,
   .tabs__tab,
   .brand,
-  .disclosure > summary {
+  .disclosure > summary,
+  .transpose__step,
+  .tap-link {
     min-height: var(--tap-min);
+  }
+
+  .transpose__step { min-width: var(--tap-min); }
+
+  .tap-link {
+    display: inline-flex;
+    align-items: center;
+    margin-block: calc((var(--tap-min) - var(--leading) * 1em) / -2);
   }
 
   .icon-btn {
@@ -898,10 +912,6 @@
 
   input[type="range"] {
     min-height: var(--tap-min);
-  }
-
-  .input--mono {
-    font-size: 1rem;
   }
 }
 

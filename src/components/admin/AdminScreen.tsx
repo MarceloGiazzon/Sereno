@@ -77,7 +77,7 @@ export function AdminScreen({
                     )}
                   </span>
                   {/* `noreferrer`: a URL desta página leva o token, e não pode ir como Referer. */}
-                  <a href={`/p/${playlist.slug}`} target="_blank" rel="noreferrer noopener">
+                  <a className="tap-link" href={`/p/${playlist.slug}`} target="_blank" rel="noreferrer noopener">
                     {t("admin.openPlaylist")}
                   </a>
                 </p>
@@ -151,7 +151,7 @@ export function AdminScreen({
                 </p>
               ) : null}
               <p>
-                <a href={`/p/${playlist.slug}`} target="_blank" rel="noreferrer noopener">
+                <a className="tap-link" href={`/p/${playlist.slug}`} target="_blank" rel="noreferrer noopener">
                   {t("admin.openPlaylist")}
                 </a>
               </p>

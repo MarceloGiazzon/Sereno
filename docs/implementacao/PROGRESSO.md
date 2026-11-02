@@ -98,7 +98,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 
 ## M7 · Celular, usabilidade e acabamento (pedido da pessoa, 2026-11-02)
 
-- [ ] T80 Campos sem zoom em qualquer ponteiro e alvos de toque que faltavam
+- [x] T80 Campos sem zoom em qualquer ponteiro e alvos de toque que faltavam — data: 2026-11-02 · commit: `T80: campos sem zoom e alvos de toque` · notas: `.input--mono` ficou em `1rem` fora do `@media (pointer: coarse)`, no app e no protótipo; o bloco `coarse` ganhou `.transpose__step` (altura e largura) e `.tap-link` (`inline-flex`, margem negativa que devolve o espaço), aplicado aos dois links "abrir playlist" do admin. O protótipo não tem `.transpose__step` nem `.tap-link`. `touch.test.ts` (10 testes) lê os dois CSS e confere os campos a 16 px, os alvos do bloco `coarse` e que o `.input--mono` dos dois é igual; a mutação que devolve `var(--text-s)` ao `.input--mono` faz dois testes falharem. `pnpm verify` verde (1976). No Chrome a 390 px sem toque (`coarse: false`), os campos `new-link`, `public-link` e `edit-link` medem 16 px; com toque (`coarse: true`), um `.tap-link` injetado mede 48 px e o parágrafo não cresce (24,8 px nos dois casos). Não verificado: o campo do Spotify (`LinkSlot`) e o `.transpose__step` na tela (só pelo CSS e pelo teste), os links do admin na tela (o token do admin não foi usado), iPhone real (🧑 tocar nos quatro campos sem zoom).
 - [ ] T81 Botão que espera o servidor diz que está esperando (o ouvinte)
 - [ ] T82 O mesmo retorno no editor, na criação, no admin e nos formulários do ouvinte
 - [ ] T83 Página do ouvinte: a faixa do dia primeiro

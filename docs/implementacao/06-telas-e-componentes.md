@@ -310,5 +310,5 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 - Contraste: use apenas os tokens (já calibrados).
 - `prefers-reduced-motion`: o FLIP e a deriva já se desligam pelo CSS e pelo teste no `useLayoutEffect`.
 - O bilhete embaralhado é `aria-hidden`; leitores de tela recebem o texto de progresso.
-- Áreas de toque com pelo menos 48 px (`--tap-min`).
-- Inputs com `font-size` de 16 px ou mais (evita o zoom do iOS; já está em `.input`).
+- Áreas de toque com pelo menos 48 px (`--tap-min`) com o dedo (`pointer: coarse`), inclusive link solto fora de frase, que leva `.tap-link`. Link dentro de frase é a exceção (WCAG 2.5.8). `touch.test.ts` confere.
+- Campos (`.input`, `.textarea`, `.select`, `.input--mono`) sempre com `font-size` de 16 px ou mais, com qualquer ponteiro (evita o zoom do iOS; Android com caneta e iPad com trackpad não casam com `coarse`).
