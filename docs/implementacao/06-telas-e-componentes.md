@@ -115,8 +115,12 @@ Arquivo: `src/app/p/[slug]/page.tsx` (Server Component, `force-dynamic`). Refer�
 | Removida | `status = removed` | Mensagem "Esta playlist foi removida." (HTTP 410 via `not-found` customizado ou página simples) |
 | Começar | `kind = "needs-start"` | `PlaylistHero` + cartão com `listener.start.*` e o botão "Começar hoje" (`StartButton`, cliente: `POST /start` e depois `router.refresh()`) |
 | Antes da primeira faixa | Nenhuma `released` | `PlaylistHero` + `NextCard` (faixa 1) + `DayList` |
-| Normal | Pelo menos uma `released` e pelo menos uma futura | `PlaylistHero` + `TodayCard` (a última liberada) + `NextCard` (a primeira não liberada) + `DayList` |
+| Normal | Pelo menos uma `released` e pelo menos uma futura | `PlaylistHero` + `TodayCard` (a última liberada) + `NextCard` (a primeira não liberada) + `Reminders` + `DayList` + "Ler o encarte" + "Sobre esta playlist" |
 | Completa | `finished` | `PlaylistHero` + aviso `listener.finished` + `TodayCard` (a última) + `DayList` |
+
+**Ordem da página (T83):** a faixa do dia vem logo depois do título. De cima para baixo: `InAppNotice`, `PlaylistHero`, aviso de playlist completa, epílogo que chegou, `TodayCard`, `NextCard`, epílogo que falta, `Reminders` (só enquanto falta faixa ou epílogo, e nunca na prévia), "Todas as faixas" (`DayList`, depois dela o botão "Ler o encarte") e "Sobre esta playlist". Não há barra de progresso: o selo "Dia N de T" e o "N de T liberadas" da lista contam o progresso.
+
+**`introSeen` (`format.ts`):** a descrição fica no cabeçalho (`PlaylistHero intro`) na primeira visita e vai para "Sobre esta playlist" depois. É `calendarMode === "per_listener" || releasedCount >= 2`, decidido no servidor a partir do que a `ListenerView` já tem: sem `localStorage` (a página saltaria depois de aparecer), sem cookie novo e sem campo novo na view. A tela "Começar" mostra sempre o cabeçalho inteiro. Sem descrição, não há a seção "Sobre". Provisório (R-23).
 
 O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de `dayLengthSeconds`; senão, "Última faixa · faixa N". O do `NextCard` é "Amanhã · faixa N" se faltar menos de 24 h e a data local for o dia seguinte; senão, "Próxima · faixa N".
 
@@ -128,7 +132,8 @@ O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de 
 | `AppFooter` | servidor (com `ThemeToggle` cliente) | — | `.app-footer` |
 | `ThemeToggle` | **cliente** | rótulos | `.btn--ghost .btn--sm` + `data-theme` no `<html>` (`localStorage` `sereno-theme`, com `try/catch`) |
 | `InAppNotice` | **cliente** | texto | `.callout--warn`; aparece se `isInAppBrowser(navigator.userAgent)` |
-| `PlaylistHero` | servidor | `playlist`, `t` | `.eyebrow`, `.display`, `.meter`, botões `.btn--sm` (calendário e notificar) |
+| `PlaylistHero` | servidor | `playlist`, `t`, `intro` | `.eyebrow`, `.display`, `.muted` (a descrição, só com `intro`) |
+| `Reminders` | servidor | `slug`, `t` | `.section-title`, `.cluster`, botões `.btn--sm` (calendário e notificar) |
 | `TodayCard` | servidor | `track: released`, `labels` | `.card`, `.track`, `.cover`, `.note`, `.note__by` |
 | `OpenButtons` | **cliente** | `links`, `labels` | `.btn--primary .btn--block`, `.btn--block`, `.disclosure`, `.banner`, `.callout` |
 | `LyricsTabs` | **cliente** | `lyrics`, `translation` | `.tabs`, `.lyrics` |

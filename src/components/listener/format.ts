@@ -1,5 +1,6 @@
 import { DAY_SECONDS } from "@/core/calendar";
 import type { Translate } from "@/i18n";
+import type { PublicPlaylist } from "@/server/views/listener";
 
 const DAY_MS = DAY_SECONDS * 1000;
 
@@ -72,6 +73,18 @@ export function isLatestToday(releaseAts: string[], index: number, nowIso: strin
   const latest = Date.parse(releaseAts[index]!);
   const spacing = index > 0 ? latest - Date.parse(releaseAts[index - 1]!) : DAY_MS;
   return Date.parse(nowIso) - latest < spacing;
+}
+
+/**
+ * A pessoa já passou da primeira visita? Então a descrição sai do cabeçalho e a faixa do dia sobe
+ * (T83). Decidido no servidor com o que a view já tem: no modo presente, o cartão "Começar" já foi
+ * a primeira visita; no calendário fixo, duas faixas liberadas bastam. Sem `localStorage`, que faria
+ * a página saltar depois de aparecer, e sem cookie novo.
+ */
+export function introSeen(
+  playlist: Pick<PublicPlaylist, "calendarMode" | "releasedCount">,
+): boolean {
+  return playlist.calendarMode === "per_listener" || playlist.releasedCount >= 2;
 }
 
 /**

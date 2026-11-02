@@ -20,6 +20,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
   </svg>
 
@@ -38,20 +39,13 @@
       <span>Você está dentro do navegador de outro app. Para abrir as músicas no app certo, toque em <strong>⋯</strong> e escolha <strong>Abrir no navegador</strong>.</span>
     </div>
 
-    <!-- Cabeçalho da playlist -->
+    <!-- Cabeçalho da playlist. Este protótipo mostra o dia 5, uma segunda visita: o cabeçalho é
+         compacto e a descrição está em "Sobre esta playlist", no fim. Na primeira visita (modo fixo
+         com 0 ou 1 faixa liberada, ou a tela "Começar" do modo presente) a descrição fica aqui, logo
+         abaixo do título. Não há barra de progresso: o selo "Dia N de T" e "N de T liberadas" contam. -->
     <section class="stack" style="--stack-gap: var(--space-3)" aria-labelledby="playlist-title">
       <p class="eyebrow">Uma playlist de Ana</p>
       <h1 class="display" id="playlist-title">Doze canções para atravessar dezembro</h1>
-      <p class="muted">Uma música por dia, sempre às 8h. Cada uma chega com um bilhete.</p>
-      <div class="meter" role="progressbar" aria-label="Progresso da playlist" aria-valuemin="0" aria-valuemax="12" aria-valuenow="5" style="--value: 41.7%">
-        <div class="meter__bar"></div>
-      </div>
-      <div class="cluster" style="--cluster-gap: var(--space-3)">
-        <a class="btn btn--sm" href="#" download="sereno-doze-cancoes.ics">
-          <svg class="icon"><use href="#i-calendar"/></svg>Adicionar ao calendário
-        </a>
-        <span class="text-xs subtle">Avisa na hora de cada faixa, sem revelar a música.</span>
-      </div>
     </section>
 
     <!-- Faixa de hoje (liberada) -->
@@ -173,6 +167,20 @@ mas o céu aprendeu a brilhar.</p>
       </div>
     </section>
 
+    <!-- Receber avisos (depois da faixa de hoje e da próxima) -->
+    <section class="stack" style="--stack-gap: var(--space-3)" aria-labelledby="reminders-title">
+      <h2 class="section-title" id="reminders-title">Receber avisos</h2>
+      <p class="text-s muted">Avisa na hora de cada faixa, sem revelar a música.</p>
+      <div class="cluster" style="--cluster-gap: var(--space-3)">
+        <a class="btn btn--sm" href="#" download="sereno-doze-cancoes.ics">
+          <svg class="icon"><use href="#i-calendar"/></svg>Adicionar ao calendário
+        </a>
+        <button class="btn btn--sm" type="button">
+          <svg class="icon"><use href="#i-bell"/></svg>Avisar quando chegar
+        </button>
+      </div>
+    </section>
+
     <!-- Todas as faixas -->
     <section class="stack" aria-labelledby="all-title">
       <div class="section-head">
@@ -236,6 +244,15 @@ mas o céu aprendeu a brilhar.</p>
           <span class="day__status"></span>
         </li>
       </ol>
+      <div>
+        <a class="btn btn--sm" href="#">Ler o encarte<svg class="icon"><use href="#i-arrow"/></svg></a>
+      </div>
+    </section>
+
+    <!-- Sobre esta playlist (só a partir da segunda visita; antes a descrição fica no cabeçalho) -->
+    <section class="stack" style="--stack-gap: var(--space-2)" aria-labelledby="about-title">
+      <h2 class="section-title" id="about-title">Sobre esta playlist</h2>
+      <p class="muted">Uma música por dia, sempre às 8h. Cada uma chega com um bilhete.</p>
     </section>
   </main>
 

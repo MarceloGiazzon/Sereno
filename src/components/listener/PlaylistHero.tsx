@@ -1,26 +1,21 @@
 import type { TFunction } from "@/i18n";
 import type { PublicPlaylist } from "@/server/views/listener";
-import { Icon } from "../icons/Icon";
-import { cssVars, stackGap } from "../shared/css";
-import { NotifyButton } from "./NotifyButton";
+import { stackGap } from "../shared/css";
 
 /**
- * Cabeçalho da playlist: quem enviou, título, descrição e o progresso. O que se vê é só o
- * `PublicPlaylist`. Com `reminders`, oferece os dois lembretes de uma faixa que ainda não chegou: o
- * `.ics` com um alarme por faixa e o aviso por push.
+ * Cabeçalho da playlist: quem enviou, título e, na primeira visita (`intro`), a descrição. Depois
+ * disso a descrição vai para "Sobre esta playlist", no fim da página, e a faixa do dia sobe (T83).
+ * O que se vê é só o `PublicPlaylist`.
  */
 export function PlaylistHero({
   playlist,
   t,
-  reminders = false,
+  intro = true,
 }: {
   playlist: PublicPlaylist;
   t: TFunction;
-  reminders?: boolean;
+  intro?: boolean;
 }) {
-  const { trackCount, releasedCount } = playlist;
-  const percent = trackCount > 0 ? Math.round((releasedCount / trackCount) * 1000) / 10 : 0;
-
   return (
     <section className="stack" style={stackGap(3)} aria-labelledby="playlist-title">
       {playlist.creatorName ? (
@@ -29,44 +24,7 @@ export function PlaylistHero({
       <h1 className="display" id="playlist-title">
         {playlist.title}
       </h1>
-      {playlist.description ? <p className="muted">{playlist.description}</p> : null}
-      <div
-        className="meter"
-        role="progressbar"
-        aria-label={t("listener.progress")}
-        aria-valuemin={0}
-        aria-valuemax={trackCount}
-        aria-valuenow={releasedCount}
-        style={cssVars({ "--value": `${percent}%` })}
-      >
-        <div className="meter__bar"></div>
-      </div>
-      {reminders ? (
-        <div className="cluster" style={cssVars({ "--cluster-gap": "var(--space-3)" })}>
-          <a
-            className="btn btn--sm"
-            href={`/p/${playlist.slug}/calendario.ics`}
-            download={`sereno-${playlist.slug}.ics`}
-          >
-            <Icon name="calendar" />
-            {t("listener.calendar")}
-          </a>
-          <NotifyButton
-            slug={playlist.slug}
-            labels={{
-              notify: t("listener.notify"),
-              on: t("listener.notifyOn"),
-              off: t("listener.notifyOff"),
-              turningOn: t("listener.notifyTurningOn"),
-              turningOff: t("listener.notifyTurningOff"),
-              denied: t("listener.notifyDenied"),
-              error: t("listener.notifyError"),
-              ios: t("listener.notifyIos"),
-            }}
-          />
-          <span className="text-xs subtle">{t("listener.calendarHint")}</span>
-        </div>
-      ) : null}
+      {intro && playlist.description ? <p className="muted">{playlist.description}</p> : null}
     </section>
   );
 }

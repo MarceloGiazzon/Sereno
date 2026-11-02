@@ -3,6 +3,7 @@ import { createT } from "@/i18n";
 import {
   createListenerFormat,
   formatLead,
+  introSeen,
   isLatestToday,
   isTomorrowLabel,
   langLabel,
@@ -151,5 +152,18 @@ describe("formatLead (com quanta antecedência o bilhete aparece)", () => {
   it("nunca negativo nem quebrado", () => {
     expect(formatLead(-5, t)).toBe("0 s");
     expect(formatLead(299_999.6, t)).toBe("5 min");
+  });
+});
+
+describe("introSeen (T83)", () => {
+  it.each([
+    ["fixed", 0, false],
+    ["fixed", 1, false],
+    ["fixed", 2, true],
+    ["fixed", 12, true],
+    ["per_listener", 0, true],
+    ["per_listener", 1, true],
+  ] as const)("%s com %i liberadas → %s", (calendarMode, releasedCount, seen) => {
+    expect(introSeen({ calendarMode, releasedCount })).toBe(seen);
   });
 });

@@ -6,10 +6,11 @@ import { AppHeader } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
 import { DayList } from "./DayList";
 import { Epilogue } from "./Epilogue";
-import { createListenerFormat, isLatestToday } from "./format";
+import { createListenerFormat, introSeen, isLatestToday } from "./format";
 import { InAppNotice } from "./InAppNotice";
 import { NextCard } from "./NextCard";
 import { PlaylistHero } from "./PlaylistHero";
+import { Reminders } from "./Reminders";
 import { replyLabels } from "./reply-state";
 import { reportLabels } from "./report-state";
 import { ReportLink } from "./ReportLink";
@@ -74,6 +75,12 @@ export function ListenerScreen({
   const latestIndex = tracks.findLastIndex(isReleased);
   const latest = tracks[latestIndex];
   const next = tracks.find((track) => !isReleased(track));
+  // O epílogo que ainda não chegou também é aviso e alarme (T77).
+  const remindable =
+    !preview &&
+    (playlist.releasedCount < playlist.trackCount ||
+      (epilogue !== undefined && !("body" in epilogue)));
+  const seen = introSeen(playlist);
   const today =
     latest !== undefined &&
     isLatestToday(
@@ -93,16 +100,7 @@ export function ListenerScreen({
       </AppHeader>
       <main className="page stack" style={stackGap(6)}>
         <InAppNotice text={t("listener.inApp")} />
-        <PlaylistHero
-          playlist={playlist}
-          t={t}
-          reminders={
-            !preview &&
-            // O epílogo que ainda não chegou também é aviso e alarme (T77).
-            (playlist.releasedCount < playlist.trackCount ||
-              (epilogue !== undefined && !("body" in epilogue)))
-          }
-        />
+        <PlaylistHero playlist={playlist} t={t} intro={!seen} />
 
         {playlist.finished ? (
           <div className="callout" role="note">
@@ -154,6 +152,8 @@ export function ListenerScreen({
           />
         ) : null}
 
+        {remindable ? <Reminders slug={playlist.slug} t={t} /> : null}
+
         <section className="stack" aria-labelledby="all-title">
           <div className="section-head">
             <h2 className="section-title" id="all-title">
@@ -163,12 +163,6 @@ export function ListenerScreen({
               {t("listener.releasedOf", { n: playlist.releasedCount, total: playlist.trackCount })}
             </span>
           </div>
-          {/* A prévia do criador não tem encarte: a playlist pode nem estar publicada. */}
-          {!preview && playlist.releasedCount > 0 ? (
-            <p className="text-s">
-              <a href={`/p/${playlist.slug}/encarte`}>{t("booklet.link")}</a>
-            </p>
-          ) : null}
           <DayList
             slug={playlist.slug}
             tracks={tracks}
@@ -176,7 +170,25 @@ export function ListenerScreen({
             t={t}
             fmt={fmt}
           />
+          {/* A prévia do criador não tem encarte: a playlist pode nem estar publicada. */}
+          {!preview && playlist.releasedCount > 0 ? (
+            <div>
+              <a className="btn btn--sm" href={`/p/${playlist.slug}/encarte`}>
+                {t("booklet.link")}
+                <Icon name="arrow" />
+              </a>
+            </div>
+          ) : null}
         </section>
+
+        {seen && playlist.description ? (
+          <section className="stack" style={stackGap(2)} aria-labelledby="about-title">
+            <h2 className="section-title" id="about-title">
+              {t("listener.about")}
+            </h2>
+            <p className="muted">{playlist.description}</p>
+          </section>
+        ) : null}
       </main>
       <AppFooter t={t}>
         {preview ? null : <ReportLink slug={playlist.slug} labels={reportLabels(t)} />}

@@ -92,16 +92,12 @@ describe("estado: normal (faixas 1 e 2 liberadas, 3 em revelação)", () => {
   it("o selo do cabeçalho e o contador seguem as liberadas", () => {
     expect(html).toContain('<span class="badge">Dia 2 de 5</span>');
     expect(html).toContain("2 de 5 liberadas");
-    expect(html).toContain('aria-valuenow="2"');
-    expect(html).toContain('aria-valuemax="5"');
-    expect(html).toContain("--value:40%");
   });
 
-  it("o medidor tem uma casa decimal, como no protótipo (5 de 12 = 41,7%)", () => {
-    const five = render(view(12, T0 + 4 * DAY + HOUR));
-    expect(five).toContain('aria-valuenow="5"');
-    expect(five).toContain("--value:41.7%");
-    expect(five).toContain("Dia 5 de 12");
+  it("sem barra de progresso: o selo e a lista já contam (T83)", () => {
+    expect(html).not.toContain('role="progressbar"');
+    expect(html).not.toContain('class="meter"');
+    expect(render(view(12, T0 + 4 * DAY + HOUR))).toContain("Dia 5 de 12");
   });
 
   it("o bilhete da faixa liberada sai inteiro, com a assinatura", () => {
@@ -280,9 +276,12 @@ describe("T40: botão do calendário", () => {
 
   it("o botão não traz nada de faixa fechada", () => {
     const html = render(view(5, T0 + DAY + HOUR));
-    const hero = html.slice(html.indexOf('id="playlist-title"'), html.indexOf("Hoje · faixa"));
-    expect(hero).toContain("calendario.ics");
-    for (let n = 3; n <= 5; n++) expectNoSpoilerOf(hero, n);
+    const reminders = html.slice(
+      html.indexOf('id="reminders-title"'),
+      html.indexOf('id="all-title"'),
+    );
+    expect(reminders).toContain("calendario.ics");
+    for (let n = 3; n <= 5; n++) expectNoSpoilerOf(reminders, n);
   });
 });
 
@@ -337,8 +336,8 @@ describe("acessibilidade e marcação do protótipo", () => {
     );
   });
 
-  it("o medidor da playlist é uma barra de progresso rotulada", () => {
-    expect(html).toContain('role="progressbar" aria-label="Progresso da playlist"');
+  it("não há barra de progresso: o progresso é o selo do cabeçalho e a contagem da lista", () => {
+    expect(html).not.toContain("progressbar");
   });
 });
 
@@ -375,7 +374,10 @@ describe("sem nome do criador nem descrição", () => {
 describe("T74: link para o encarte", () => {
   it("aparece na lista de faixas quando alguma já chegou", () => {
     const html = render(view(3, T0 + HOUR));
-    expect(html).toContain('<a href="/p/doze-cancoes-k7qx9m2p/encarte">Ler o encarte</a>');
+    const link = '<a class="btn btn--sm" href="/p/doze-cancoes-k7qx9m2p/encarte">Ler o encarte';
+    expect(html).toContain(link);
+    // Depois da lista, e não entre o cabeçalho e ela (T83).
+    expect(html.indexOf(link)).toBeGreaterThan(html.indexOf("</ol>"));
   });
 
   it("antes da primeira faixa, e na prévia do criador, não aparece", () => {
@@ -433,5 +435,72 @@ describe("tema (T79)", () => {
     );
     expect(waiting.startsWith('<div data-palette="brasil">')).toBe(true);
     expect(render(view(3, T0 + DAY)).startsWith('<div data-palette="sereno">')).toBe(true);
+  });
+});
+
+describe("T83: a faixa do dia primeiro", () => {
+  const order = (html: string, ...ids: string[]) => ids.map((id) => html.indexOf(`id="${id}"`));
+  const SOBRE = "Sobre esta playlist";
+
+  it("faixa de hoje, depois os avisos, depois a lista", () => {
+    const [today, reminders, all] = order(
+      render(view(5, T0 + DAY + HOUR)),
+      "today-title",
+      "reminders-title",
+      "all-title",
+    );
+    expect(today).toBeGreaterThan(-1);
+    expect(reminders).toBeGreaterThan(today!);
+    expect(all).toBeGreaterThan(reminders!);
+  });
+
+  it("primeira visita (fixo com 0 ou 1 liberada, ou a tela Começar): a descrição fica no cabeçalho", () => {
+    for (const html of [
+      render(view(5, T0 - 3 * DAY)),
+      render(view(5, T0 + HOUR)),
+      render(view(3, T0 + DAY, { playlist: { calendarMode: "per_listener" } })),
+    ]) {
+      const hero = html.slice(html.indexOf('id="playlist-title"'), html.indexOf("</section>"));
+      expect(hero).toContain('<p class="muted">Uma música por dia</p>');
+      expect(html).not.toContain('id="about-title"');
+      expect(html).not.toContain(SOBRE);
+    }
+  });
+
+  it('segunda visita (fixo com 2 ou mais liberadas, ou presente começado): a descrição só em "Sobre"', () => {
+    for (const html of [
+      render(view(5, T0 + DAY + HOUR)),
+      render(
+        view(3, T0 + DAY, {
+          playlist: { calendarMode: "per_listener" },
+          started: new Date(T0 + DAY),
+        }),
+      ),
+    ]) {
+      const hero = html.slice(html.indexOf('id="playlist-title"'), html.indexOf("</section>"));
+      expect(hero).not.toContain("Uma música por dia");
+      const about = html.slice(html.indexOf('id="about-title"'));
+      expect(about).toContain(SOBRE);
+      expect(about).toContain('<p class="muted">Uma música por dia</p>');
+      expect(html.match(/Uma música por dia/g)).toHaveLength(1);
+    }
+  });
+
+  it("sem descrição, não há a seção Sobre", () => {
+    const html = render(view(5, T0 + DAY + HOUR, { playlist: { description: null } }));
+    expect(html).not.toContain("about-title");
+  });
+
+  it("a prévia do criador não tem avisos nem encarte, mas a ordem é a mesma", () => {
+    const html = renderToStaticMarkup(
+      createElement(ListenerScreen, {
+        view: view(5, T0 + DAY + HOUR),
+        t,
+        locale: "pt-BR",
+        preview: true,
+      }),
+    );
+    expect(html).not.toContain("reminders-title");
+    expect(html.indexOf('id="today-title"')).toBeLessThan(html.indexOf('id="all-title"'));
   });
 });

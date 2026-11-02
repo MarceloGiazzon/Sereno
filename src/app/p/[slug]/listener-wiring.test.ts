@@ -173,7 +173,11 @@ describe("o que a tela entrega aos componentes cliente", () => {
       error: "Não foi possível mudar os avisos agora. Tente de novo.",
       ios: "Adicione à tela de início para receber avisos",
     });
-    const group = html.slice(html.indexOf('<div class="cluster"'), html.indexOf("</section>"));
+    const section = html.indexOf('id="reminders-title"');
+    const group = html.slice(
+      html.indexOf('<div class="cluster"', section),
+      html.indexOf("</section>", section),
+    );
     expect(group.indexOf("calendario.ics")).toBeGreaterThan(-1);
     expect(group.indexOf("data-notify-button")).toBeGreaterThan(group.indexOf("calendario.ics"));
   });
