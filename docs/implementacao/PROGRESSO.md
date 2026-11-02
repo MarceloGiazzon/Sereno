@@ -95,3 +95,20 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 ## M6 · Temas (pedido da pessoa, 2026-11-02)
 
 - [x] T79 Tema por playlist — data: 2026-11-02 · commit: `T79: tema por playlist` · notas: 14 temas em `src/core/themes.ts` (`sereno` padrão, `claro`, `escuro`, `eco`, `fazenda`, `deserto`, `synthwave`, `retro`, `nerd`, `halloween`, `brasil`, `mexico`, `argentina`, `eua`). As cores ficam em `src/styles/themes.css`, só tokens `--c-*`, sombras e `color-scheme`, com variante clara e escura no padrão de `tokens.css`, tudo dentro de `@media screen` (a impressão não muda). `claro` e `escuro` são as cores do sereno com o esquema fixo; o botão de tema de quem ouve manda por cima. `contrast.test.ts` agora testa todo tema em quatro situações (claro e escuro, cada um pelo sistema ou pelo botão), com as mesmas asserções AA, e confere que todo id tem bloco. Os verdes do Brasil e do México e o celeste da Argentina ficaram mais escuros que os da bandeira no claro, para o texto do botão passar de 4,5:1. Coluna `playlists.theme text default 'sereno'`, migration `0005`, sem `CHECK` (um tema novo não pede migration). O `PATCH /api/edit/:token` valida com `z.enum(THEMES)` (400 para id desconhecido); `theme` entra na `PublicPlaylist` (vale também em `needs-start`) e na `EditorView`. Exportar escreve o tema; importar troca o ausente ou desconhecido por `sereno`; duplicar copia. A raiz da tela do ouvinte, da prévia e do encarte é `<div data-palette>`, filha direta do `<body>` (é o `min-height`). O editor ganhou `ThemePicker.tsx` (rádios nativos num `radiogroup`, salva na hora; a amostra mostra o acento e a tinta sobre o fundo do tema), entre Compartilhar e Respostas; nomes em `theme.*` e `editor.theme*` nos três dicionários. Docs 03, 05 e 07 (a `PublicPlaylist`). Decisões provisórias na R-22. Verificação: `pnpm verify` verde (1966), `pnpm test:int` 485 de 485 com o teste novo `theme-api.int.test.ts`, mutações no contraste e nos blocos pegas. No Chrome a 390 px: o seletor com 14 opções, sem nome cortado depois de um ajuste (tirei a bolinha da superfície da amostra); a página do ouvinte com eco, synthwave, halloween, brasil, mexico, argentina, eua e escuro, no claro e no escuro, o fundo do tema cobrindo a tela; `escuro` fica escuro com o sistema claro; PATCH com tema inválido deu 400. Não verificado: leitor de tela, aparelhos reais, o encarte impresso.
+
+## M7 · Celular, usabilidade e acabamento (pedido da pessoa, 2026-11-02)
+
+- [ ] T80 Campos sem zoom em qualquer ponteiro e alvos de toque que faltavam
+- [ ] T81 Botão que espera o servidor diz que está esperando (o ouvinte)
+- [ ] T82 O mesmo retorno no editor, na criação, no admin e nos formulários do ouvinte
+- [ ] T83 Página do ouvinte: a faixa do dia primeiro
+- [ ] T84 Avisos no iPhone: passo a passo para pôr na tela de início 🧑
+- [ ] T85 Cartão de hoje: um só botão principal
+- [ ] T86 A dobra da página do ouvinte, em teste
+- [ ] T87 Cabeçalho do editor conforme o estado
+- [ ] T88 Campos empilhados e placeholder curto a 390 px
+- [ ] T89 A barra de ações some enquanto se digita
+- [ ] T90 Amostra de tema em mini cartão
+- [ ] T91 Editor em seções recolhíveis
+- [ ] T92 Rodapé compacto: a língua num seletor e o tema na mesma linha
+- [ ] T93 Guarda do celular: rolagem lateral, fonte dos campos e alvos de toque
