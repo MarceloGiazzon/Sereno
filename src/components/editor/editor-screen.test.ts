@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -583,11 +585,21 @@ describe("tema (T79)", () => {
     const checked = radios.filter((radio) => radio.includes('checked=""'));
     expect(checked).toHaveLength(1);
     expect(checked[0]).toContain('value="halloween"');
-    expect(html.match(/<span data-palette="[a-z]+" aria-hidden="true"/g)).toHaveLength(14);
+    expect(
+      html.match(/<span class="theme-preview" data-palette="[a-z]+" aria-hidden="true"/g),
+    ).toHaveLength(14);
     for (const name of ["Sereno", "Fazenda", "Retrô", "México", "EUA"])
       expect(html).toContain(name);
     // O editor fica nas cores de sempre: só as amostras levam o tema.
     expect(html).not.toMatch(/<(div|main) data-palette=/);
+  });
+
+  it("o seletor não tem estilo inline (T90): tudo está em classes de components.css", () => {
+    const html = render(makeView([]));
+    const start = html.indexOf('aria-labelledby="theme-title"');
+    const section = html.slice(start, html.indexOf("</section>", start));
+    expect(section).not.toContain("style=");
+    expect(readFileSync(path.join(__dirname, "ThemePicker.tsx"), "utf8")).not.toContain("style=");
   });
 
   it("sem o padrão escolhido, o sereno vem marcado", () => {

@@ -967,3 +967,67 @@
    desabilitado não precisa de cara de morto. */
 .btn[aria-busy="true"] { cursor: progress; }
 .btn[aria-busy="true"]:disabled { opacity: 0.8; }
+
+/* Seletor de tema do editor (T79, T90): cada opção é um mini cartão com as cores do tema. O quadro
+   da opção e o nome ficam nas cores do editor; só `.theme-preview` leva `data-palette`. */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+}
+
+.theme-option {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-m);
+  background: var(--c-surface);
+  cursor: pointer;
+}
+.theme-option:has(input:checked) {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent);
+}
+.theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.theme-option:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+
+.theme-option__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-weight: 600;
+}
+.theme-option__name > input { flex: none; margin: 0; }
+.theme-option__name > span { min-width: 0; overflow-wrap: break-word; }
+
+.theme-preview {
+  display: grid;
+  padding: 6px;
+  border-radius: var(--radius-s);
+}
+.theme-preview__card {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: var(--c-surface);
+}
+.theme-preview__title { height: 5px; width: 70%; border-radius: 3px; background: var(--c-ink); }
+.theme-preview__line { height: 4px; width: 90%; border-radius: 3px; background: var(--c-ink-2); }
+.theme-preview__pill {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  width: 55%;
+  padding-inline: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent);
+}
+.theme-preview__dot { height: 5px; width: 5px; border-radius: 50%; background: var(--c-accent-ink); }
