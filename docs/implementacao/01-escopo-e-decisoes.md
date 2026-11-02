@@ -96,6 +96,7 @@ A análise completa e o raciocínio por trás de cada decisão estão em [Analis
 | Publicada, faixa **liberada** | Não pode editar link, bilhete, título nem artista, e não pode mover nem remover. **Pode** editar letra, tradução e cifras. |
 | Publicada, faixa **em revelação** | Pode editar. Se o bilhete mudar, a permutação é recalculada e quem estiver olhando verá as palavras se reembaralharem; a interface avisa o criador. |
 | Publicada, faixa **fechada** | Tudo |
-| Adicionar faixas no fim | Sempre (até 60) |
+| Adicionar faixas no fim | Sempre (até 60), **menos** depois que o epílogo chegou para algum ouvinte: a faixa nova o empurraria para o dia seguinte (R-21) |
+| Epílogo (T76) | Até chegar ao primeiro ouvinte; depois, trava como uma faixa liberada |
 
 No **modo presente**, "liberada" significa **liberada para pelo menos um ouvinte**: vale a posição mais avançada entre todos os ouvintes (ver `maxReachedPosition` em [04](04-nucleo-de-dominio.md#43-calendário)).

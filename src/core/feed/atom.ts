@@ -28,9 +28,13 @@ export type FeedTrack =
     }
   | { position: number; phase: "locked" | "revealing"; releaseAt: string };
 
+/** O epílogo (T76): o texto só vem depois da hora; antes, só o horário. */
+export type FeedEpilogue = { releaseAt: string } | { releaseAt: string; body: string };
+
 export interface FeedView {
   playlist: FeedPlaylist;
   tracks: FeedTrack[];
+  epilogue?: FeedEpilogue;
 }
 
 export interface FeedUrls {
@@ -48,6 +52,8 @@ export interface FeedLabels {
   /** Texto do link de cada plataforma no corpo da entrada. */
   youtube: string;
   spotify: string;
+  /** O título da entrada do epílogo. */
+  epilogue: string;
 }
 
 type Released = Extract<FeedTrack, { phase: "released" }>;
@@ -137,22 +143,46 @@ function entry(track: Released, playlist: FeedPlaylist, urls: FeedUrls, labels: 
   return lines.join("\n");
 }
 
+/** A entrada do epílogo, só depois da hora: o bilhete, sem música e sem link de plataforma. */
+function epilogueEntry(
+  epilogue: Extract<FeedEpilogue, { body: string }>,
+  playlist: FeedPlaylist,
+  urls: FeedUrls,
+  labels: FeedLabels,
+) {
+  const html = epilogue.body
+    .split(/\r\n|[\r\n]/)
+    .filter((line) => line.trim() !== "")
+    .map((line) => `<p>${escapeXml(line)}</p>`)
+    .join("");
+  return [
+    "  <entry>",
+    `    <id>urn:sereno:${escapeXml(playlist.slug)}:epilogo</id>`,
+    `    <title>${escapeXml(labels.epilogue)}</title>`,
+    `    <updated>${stamp(epilogue.releaseAt)}</updated>`,
+    `    <published>${stamp(epilogue.releaseAt)}</published>`,
+    `    <link rel="alternate" type="text/html" href="${escapeXml(urls.page)}"/>`,
+    `    <content type="html">${escapeXml(html)}</content>`,
+    "  </entry>",
+  ].join("\n");
+}
+
 /**
- * O feed: o cabeçalho da playlist e uma entrada por faixa liberada, da mais nova para a mais antiga.
- * `updated` é a liberação mais recente; sem nenhuma, é o `now`.
+ * O feed: o cabeçalho da playlist e uma entrada por faixa liberada, da mais nova para a mais antiga,
+ * com o epílogo no topo depois que ele chega. `updated` é a liberação mais recente; sem nenhuma, é o `now`.
  */
 export function buildAtom(view: FeedView, urls: FeedUrls, now: Date, labels: FeedLabels): string {
   const { playlist } = view;
   const released = view.tracks
     .filter((track): track is Released => track.phase === "released")
     .sort((a, b) => b.position - a.position);
-  const updated = released.length
-    ? stamp(
-        released.reduce(
-          (last, t) => (t.releaseAt > last ? t.releaseAt : last),
-          released[0]!.releaseAt,
-        ),
-      )
+  const epilogue = view.epilogue && "body" in view.epilogue ? view.epilogue : null;
+  const instants = [
+    ...released.map((track) => track.releaseAt),
+    ...(epilogue ? [epilogue.releaseAt] : []),
+  ];
+  const updated = instants.length
+    ? stamp(instants.reduce((last, at) => (at > last ? at : last)))
     : stamp(now.toISOString());
 
   const lines = [
@@ -168,6 +198,7 @@ export function buildAtom(view: FeedView, urls: FeedUrls, now: Date, labels: Fee
     `  <link rel="self" type="application/atom+xml" href="${escapeXml(urls.feed)}"/>`,
     `  <link rel="alternate" type="text/html" href="${escapeXml(urls.page)}"/>`,
     "  <generator>Sereno</generator>",
+    ...(epilogue ? [epilogueEntry(epilogue, playlist, urls, labels)] : []),
     ...released.map((track) => entry(track, playlist, urls, labels)),
     "</feed>",
   );
@@ -175,13 +206,16 @@ export function buildAtom(view: FeedView, urls: FeedUrls, now: Date, labels: Fee
 }
 
 /**
- * Por quantos segundos o feed pode ficar guardado: até a próxima liberação, entre 60 s e 1 h. Sem
- * próxima (a playlist terminou, ou o modo presente sem início), 1 h.
+ * Por quantos segundos o feed pode ficar guardado: até a próxima liberação (de faixa ou do epílogo),
+ * entre 60 s e 1 h. Sem próxima (a playlist terminou, ou o modo presente sem início), 1 h.
  */
-export function feedMaxAge(tracks: readonly FeedTrack[], now: Date): number {
-  const next = tracks
-    .filter((track) => track.phase !== "released")
-    .map((track) => new Date(track.releaseAt).getTime())
+export function feedMaxAge(view: Pick<FeedView, "tracks" | "epilogue">, now: Date): number {
+  const pending = [
+    ...view.tracks.filter((track) => track.phase !== "released").map((track) => track.releaseAt),
+    ...(view.epilogue && !("body" in view.epilogue) ? [view.epilogue.releaseAt] : []),
+  ];
+  const next = pending
+    .map((at) => new Date(at).getTime())
     .filter((ms) => ms > now.getTime())
     .sort((a, b) => a - b)[0];
   if (next === undefined) return 3600;

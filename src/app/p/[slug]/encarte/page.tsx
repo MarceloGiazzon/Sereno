@@ -54,6 +54,7 @@ export default async function BookletPage({ params }: Props) {
     <Booklet
       playlist={result.playlist}
       tracks={result.tracks}
+      epilogue={result.epilogue}
       serverNow={result.serverNow}
       t={t}
       locale={locale}

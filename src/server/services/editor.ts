@@ -31,7 +31,13 @@ import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { checkInvite } from "../security/invite";
 import { hashToken, newToken } from "../security/tokens";
-import { lockedUpTo, noteLockedUpTo, toEditorView, type EditorView } from "../views/editor";
+import {
+  epilogueReached,
+  lockedUpTo,
+  noteLockedUpTo,
+  toEditorView,
+  type EditorView,
+} from "../views/editor";
 import { calendarConfigOf } from "../views/listener";
 import { resolveLink, type ResolvedLink } from "./links";
 
@@ -184,6 +190,14 @@ export async function updatePlaylist(
     if (playlist.status === "published" && patch.title !== undefined && blank(patch.title)) {
       throw validation("error.titleRequired");
     }
+    // O epílogo trava como uma faixa liberada: depois que chegou para alguém, não muda.
+    if (patch.epilogue !== undefined) {
+      const [count, starts] = await Promise.all([
+        tracksRepo.countByPlaylist(tx, playlist.id),
+        listenersRepo.listStarts(tx, playlist.id),
+      ]);
+      if (epilogueReached(playlist, count, starts, now)) throw locked("error.epilogueLocked");
+    }
 
     const values: playlistsRepo.PlaylistPatch = {};
     if (patch.title !== undefined) values.title = patch.title;
@@ -198,6 +212,9 @@ export async function updatePlaylist(
     if (patch.startDate !== undefined) values.startDate = patch.startDate;
     if (patch.calendarMode !== undefined) values.calendarMode = patch.calendarMode;
     if (patch.dayLengthSeconds !== undefined) values.dayLengthSeconds = patch.dayLengthSeconds;
+    if (patch.epilogue !== undefined) {
+      values.epilogue = blank(patch.epilogue) ? null : patch.epilogue;
+    }
 
     const updated =
       Object.keys(values).length > 0
@@ -272,7 +289,12 @@ export async function addTrack(
     const playlist = await lockPlaylist(tx, token);
     assertNotRemoved(playlist);
     // Reconferido com a linha travada: outro pedido pode ter enchido a playlist durante a rede.
-    if ((await tracksRepo.countByPlaylist(tx, playlist.id)) >= MAX_TRACKS) throw limitReached();
+    const count = await tracksRepo.countByPlaylist(tx, playlist.id);
+    if (count >= MAX_TRACKS) throw limitReached();
+    // Depois do epílogo, uma faixa nova o empurraria para o dia seguinte, já tendo sido lido (R-21).
+    if (epilogueReached(playlist, count, await listenersRepo.listStarts(tx, playlist.id), now)) {
+      throw locked("error.epilogueReleased");
+    }
 
     await tracksRepo.insertAtEnd(tx, playlist.id, {
       title: firstFilled(resolved.map((link) => link.title)),

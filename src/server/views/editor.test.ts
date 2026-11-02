@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
-import { lockedUpTo, noteLockedUpTo, toEditorView, type EditorInput } from "./editor";
+import {
+  epilogueReached,
+  lockedUpTo,
+  noteLockedUpTo,
+  toEditorView,
+  type EditorInput,
+} from "./editor";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1); // 2026-12-01T00:00Z: a faixa 1 é liberada neste instante
@@ -19,6 +25,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   startDate: "2026-12-01",
   calendarMode: "fixed",
   dayLengthSeconds: 86_400,
+  epilogue: null,
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -57,6 +64,54 @@ const input = (n: number, over: Partial<EditorInput> = {}): EditorInput => ({
   ...over,
 });
 
+describe("epílogo no editor (T76)", () => {
+  const withEpilogue = (over: Partial<Playlist> = {}) =>
+    playlist({ epilogue: "Obrigado por ouvir", ...over });
+
+  it("chega no instante da posição N+1; sem faixas, não tem dia", () => {
+    const view = toEditorView(input(3, { playlist: withEpilogue() }));
+    expect(view.playlist.epilogue).toBe("Obrigado por ouvir");
+    expect(view.playlist.epilogueReleaseAt).toBe(at(T0 + 3 * DAY).toISOString());
+    expect(toEditorView(input(0, { playlist: withEpilogue() })).playlist.epilogueReleaseAt).toBe(
+      null,
+    );
+  });
+
+  it("calendário fixo: trava no instante em que chega, nem 1 ms antes", () => {
+    const pl = withEpilogue();
+    expect(epilogueReached(pl, 3, [], at(T0 + 3 * DAY - 1))).toBe(false);
+    expect(epilogueReached(pl, 3, [], at(T0 + 3 * DAY))).toBe(true);
+    expect(
+      toEditorView(input(3, { playlist: pl, now: at(T0 + 3 * DAY) })).playlist.epilogueEditable,
+    ).toBe(false);
+    expect(
+      toEditorView(input(3, { playlist: pl, now: at(T0 + 3 * DAY - 1) })).playlist.epilogueEditable,
+    ).toBe(true);
+  });
+
+  it("modo presente: vale o ouvinte mais adiantado", () => {
+    const pl = withEpilogue({ calendarMode: "per_listener" });
+    const now = at(T0 + 10 * DAY);
+    expect(epilogueReached(pl, 3, [], now)).toBe(false);
+    expect(epilogueReached(pl, 3, [at(now.getTime() - 3 * DAY + 1)], now)).toBe(false);
+    expect(
+      epilogueReached(pl, 3, [at(now.getTime() - DAY), at(now.getTime() - 3 * DAY)], now),
+    ).toBe(true);
+  });
+
+  it("sem epílogo, rascunho ou playlist vazia: nunca chegou", () => {
+    const late = at(T0 + 30 * DAY);
+    expect(epilogueReached(playlist(), 3, [], late)).toBe(false);
+    expect(epilogueReached(withEpilogue({ status: "draft" }), 3, [], late)).toBe(false);
+    expect(epilogueReached(withEpilogue(), 0, [], late)).toBe(false);
+  });
+
+  it("removida: não se edita", () => {
+    const view = toEditorView(input(3, { playlist: withEpilogue({ status: "removed" }) }));
+    expect(view.playlist.epilogueEditable).toBe(false);
+  });
+});
+
 describe("toEditorView · a playlist", () => {
   it("copia os campos e monta o link público só quando publicada", () => {
     const view = toEditorView(input(1));
@@ -75,6 +130,9 @@ describe("toEditorView · a playlist", () => {
       publicUrl: "https://sereno.example.com/p/doze-cancoes-k7qx9m2p",
       calendarEditable: false,
       listenerCount: 0,
+      epilogue: "",
+      epilogueReleaseAt: "2026-12-02T00:00:00.000Z",
+      epilogueEditable: true,
     });
     for (const status of ["draft", "removed"] as const) {
       expect(
@@ -84,7 +142,11 @@ describe("toEditorView · a playlist", () => {
   });
 
   it("os limites e allowShortDays vêm da configuração", () => {
-    expect(toEditorView(input(0)).limits).toEqual({ maxTracks: 60, maxNote: 600 });
+    expect(toEditorView(input(0)).limits).toEqual({
+      maxTracks: 60,
+      maxNote: 600,
+      maxEpilogue: 600,
+    });
     expect(toEditorView(input(0)).allowShortDays).toBe(false);
     expect(toEditorView(input(0, { allowShortDays: true })).allowShortDays).toBe(true);
   });

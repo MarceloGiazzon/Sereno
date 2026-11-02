@@ -7,9 +7,10 @@ import {
   calendarEditable,
   maxReachedPosition,
   maxRevealStartedPosition,
+  releaseAt,
   timeline,
 } from "../../core/calendar";
-import { MAX_NOTE, MAX_TRACKS } from "../../core/limits";
+import { MAX_EPILOGUE, MAX_NOTE, MAX_TRACKS } from "../../core/limits";
 import { spotifyUrl, youtubeUrl } from "../../core/links";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
 import { calendarConfigOf } from "./listener";
@@ -50,9 +51,15 @@ export interface EditorView {
     publicUrl: string | null; // só enquanto publicada
     calendarEditable: boolean;
     listenerCount: number;
+    /** O epílogo (T76): "" se não houver. */
+    epilogue: string;
+    /** Quando o epílogo chega (o instante da posição N+1); `null` sem faixas. */
+    epilogueReleaseAt: string | null;
+    /** Falso depois que o epílogo chegou para alguém: trava como uma faixa liberada. */
+    epilogueEditable: boolean;
   };
   tracks: EditorTrack[];
-  limits: { maxTracks: number; maxNote: number };
+  limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
 }
 
@@ -99,6 +106,22 @@ export function noteLockedUpTo(
   if (playlist.status === "removed") return trackCount;
   if (playlist.status === "draft") return 0;
   return maxRevealStartedPosition(calendarConfigOf(playlist), trackCount, now, listenerStarts);
+}
+
+/**
+ * O epílogo já chegou para alguém? No calendário fixo, se a posição N+1 já passou; no modo presente,
+ * para o ouvinte mais adiantado. Daí em diante o epílogo não muda e a playlist não ganha faixa: uma
+ * faixa nova empurraria o epílogo, que já foi lido, para o dia seguinte (R-21).
+ */
+export function epilogueReached(
+  playlist: Playlist,
+  trackCount: number,
+  listenerStarts: Date[],
+  now: Date,
+): boolean {
+  if (!playlist.epilogue || trackCount === 0 || playlist.status === "draft") return false;
+  const config = calendarConfigOf(playlist);
+  return maxReachedPosition(config, trackCount + 1, now, listenerStarts) > trackCount;
 }
 
 export function toEditorView(input: EditorInput): EditorView {
@@ -170,9 +193,21 @@ export function toEditorView(input: EditorInput): EditorView {
         playlist.status !== "removed" &&
         calendarEditable(playlist.status, config, tracks.length, now, listenerCount),
       listenerCount,
+      epilogue: playlist.epilogue ?? "",
+      epilogueReleaseAt:
+        tracks.length === 0
+          ? null
+          : releaseAt(
+              config,
+              tracks.length + 1,
+              playlist.calendarMode === "per_listener" ? now : undefined,
+            ).toISOString(),
+      epilogueEditable:
+        playlist.status !== "removed" &&
+        !epilogueReached(playlist, tracks.length, listenerStarts, now),
     },
     tracks: out,
-    limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE },
+    limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE, maxEpilogue: MAX_EPILOGUE },
     allowShortDays: input.allowShortDays,
   };
 }

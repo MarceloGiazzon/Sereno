@@ -122,6 +122,9 @@ type EditorView = {
     publicUrl: string | null;           // null enquanto rascunho
     calendarEditable: boolean;
     listenerCount: number;
+    epilogue: string;                   // T76: "" se não houver
+    epilogueReleaseAt: string | null;   // o instante da posição N+1; null sem faixas
+    epilogueEditable: boolean;          // falso depois que chegou para alguém
   };
   tracks: Array<{
     id: string; position: number;
@@ -137,7 +140,7 @@ type EditorView = {
     phase: "locked" | "revealing" | "released";   // para um ouvinte hipotético que começou no primeiro dia
     editable: boolean;                  // link, bilhete, título, artista, mover e remover
   }>;
-  limits: { maxTracks: number; maxNote: number };
+  limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
 };
 ```
@@ -156,10 +159,12 @@ z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   calendarMode: z.enum(["fixed", "per_listener"]),
   dayLengthSeconds: z.number().int(),   // 86400, ou 60..86400 se ALLOW_SHORT_DAYS
+  epilogue: z.string().max(600).nullable(),   // T76; em branco vira null
 }).partial().strict()
 ```
 
 - Campos de calendário com `calendarEditable === false` → **409 `LOCKED`**.
+- `epilogue` depois que o epílogo chegou para algum ouvinte (`epilogueEditable === false`) → **409 `LOCKED`**.
 - Saída: `EditorView`.
 
 ### `POST /api/edit/:token/tracks`: adiciona uma faixa no fim
@@ -171,7 +176,7 @@ Passos do serviço:
 2. Se for `spotify.link`, resolva o redirecionamento (ver serviço de links).
 3. Busque os metadados (ver abaixo).
 4. Se `altUrl` vier, interprete-o: precisa ser da **outra** plataforma, senão 422.
-5. Insira na posição `N + 1`. Se já houver 60 faixas, responde 409 `LIMIT`.
+5. Insira na posição `N + 1`. Se já houver 60 faixas, responde 409 `LIMIT`. Se o epílogo já chegou para algum ouvinte, responde 409 `LOCKED` (a faixa nova o empurraria para o dia seguinte; R-21).
 
 Saída **201**: `EditorView`.
 
@@ -297,6 +302,7 @@ Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só
   - `id`: `urn:sereno:<slug>:<posição>`; `updated` e `published`: o `releaseAt`;
   - `title`: `t("feed.entryTitle", { n, title, artist })`, por exemplo "Faixa 03 · Título — Artista";
   - `content` (HTML): o bilhete e os links; os links também saem como `<link rel="related">`.
+  - O epílogo (T76), depois da hora, é uma entrada a mais no topo: id `urn:sereno:<slug>:epilogo`, título `t("feed.epilogue")`, só o texto. Antes da hora não aparece, e o cache vai até ele.
 - Não lê cookie: no modo presente sai só o cabeçalho da playlist, sem entradas, e a página não anuncia o feed. No calendário fixo a página o anuncia com `<link rel="alternate" type="application/atom+xml">`.
 - Cabeçalhos: `Content-Type: application/atom+xml; charset=utf-8`, `Cache-Control: public, max-age=<s>` (até a próxima liberação, entre 60 s e 1 h), `Vary: Accept-Language` e `X-Robots-Tag: noindex`.
 - Rascunho ou inexistente: 404; removida: 410.

@@ -229,7 +229,7 @@ describe("faixa aberta e editável", () => {
     const saved = makeTrack(2, { note: "abc" });
     const key = fieldKey(trackScope(saved.id), "note");
     const html = renderTrack(
-      { ...makeView([saved]), limits: { maxTracks: 60, maxNote: 600 } },
+      { ...makeView([saved]), limits: { maxTracks: 60, maxNote: 600, maxEpilogue: 600 } },
       saved,
       { drafts: { [key]: "abcdef" } },
     );

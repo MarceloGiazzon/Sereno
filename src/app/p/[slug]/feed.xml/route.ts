@@ -28,10 +28,14 @@ export const GET = handle(async (request: Request, { params }: Context) => {
 
   const t = createT(getLocale(request.headers));
   const now = new Date(result.serverNow);
-  const tracks = result.kind === "ready" ? result.tracks : [];
+  // Modo presente sem cookie (`needs-start`): sem faixa e sem epílogo.
+  const view =
+    result.kind === "ready"
+      ? { playlist: result.playlist, tracks: result.tracks, epilogue: result.epilogue }
+      : { playlist: result.playlist, tracks: [] };
   const base = env().publicUrl;
   const body = buildAtom(
-    { playlist: result.playlist, tracks },
+    view,
     { feed: `${base}${feedPath(slug)}`, page: `${base}/p/${slug}` },
     now,
     {
@@ -39,13 +43,14 @@ export const GET = handle(async (request: Request, { params }: Context) => {
       entryTitle: (n, title, artist) => t("feed.entryTitle", { n, title, artist }),
       youtube: t("feed.youtube"),
       spotify: t("feed.spotify"),
+      epilogue: t("feed.epilogue"),
     },
   );
 
   return new Response(body, {
     headers: {
       "Content-Type": "application/atom+xml; charset=utf-8",
-      "Cache-Control": `public, max-age=${feedMaxAge(tracks, now)}`,
+      "Cache-Control": `public, max-age=${feedMaxAge(view, now)}`,
       // Os títulos das entradas e o texto dos links mudam com a língua.
       Vary: "Accept-Language",
       "X-Robots-Tag": "noindex",

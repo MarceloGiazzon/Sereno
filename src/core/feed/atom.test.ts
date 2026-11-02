@@ -15,6 +15,7 @@ const labels = {
   entryTitle: (n: string, title: string, artist: string) => `Faixa ${n} · ${title} — ${artist}`,
   youtube: "Ouvir no YouTube",
   spotify: "Ouvir no Spotify",
+  epilogue: "Epílogo",
 };
 
 const released = (n: number, over: Partial<Extract<FeedTrack, { phase: "released" }>> = {}) =>
@@ -163,20 +164,20 @@ describe("buildAtom", () => {
 describe("feedMaxAge", () => {
   it("até a próxima liberação", () => {
     const now = new Date(T0 + DAY - 600_000); // 10 min antes da faixa 2
-    expect(feedMaxAge([released(1), closed(2, "revealing"), closed(3)], now)).toBe(600);
+    expect(feedMaxAge({ tracks: [released(1), closed(2, "revealing"), closed(3)] }, now)).toBe(600);
   });
 
   it("nunca menos de 60 s nem mais de 1 h", () => {
-    expect(feedMaxAge([closed(2)], new Date(T0 + DAY - 5_000))).toBe(60);
-    expect(feedMaxAge([closed(1)], new Date(T0 - 5 * DAY))).toBe(3600);
+    expect(feedMaxAge({ tracks: [closed(2)] }, new Date(T0 + DAY - 5_000))).toBe(60);
+    expect(feedMaxAge({ tracks: [closed(1)] }, new Date(T0 - 5 * DAY))).toBe(3600);
   });
 
   it("frações de segundo arredondam para cima", () => {
-    expect(feedMaxAge([closed(2)], new Date(T0 + DAY - 120_500))).toBe(121);
+    expect(feedMaxAge({ tracks: [closed(2)] }, new Date(T0 + DAY - 120_500))).toBe(121);
   });
 
   it("sem próxima liberação, 1 h", () => {
-    expect(feedMaxAge([released(1), released(2)], NOW)).toBe(3600);
-    expect(feedMaxAge([], NOW)).toBe(3600);
+    expect(feedMaxAge({ tracks: [released(1), released(2)] }, NOW)).toBe(3600);
+    expect(feedMaxAge({ tracks: [] }, NOW)).toBe(3600);
   });
 });

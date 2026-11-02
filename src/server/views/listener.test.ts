@@ -28,6 +28,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   startDate: "2026-12-01",
   calendarMode: "fixed",
   dayLengthSeconds: 86_400,
+  epilogue: null,
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -709,5 +710,69 @@ describe("toPublicPlaylist e calendarConfigOf", () => {
       mode: "per_listener",
       dayLengthSeconds: 300,
     });
+  });
+});
+
+describe("toListenerView: epílogo (T76)", () => {
+  const EPILOGO = "SEGREDO_EPILOGO obrigado por ouvir";
+  const withEpilogue = (now: number, over: Partial<Playlist> = {}, startedAt?: Date) =>
+    toListenerView(
+      buildInput(3, {
+        now: new Date(now),
+        playlist: { epilogue: EPILOGO, ...over },
+        listenerStartedAt: startedAt ?? null,
+      }),
+    );
+  const epilogueAt = T0 + 3 * DAY; // posição N+1 = 4
+
+  it("1 ms antes do instante N+1 só há o horário; no instante, o texto", () => {
+    const before = withEpilogue(epilogueAt - 1);
+    if (before.kind !== "ready") throw new Error("esperava ready");
+    expect(before.epilogue).toEqual({ releaseAt: new Date(epilogueAt).toISOString() });
+    expect(JSON.stringify(before)).not.toContain("SEGREDO_EPILOGO");
+
+    const at = withEpilogue(epilogueAt);
+    if (at.kind !== "ready") throw new Error("esperava ready");
+    expect(at.epilogue).toEqual({ releaseAt: new Date(epilogueAt).toISOString(), body: EPILOGO });
+  });
+
+  it("antes do instante, a chave só tem `releaseAt`, em qualquer momento da playlist", () => {
+    for (let now = T0 - 2 * DAY; now < epilogueAt; now += 3 * 3_600_000) {
+      const view = withEpilogue(now);
+      if (view.kind !== "ready") throw new Error("esperava ready");
+      expect(Object.keys(view.epilogue ?? {})).toEqual(["releaseAt"]);
+    }
+  });
+
+  it("playlist sem epílogo (null ou vazio) não tem a chave", () => {
+    for (const epilogue of [null, ""]) {
+      const view = toListenerView(
+        buildInput(3, { now: new Date(epilogueAt + DAY), playlist: { epilogue } }),
+      );
+      expect(view.kind).toBe("ready");
+      expect("epilogue" in view).toBe(false);
+    }
+  });
+
+  it("modo presente: o instante conta do início do ouvinte; sem início, nada", () => {
+    const startedAt = new Date(T0 + 7 * DAY + 5 * 3_600_000);
+    const at = startedAt.getTime() + 3 * DAY;
+    const mode = { calendarMode: "per_listener" } as const;
+    const before = withEpilogue(at - 1, mode, startedAt);
+    const after = withEpilogue(at, mode, startedAt);
+    if (before.kind !== "ready" || after.kind !== "ready") throw new Error("esperava ready");
+    expect(before.epilogue).toEqual({ releaseAt: new Date(at).toISOString() });
+    expect(after.epilogue).toEqual({ releaseAt: new Date(at).toISOString(), body: EPILOGO });
+
+    const notStarted = withEpilogue(at + 10 * DAY, mode);
+    expect(notStarted.kind).toBe("needs-start");
+    expect(JSON.stringify(notStarted)).not.toContain("SEGREDO_EPILOGO");
+  });
+
+  it("o epílogo não conta como faixa: total e liberadas seguem as faixas", () => {
+    const view = withEpilogue(epilogueAt);
+    expect(view.playlist.trackCount).toBe(3);
+    expect(view.playlist.releasedCount).toBe(3);
+    expect(view.playlist.finished).toBe(true);
   });
 });

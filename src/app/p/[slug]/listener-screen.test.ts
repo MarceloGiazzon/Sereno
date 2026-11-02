@@ -391,3 +391,29 @@ describe("T74: link para o encarte", () => {
     expect(preview).not.toContain("/encarte");
   });
 });
+
+describe("T76: epílogo", () => {
+  const EPILOGO = "SEGREDO_EPILOGO obrigado por ouvir";
+  const withEpilogue = (now: number) => view(3, now, { playlist: { epilogue: EPILOGO } });
+
+  it("enquanto falta faixa, a contagem é da próxima faixa e o epílogo não aparece", () => {
+    const html = render(withEpilogue(T0 + DAY + HOUR));
+    expect(html).not.toContain("Epílogo");
+    expect(html).not.toContain("SEGREDO_EPILOGO");
+  });
+
+  it("depois da última faixa, a contagem passa a apontar para o epílogo, sem o texto", () => {
+    const html = render(withEpilogue(T0 + 2 * DAY + HOUR));
+    expect(html).toContain('id="epilogue-title">Epílogo</p>');
+    expect(html).toContain("Depois da última faixa, um último bilhete, sem música.");
+    expect(html).toContain("Chega em");
+    expect(html).not.toContain("SEGREDO_EPILOGO");
+  });
+
+  it("na hora, o bilhete assinado, antes da última faixa", () => {
+    const html = render(withEpilogue(T0 + 3 * DAY));
+    expect(html).toContain(`<blockquote class="note">${EPILOGO}</blockquote>`);
+    expect(html.indexOf("SEGREDO_EPILOGO")).toBeLessThan(html.indexOf("SEGREDO_TITULO_3"));
+    expect(html).not.toContain("Chega em");
+  });
+});

@@ -24,6 +24,7 @@ const FILE_FIELDS: Record<string, MessageKey> = {
   title: "import.field.title",
   description: "import.field.description",
   creatorName: "import.field.creatorName",
+  epilogue: "import.field.epilogue",
   timezone: "import.field.timezone",
   releaseTime: "import.field.releaseTime",
   startDate: "import.field.startDate",

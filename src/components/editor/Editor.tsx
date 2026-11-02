@@ -10,6 +10,7 @@ import { Icon } from "../icons/Icon";
 import { ActionBar } from "./ActionBar";
 import { AddTrack } from "./AddTrack";
 import { DeletePlaylist } from "./DeletePlaylist";
+import { EpilogueField } from "./EpilogueField";
 import { EditorContext, type Bound, type EditorContextValue } from "./EditorContext";
 import {
   initialState,
@@ -165,7 +166,9 @@ export function Editor({
             </div>
             {tracks.length === 0 ? <p className="muted text-s">{t("editor.noTracks")}</p> : null}
             <TrackList />
-            {readOnly ? null : <AddTrack />}
+            {/* Depois que o epílogo chegou, uma faixa nova o empurraria para o dia seguinte (R-21). */}
+            {readOnly || (playlist.epilogue && !playlist.epilogueEditable) ? null : <AddTrack />}
+            {tracks.length > 0 ? <EpilogueField /> : null}
           </div>
         </section>
 

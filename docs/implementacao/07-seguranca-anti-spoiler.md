@@ -50,7 +50,12 @@ export type ListenerTrack =
 
 export type ListenerView =
   | { kind: "needs-start"; playlist: PublicPlaylist; serverNow: string }
-  | { kind: "ready"; playlist: PublicPlaylist; tracks: ListenerTrack[]; serverNow: string };
+  | {
+      kind: "ready"; playlist: PublicPlaylist; tracks: ListenerTrack[]; serverNow: string;
+      // T76: só com epílogo. Antes do instante da posição N+1 (no modo presente, contado do início
+      // do ouvinte), só o horário; o texto vem na hora. Não se embaralha.
+      epilogue?: { releaseAt: string } | { releaseAt: string; body: string };
+    };
 
 export interface PublicPlaylist {
   slug: string;
@@ -167,6 +172,7 @@ Também:
 - **Nunca completo antes da hora:** um milissegundo antes da liberação, a sequência de índices exibida **não** é a identidade (para todo bilhete que se embaralha; com letras ou palavras repetidas, vale também o texto exibido, conferido por `showsAnswerEarly`).
 - **Modo presente sem cookie:** `kind === "needs-start"` e nenhuma faixa no JSON.
 - **Encarte (T74):** `src/app/p/[slug]/encarte/booklet.test.ts` desenha o encarte de hora em hora ao longo da playlist inteira e confere que nada das faixas não liberadas aparece, nem uma palavra solta do bilhete em revelação. As views desses testes vêm de `src/server/test/listener-views.ts`, o mesmo montador da tela do ouvinte.
+- **Epílogo (T76):** `src/server/views/listener.test.ts` confere que 1 ms antes do instante N+1 a view não tem `body` e que no instante tem, de 3 em 3 horas antes dele só `releaseAt`, que sem epílogo não há a chave e que no modo presente o instante conta do `startedAt`. O encarte, o feed e a tela do ouvinte têm testes de que o texto só aparece depois da hora.
 - **Feed Atom (T75):** `src/app/p/[slug]/feed.test.ts` monta o feed dessas mesmas views para qualquer `now`, nos dois modos, e confere que só faixa `released` vira entrada (nem a em revelação, nem um "em breve"). Título, descrição e bilhete hostis (caracteres de controle, `]]>`, marcação) passam por um leitor de XML estrito (`src/server/test/xml.ts`) e voltam iguais. O feed **não lê o cookie** do ouvinte: no modo presente sai só o cabeçalho, e por isso pode ficar em cache público até a próxima liberação (entre 60 s e 1 h). A URL nunca leva token.
 
 ### E2E (`e2e/anti-spoiler.spec.ts`)

@@ -3,7 +3,7 @@
 // forma mais comum de vazar um campo novo sem perceber. Por isso este arquivo não tem
 // nenhum operador de espalhamento, e o critério de aceite da T24 é um grep por ele.
 
-import { timeline, type CalendarConfig } from "../../core/calendar";
+import { releaseAt as releaseAtOf, timeline, type CalendarConfig } from "../../core/calendar";
 import { canScramble, revealPayload, type RevealPayload } from "../../core/reveal";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
 
@@ -43,9 +43,21 @@ export interface PublicPlaylist {
   finished: boolean; // todas liberadas
 }
 
+/**
+ * O epílogo (T76): um bilhete sem música no instante da posição N+1. Antes da hora só se sabe que
+ * existe e quando chega; o texto vem só depois. Playlist sem epílogo não tem a chave.
+ */
+export type ListenerEpilogue = { releaseAt: string } | { releaseAt: string; body: string };
+
 export type ListenerView =
   | { kind: "needs-start"; playlist: PublicPlaylist; serverNow: string }
-  | { kind: "ready"; playlist: PublicPlaylist; tracks: ListenerTrack[]; serverNow: string };
+  | {
+      kind: "ready";
+      playlist: PublicPlaylist;
+      tracks: ListenerTrack[];
+      epilogue?: ListenerEpilogue;
+      serverNow: string;
+    };
 
 export interface ListenerInput {
   playlist: Playlist;
@@ -178,10 +190,34 @@ export function toListenerView(input: ListenerInput): ListenerView {
   });
 
   const releasedCount = out.filter((track) => track.phase === "released").length;
-  return {
+  const view: Extract<ListenerView, { kind: "ready" }> = {
     kind: "ready",
     playlist: toPublicPlaylist(playlist, tracks.length, releasedCount),
     tracks: out,
     serverNow,
   };
+  const epilogue = epilogueOf(playlist, tracks.length, listenerStartedAt, now);
+  if (epilogue) view.epilogue = epilogue;
+  return view;
+}
+
+/**
+ * O epílogo no instante da posição N+1 do mesmo calendário (no modo presente, pelo início do
+ * ouvinte). `null` sem epílogo ou sem faixa: não há "depois do último dia" numa playlist vazia.
+ */
+export function epilogueOf(
+  playlist: Playlist,
+  trackCount: number,
+  listenerStartedAt: Date | null,
+  now: Date,
+): ListenerEpilogue | null {
+  if (!playlist.epilogue || trackCount === 0) return null;
+  const at = releaseAtOf(
+    calendarConfigOf(playlist),
+    trackCount + 1,
+    listenerStartedAt ?? undefined,
+  );
+  const releaseAt = at.toISOString();
+  if (now.getTime() < at.getTime()) return { releaseAt };
+  return { releaseAt, body: playlist.epilogue };
 }

@@ -71,6 +71,7 @@ export async function exportPlaylist(token: string): Promise<PlaylistExport> {
       title: playlist.title,
       ...(playlist.description ? { description: playlist.description } : {}),
       ...(playlist.creatorName ? { creatorName: playlist.creatorName } : {}),
+      ...(playlist.epilogue ? { epilogue: playlist.epilogue } : {}),
       timezone: playlist.timezone,
       releaseTime: playlist.releaseTime,
       startDate: playlist.startDate,

@@ -18,6 +18,7 @@ function playlist(n: number, over: Partial<Playlist> = {}): Playlist {
     startDate: "2026-12-01",
     calendarMode: "fixed",
     dayLengthSeconds: 86_400,
+    epilogue: null,
     status: "published",
     publishedAt: at(0),
     removedAt: null,

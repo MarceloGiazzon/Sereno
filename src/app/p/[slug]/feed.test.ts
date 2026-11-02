@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildAtom } from "@/core/feed/atom";
+import { buildAtom, feedMaxAge } from "@/core/feed/atom";
 import { createT } from "@/i18n";
 import { DAY, HOUR, T0, expectNoSpoilerOf, secrets, view } from "@/server/test/listener-views";
 import { childrenNamed, parseXml } from "@/server/test/xml";
@@ -14,6 +14,7 @@ const labels = {
     t("feed.entryTitle", { n, title, artist }),
   youtube: t("feed.youtube"),
   spotify: t("feed.spotify"),
+  epilogue: t("feed.epilogue"),
 };
 const urls = {
   feed: "https://sereno.example/p/doze-cancoes-k7qx9m2p/feed.xml",
@@ -144,5 +145,44 @@ describe("feed: varredura de vazamento", () => {
       }),
       { numRuns: 400 },
     );
+  });
+});
+
+describe("feed: o epílogo (T76)", () => {
+  const EPILOGO = "SEGREDO_EPILOGO <b>obrigado</b>";
+  const epilogueAt = T0 + 3 * DAY;
+  const withEpilogue = (now: number) => view(3, now, { playlist: { epilogue: EPILOGO } });
+  const feedWith = (v: ReturnType<typeof view>) =>
+    buildAtom(
+      v.kind === "ready"
+        ? { playlist: v.playlist, tracks: v.tracks, epilogue: v.epilogue }
+        : { playlist: v.playlist, tracks: [] },
+      urls,
+      new Date(v.serverNow),
+      labels,
+    );
+
+  it("antes da hora não há entrada nem texto; o cache vai até ele", () => {
+    const v = withEpilogue(epilogueAt - 600_000);
+    const xml = feedWith(v);
+    expect(xml).not.toContain("SEGREDO_EPILOGO");
+    expect(xml).not.toContain(":epilogo</id>");
+    if (v.kind !== "ready") throw new Error("esperava ready");
+    expect(feedMaxAge(v, new Date(v.serverNow))).toBe(600);
+  });
+
+  it("na hora: uma entrada no topo, com o texto escapado, e o feed atualizado", () => {
+    const xml = feedWith(withEpilogue(epilogueAt));
+    const feed = parseXml(xml);
+    const entries = childrenNamed(feed, "entry");
+    expect(childrenNamed(entries[0]!, "id")[0]!.text).toBe(
+      "urn:sereno:doze-cancoes-k7qx9m2p:epilogo",
+    );
+    expect(childrenNamed(entries[0]!, "title")[0]!.text).toBe("Epílogo");
+    expect(childrenNamed(entries[0]!, "content")[0]!.text).toBe(
+      "<p>SEGREDO_EPILOGO &lt;b&gt;obrigado&lt;/b&gt;</p>",
+    );
+    expect(childrenNamed(feed, "updated")[0]!.text).toBe("2026-12-04T00:00:00Z");
+    expect(entries).toHaveLength(4);
   });
 });

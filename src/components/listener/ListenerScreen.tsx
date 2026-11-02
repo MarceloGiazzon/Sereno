@@ -5,6 +5,7 @@ import { AppFooter } from "../layout/AppFooter";
 import { AppHeader } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
 import { DayList } from "./DayList";
+import { Epilogue } from "./Epilogue";
 import { createListenerFormat, isLatestToday } from "./format";
 import { InAppNotice } from "./InAppNotice";
 import { NextCard } from "./NextCard";
@@ -63,7 +64,7 @@ export function ListenerScreen({
     );
   }
 
-  const { tracks } = view;
+  const { tracks, epilogue } = view;
   const fmt = createListenerFormat(locale, playlist.timezone, view.serverNow);
   const latestIndex = tracks.findLastIndex(isReleased);
   const latest = tracks[latestIndex];
@@ -100,6 +101,16 @@ export function ListenerScreen({
           </div>
         ) : null}
 
+        {/* O epílogo que chegou é o mais novo: vem antes da última faixa. */}
+        {epilogue && "body" in epilogue ? (
+          <Epilogue
+            epilogue={epilogue}
+            creatorName={playlist.creatorName}
+            serverNow={view.serverNow}
+            t={t}
+          />
+        ) : null}
+
         {latest !== undefined && isReleased(latest) ? (
           <TodayCard
             slug={playlist.slug}
@@ -119,6 +130,16 @@ export function ListenerScreen({
             serverNow={view.serverNow}
             t={t}
             fmt={fmt}
+          />
+        ) : null}
+
+        {/* Depois da última faixa, a contagem passa a apontar para o epílogo. */}
+        {next === undefined && epilogue && !("body" in epilogue) ? (
+          <Epilogue
+            epilogue={epilogue}
+            creatorName={playlist.creatorName}
+            serverNow={view.serverNow}
+            t={t}
           />
         ) : null}
 

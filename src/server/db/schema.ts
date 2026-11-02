@@ -36,6 +36,8 @@ export const playlists = pgTable(
     startDate: date("start_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
     calendarMode: calendarMode("calendar_mode").notNull().default("fixed"),
     dayLengthSeconds: integer("day_length_seconds").notNull().default(86400),
+    /** O epílogo (T76): um bilhete sem música, liberado no instante da posição N+1. */
+    epilogue: text("epilogue"),
     status: playlistStatus("status").notNull().default("draft"),
     publishedAt: ts("published_at"),
     removedAt: ts("removed_at"),
@@ -45,6 +47,7 @@ export const playlists = pgTable(
   (t) => [
     check("playlists_day_length", sql`${t.dayLengthSeconds} between 60 and 86400`),
     check("playlists_release_time", sql`${t.releaseTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check("playlists_epilogue", sql`char_length(${t.epilogue}) between 1 and 600`),
   ],
 );
 

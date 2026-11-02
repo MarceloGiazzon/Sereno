@@ -126,3 +126,35 @@ describe("encarte: cifra que não é ChordPro", () => {
     expect(html).not.toContain('class="chords"');
   });
 });
+
+describe("encarte: o epílogo só depois da hora (T76)", () => {
+  const EPILOGO = "SEGREDO_EPILOGO obrigado por ouvir";
+  const epilogueAt = T0 + 3 * DAY;
+  const renderWith = (now: number) => {
+    const v = view(3, now, { playlist: { epilogue: EPILOGO } });
+    if (v.kind !== "ready") throw new Error("modo fixo sempre vem pronto");
+    return renderToStaticMarkup(
+      createElement(Booklet, {
+        playlist: v.playlist,
+        tracks: v.tracks,
+        epilogue: v.epilogue,
+        serverNow: v.serverNow,
+        t,
+        locale: "pt-BR",
+      }),
+    );
+  };
+
+  it("1 ms antes: só o dia em que chega", () => {
+    const html = renderWith(epilogueAt - 1);
+    expect(html).not.toContain("SEGREDO_EPILOGO");
+    expect(html).toContain("Epílogo · chega em");
+  });
+
+  it("na hora: o texto assinado, depois da última faixa", () => {
+    const html = renderWith(epilogueAt);
+    expect(html).toContain(`<blockquote class="note">${EPILOGO}</blockquote>`);
+    expect(html.indexOf("SEGREDO_EPILOGO")).toBeGreaterThan(html.indexOf("SEGREDO_TITULO_3"));
+    expect(html).not.toContain("Epílogo · chega em");
+  });
+});

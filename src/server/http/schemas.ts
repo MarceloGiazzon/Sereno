@@ -4,6 +4,7 @@ import { isValidTimezone } from "../../core/calendar";
 import {
   MAX_CREATOR_NAME,
   MAX_DESCRIPTION,
+  MAX_EPILOGUE,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
   MAX_REPORT_DETAILS,
@@ -88,6 +89,7 @@ export const playlistPatch = z
     startDate,
     calendarMode: z.enum(["fixed", "per_listener"]),
     dayLengthSeconds: z.number().int().min(60).max(86_400),
+    epilogue: text(MAX_EPILOGUE).nullable(),
   })
   .partial()
   .superRefine((value, ctx) => {

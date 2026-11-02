@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "drizzle/**",
     "playwright-report/**",
     "test-results/**",
+    // Worktrees de agentes (cópias inteiras do repositório, com o `.next` delas).
+    ".claude/**",
   ]),
 
   // Fronteiras de 02-arquitetura.md

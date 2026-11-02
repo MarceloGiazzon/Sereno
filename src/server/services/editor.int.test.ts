@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { tokenize } from "../../core/reveal";
 import { db } from "../db/client";
 import { playlists } from "../db/schema";
@@ -164,7 +165,7 @@ describe("getEditor", () => {
       listenerCount: 0,
     });
     expect(view.tracks.map((track) => track.editable)).toEqual([true, true]);
-    expect(view.limits).toEqual({ maxTracks: 60, maxNote: 600 });
+    expect(view.limits).toEqual({ maxTracks: 60, maxNote: 600, maxEpilogue: 600 });
   });
 
   it("publicada: link público; só as faixas que ninguém recebeu são editáveis; as fases batem", async () => {
@@ -856,6 +857,86 @@ describe("updatePlaylist", () => {
     expect(started.kind).toBe("started");
     await fails(updatePlaylist(token, { releaseTime: "09:00" }, at(T0)), 409, "LOCKED");
     await updatePlaylist(token, { title: "Presente 2" }, at(T0));
+  });
+});
+
+describe("epílogo (T76)", () => {
+  // 3 faixas: o epílogo chega no instante da posição 4, T0 + 3 dias.
+  const EPILOGUE_AT = T0 + 3 * DAY;
+
+  it("grava, apaga com texto em branco e aparece para quem ouve só na hora", async () => {
+    const token = await published(3);
+    const view = await updatePlaylist(token, { epilogue: "Obrigado por ouvir" }, BEFORE);
+    expect(view.playlist.epilogue).toBe("Obrigado por ouvir");
+    expect(view.playlist.epilogueReleaseAt).toBe(at(EPILOGUE_AT).toISOString());
+
+    const { slug } = view.playlist;
+    const before = await getListenerPage(slug, at(EPILOGUE_AT - 1));
+    const after = await getListenerPage(slug, at(EPILOGUE_AT));
+    expect(before.kind === "ready" && before.epilogue).toEqual({
+      releaseAt: at(EPILOGUE_AT).toISOString(),
+    });
+    expect(after.kind === "ready" && after.epilogue).toEqual({
+      releaseAt: at(EPILOGUE_AT).toISOString(),
+      body: "Obrigado por ouvir",
+    });
+
+    const cleared = await updatePlaylist(token, { epilogue: "   " }, BEFORE);
+    expect(cleared.playlist.epilogue).toBe("");
+    expect((await playlistOf(token))!.epilogue).toBeNull();
+  });
+
+  it("acima de 600 caracteres o banco também recusa", async () => {
+    const token = await draft(1);
+    const playlist = (await playlistOf(token))!;
+    await expect(
+      db
+        .update(playlists)
+        .set({ epilogue: "x".repeat(601) })
+        .where(eq(playlists.id, playlist.id)),
+    ).rejects.toThrow();
+  });
+
+  it("trava como uma faixa liberada: até 1 ms antes muda, na hora não", async () => {
+    const token = await published(3);
+    await updatePlaylist(token, { epilogue: "Primeiro" }, BEFORE);
+    await updatePlaylist(token, { epilogue: "Segundo" }, at(EPILOGUE_AT - 1));
+    await fails(updatePlaylist(token, { epilogue: "Terceiro" }, at(EPILOGUE_AT)), 409, "LOCKED");
+    await fails(updatePlaylist(token, { epilogue: null }, at(EPILOGUE_AT)), 409, "LOCKED");
+    const view = await getEditor(token, at(EPILOGUE_AT));
+    expect(view.playlist.epilogue).toBe("Segundo");
+    expect(view.playlist.epilogueEditable).toBe(false);
+    // O resto da playlist segue editável.
+    await updatePlaylist(token, { title: "Outro título" }, at(EPILOGUE_AT));
+  });
+
+  it("depois que o epílogo chegou, a playlist não ganha faixa (R-21); antes, ganha", async () => {
+    const token = await published(3);
+    await updatePlaylist(token, { epilogue: "Fim" }, BEFORE);
+    await addTrack(token, { url: yt(4) }, at(T0 + 3 * DAY - 1));
+    // Com 4 faixas, o epílogo passou para T0 + 4 dias.
+    await fails(addTrack(token, { url: yt(5) }, at(T0 + 4 * DAY)), 409, "LOCKED");
+    expect(await idsOf(token)).toHaveLength(4);
+  });
+
+  it("sem epílogo, acrescentar faixa no fim continua valendo sempre", async () => {
+    const token = await published(3);
+    await addTrack(token, { url: yt(4) }, at(T0 + 30 * DAY));
+    expect(await idsOf(token)).toHaveLength(4);
+  });
+
+  it("modo presente: trava quando chega para o ouvinte mais adiantado", async () => {
+    const token = await draft(2);
+    await updatePlaylist(
+      token,
+      { title: "Presente", calendarMode: "per_listener", epilogue: "Fim" },
+      BEFORE,
+    );
+    const { playlist } = await publish(token, BEFORE);
+    const started = await startListener(playlist.slug, at(T0));
+    expect(started.kind).toBe("started");
+    await updatePlaylist(token, { epilogue: "Fim 2" }, at(T0 + 2 * DAY - 1));
+    await fails(updatePlaylist(token, { epilogue: "Fim 3" }, at(T0 + 2 * DAY)), 409, "LOCKED");
   });
 });
 

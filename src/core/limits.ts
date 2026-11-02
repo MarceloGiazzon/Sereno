@@ -11,6 +11,8 @@ export const MAX_CREATOR_NAME = 40;
 export const MAX_TRACKS = 60;
 /** Bilhete: 0 a 600. */
 export const MAX_NOTE = 600;
+/** Epílogo, o bilhete sem música do dia N+1 (T76): 0 a 600. */
+export const MAX_EPILOGUE = 600;
 /** Título da faixa: 0 a 120. */
 export const MAX_TRACK_TITLE = 120;
 /** Artista da faixa: 0 a 120. */

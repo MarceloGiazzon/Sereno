@@ -3,6 +3,7 @@ import { firstReleaseAt, isValidTimezone } from "../../core/calendar";
 import {
   MAX_CREATOR_NAME,
   MAX_DESCRIPTION,
+  MAX_EPILOGUE,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
   MAX_TRACKS,
@@ -102,6 +103,8 @@ export const playlistFile = z
     title: z.string().trim().max(MAX_PLAYLIST_TITLE).refine(noNul, NUL_MESSAGE).default(""),
     description: z.string().max(MAX_DESCRIPTION).refine(noNul, NUL_MESSAGE).optional(),
     creatorName: z.string().max(MAX_CREATOR_NAME).refine(noNul, NUL_MESSAGE).optional(),
+    // O epílogo (T76): o bilhete sem música do dia N+1.
+    epilogue: z.string().max(MAX_EPILOGUE).refine(noNul, NUL_MESSAGE).optional(),
     timezone: z
       .string()
       .refine(isValidTimezone, "fuso inválido (use um nome IANA, como America/Sao_Paulo)"),

@@ -60,6 +60,7 @@ export async function insertPlaylistFile(
       title: file.title,
       description: file.description ?? null,
       creatorName: file.creatorName ?? null,
+      epilogue: file.epilogue?.trim() ? file.epilogue : null,
       timezone: file.timezone,
       releaseTime: file.releaseTime,
       startDate: file.startDate,

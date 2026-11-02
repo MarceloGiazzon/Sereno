@@ -363,7 +363,7 @@ describe("GET /api/edit/:token", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const view = await data(response);
     expect(Object.keys(view).sort()).toEqual(["allowShortDays", "limits", "playlist", "tracks"]);
-    expect(view.limits).toEqual({ maxTracks: 60, maxNote: 600 });
+    expect(view.limits).toEqual({ maxTracks: 60, maxNote: 600, maxEpilogue: 600 });
     expect(Object.keys(view.tracks[0]).sort()).toEqual(
       [
         "artist",

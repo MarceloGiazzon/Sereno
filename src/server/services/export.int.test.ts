@@ -18,6 +18,7 @@ const full = {
   title: "Doze canções",
   description: "Uma por dia.",
   creatorName: "Ana",
+  epilogue: "Obrigado por ouvir até aqui.",
   timezone: "America/Sao_Paulo",
   releaseTime: "08:00",
   startDate: "2026-12-01",

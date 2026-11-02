@@ -51,10 +51,13 @@ export function makeView(
       publicUrl: null,
       calendarEditable: true,
       listenerCount: 0,
+      epilogue: "",
+      epilogueReleaseAt: null,
+      epilogueEditable: true,
       ...playlist,
     },
     tracks,
-    limits: { maxTracks: 60, maxNote: 600 },
+    limits: { maxTracks: 60, maxNote: 600, maxEpilogue: 600 },
     allowShortDays: false,
   };
 }

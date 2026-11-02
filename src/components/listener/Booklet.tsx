@@ -1,5 +1,5 @@
 import type { TFunction } from "@/i18n";
-import type { ListenerTrack, PublicPlaylist } from "@/server/views/listener";
+import type { ListenerEpilogue, ListenerTrack, PublicPlaylist } from "@/server/views/listener";
 import { AppFooter } from "../layout/AppFooter";
 import { AppHeader } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
@@ -117,12 +117,15 @@ function ReleasedTrack({
 export function Booklet({
   playlist,
   tracks,
+  epilogue,
   serverNow,
   t,
   locale,
 }: {
   playlist: PublicPlaylist;
   tracks: ListenerTrack[];
+  /** O epílogo (T76): o texto só depois da hora; antes, só o dia. */
+  epilogue?: ListenerEpilogue;
   serverNow: string;
   t: TFunction;
   locale: string;
@@ -176,6 +179,27 @@ export function Booklet({
               </li>
             ),
           )}
+          {epilogue && "body" in epilogue ? (
+            <li className="booklet__track booklet__track--released">
+              <article className="stack" style={stackGap(2)} aria-labelledby="booklet-epilogue">
+                <h2 className="track__title" id="booklet-epilogue">
+                  {t("epilogue.title")}
+                </h2>
+                <figure className="stack" style={stackGap(2)}>
+                  <blockquote className="note">{epilogue.body}</blockquote>
+                  {playlist.creatorName ? (
+                    <figcaption className="note__by">— {playlist.creatorName}</figcaption>
+                  ) : null}
+                </figure>
+              </article>
+            </li>
+          ) : epilogue ? (
+            <li className="booklet__track booklet__track--locked">
+              <p className="text-s subtle">
+                {t("booklet.epilogueUpcoming", { date: fmt.weekdayDate(epilogue.releaseAt) })}
+              </p>
+            </li>
+          ) : null}
         </ol>
       </main>
       <AppFooter t={t} />

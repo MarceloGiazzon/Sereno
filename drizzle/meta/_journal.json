@@ -22,6 +22,13 @@
       "when": 1793426419816,
       "tag": "0002_amused_ben_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793598774265,
+      "tag": "0003_chief_piledriver",
+      "breakpoints": true
     }
   ]
 }

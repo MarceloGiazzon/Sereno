@@ -481,3 +481,38 @@ describe("baixar uma cópia (T72)", () => {
     expect(exportUrl(TOKEN)).toBe(`/api/edit/${TOKEN}/export`);
   });
 });
+
+describe("epílogo (T76)", () => {
+  it("sem faixas, não aparece: não há dia seguinte ao da última", () => {
+    expect(render(makeView([]))).not.toContain('id="pl-epilogue"');
+  });
+
+  it("com faixas: o campo no fim da lista, opcional, com o contador", () => {
+    const html = render(makeView([makeTrack(1)], { epilogue: "Obrigado <3" }));
+    expect(html).toContain('id="pl-epilogue"');
+    expect(html).toContain(">Epílogo");
+    expect(html).toContain("Obrigado &lt;3</textarea>");
+    expect(html).toContain("11 / 600");
+    expect(html.indexOf('id="pl-epilogue"')).toBeGreaterThan(html.indexOf("Adicionar o dia 2"));
+  });
+
+  it("depois que chegou para alguém: o campo trava e não dá mais para acrescentar faixa", () => {
+    const html = render(
+      makeView([makeTrack(1)], {
+        status: "published",
+        epilogue: "Fim",
+        epilogueEditable: false,
+      }),
+    );
+    expect(html).toMatch(/<textarea[^>]*id="pl-epilogue"[^>]*disabled=""/);
+    expect(html).toContain("O epílogo já chegou para quem ouve");
+    expect(html).not.toContain("Adicionar o dia 2");
+  });
+
+  it("sem epílogo, a trava não esconde o campo de acrescentar", () => {
+    const html = render(
+      makeView([makeTrack(1)], { status: "published", epilogue: "", epilogueEditable: false }),
+    );
+    expect(html).toContain("Adicionar o dia 2");
+  });
+});
