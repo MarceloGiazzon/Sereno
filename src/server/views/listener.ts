@@ -5,6 +5,7 @@
 
 import { releaseAt as releaseAtOf, timeline, type CalendarConfig } from "../../core/calendar";
 import { canScramble, revealPayload, type RevealPayload } from "../../core/reveal";
+import type { Theme } from "../../core/themes";
 import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
 
 export type ListenerLinks = {
@@ -41,6 +42,8 @@ export interface PublicPlaylist {
   timezone: string;
   releaseTime: string;
   finished: boolean; // todas liberadas
+  /** O tema da página (T79). Não revela nada da música: vale também com a playlist fechada. */
+  theme: Theme;
 }
 
 /**
@@ -102,6 +105,7 @@ export function toPublicPlaylist(
     timezone: playlist.timezone,
     releaseTime: playlist.releaseTime,
     finished: trackCount > 0 && releasedCount === trackCount,
+    theme: playlist.theme,
   };
 }
 

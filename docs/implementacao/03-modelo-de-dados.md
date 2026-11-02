@@ -46,6 +46,7 @@ export const playlists = pgTable("playlists", {
   dayLengthSeconds: integer("day_length_seconds").notNull().default(86400),
   epilogue: text("epilogue"),   // T76: bilhete sem música no instante da posição N+1; null = sem epílogo
   repliesEnabled: boolean("replies_enabled").notNull().default(false), // T78: quem ouve responde
+  theme: text("theme", { enum: THEMES }).notNull().default("sereno"), // T79: id de src/core/themes.ts; o servidor valida, o banco não
   status: playlistStatus("status").notNull().default("draft"),
   publishedAt: ts("published_at"),
   removedAt: ts("removed_at"),
@@ -280,6 +281,7 @@ O banco não verifica estas regras, então os serviços precisam verificar.
   "startDate": "2026-12-01",
   "calendarMode": "fixed",
   "dayLengthSeconds": 86400,
+  "theme": "sereno",
   "publish": true,
   "tracks": [
     {
@@ -297,6 +299,7 @@ O banco não verifica estas regras, então os serviços precisam verificar.
 ```
 
 - `version` é opcional: a exportação escreve `1`, e o arquivo sem ela (o seed antigo) também vale.
+- `theme` (T79) é opcional: sem ele, ou com um id que a instância não conhece, a playlist fica com `sereno`. O tema não muda o conteúdo, então não é motivo para recusar o arquivo.
 - `title` e `artist` da faixa são opcionais e ficam vazios, como no editor; o script não busca os metadados.
 - `chords` é a cifra em ChordPro, sem idioma (gravada como `und`).
 - O rascunho (`publish` ausente ou `false`) pode vir sem título e sem faixas; `publish: true` exige os dois, como o botão Publicar.

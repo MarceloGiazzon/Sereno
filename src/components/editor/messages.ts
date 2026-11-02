@@ -1,3 +1,4 @@
+import { THEMES } from "@/core/themes";
 import type { MessageKey } from "@/i18n";
 
 /** Os textos que a página do servidor repassa ao editor (só as chaves de que ele precisa). */
@@ -6,7 +7,7 @@ export type T = (key: MessageKey, vars?: Record<string, string | number>) => str
 
 /**
  * As chaves que o editor usa: tudo de `editor.*`, a marca do cabeçalho, os rótulos de "Copiar" e as
- * unidades da antecedência do bilhete (`formatLead`). Um
+ * unidades da antecedência do bilhete (`formatLead`) e os nomes dos temas (`ThemePicker`). Um
  * texto novo fora destas famílias precisa entrar aqui, senão o editor o mostra como a chave crua (o
  * teste `messages.test.ts` confere todos os `t("…")` dos componentes).
  */
@@ -17,6 +18,7 @@ export const EDITOR_MESSAGE_KEYS: readonly MessageKey[] = [
   "duration.seconds",
   "open.copied",
   "open.copyFailed",
+  ...THEMES.map((id) => `theme.${id}` as const),
 ];
 export const isEditorMessage = (key: string): boolean =>
   key.startsWith("editor.") || (EDITOR_MESSAGE_KEYS as readonly string[]).includes(key);

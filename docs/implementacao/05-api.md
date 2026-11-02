@@ -128,6 +128,7 @@ type EditorView = {
     epilogueEditable: boolean;          // falso depois que chegou para alguém
     repliesEnabled: boolean;            // T78: a chave de quem cria (vem desligada)
     repliesBlocked: boolean;            // T78: REPLIES_DISABLED=1 na instância
+    theme: Theme;                       // T79: um id de THEMES (src/core/themes.ts)
   };
   tracks: Array<{
     id: string; position: number;
@@ -169,6 +170,7 @@ z.object({
   dayLengthSeconds: z.number().int(),   // 86400, ou 60..86400 se ALLOW_SHORT_DAYS
   epilogue: z.string().max(600).nullable(),   // T76; em branco vira null
   repliesEnabled: z.boolean(),          // T78: quem ouve pode responder ao bilhete
+  theme: z.enum(THEMES),                // T79: id desconhecido dá 400
 }).partial().strict()
 ```
 
@@ -250,6 +252,7 @@ Saída: `EditorView` (com `publicUrl`).
 - Devolve o JSON da playlist no formato de [03](03-modelo-de-dados.md#dados-de-exemplo-seed-de-desenvolvimento), o mesmo do `pnpm seed:json`, com `"version": 1`. Leva tudo o que quem cria escreveu (também as faixas que ainda não chegaram, porque só o link de edição chega aqui) e nada da instância: slug, token, status, ouvintes, assinaturas, denúncias e o sorteio do bilhete ficam de fora.
 - Cabeçalhos: `Content-Type: application/json; charset=utf-8`, `Content-Disposition: attachment; filename="sereno-<slug>.json"`, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`.
 - Token errado: 404. A playlist removida pela moderação também se exporta (o texto é de quem criou).
+- O arquivo leva o `theme` (T79). Importar aceita o arquivo sem ele, ou com um id desconhecido, e usa `sereno`; duplicar copia o tema.
 - O editor chama esta rota pelo botão "Baixar uma cópia", depois de esperar a fila de salvamento.
 
 ### `POST /api/links/resolve`: pré-visualização do link no editor

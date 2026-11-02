@@ -14,6 +14,7 @@ import {
   containsNul,
 } from "../../core/limits";
 import { parseMusicLink } from "../../core/links";
+import { DEFAULT_THEME, isTheme, type Theme } from "../../core/themes";
 import { env } from "../env";
 
 // O arquivo de uma playlist (03-modelo-de-dados.md, "Dados de exemplo"): o que o `pnpm seed:json`
@@ -112,6 +113,12 @@ export const playlistFile = z
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD"),
     calendarMode: z.enum(["fixed", "per_listener"]).default("fixed"),
     dayLengthSeconds: z.number().int().min(60).max(86_400).default(86_400),
+    // O tema (T79). Arquivo sem tema, ou com um que esta instância não conhece, fica com o padrão:
+    // o tema não muda nada do conteúdo, então não é motivo para recusar o arquivo.
+    theme: z
+      .unknown()
+      .optional()
+      .transform((value): Theme => (isTheme(value) ? value : DEFAULT_THEME)),
     publish: z.boolean().default(false),
     tracks: z.array(track).max(MAX_TRACKS),
   })

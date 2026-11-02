@@ -222,6 +222,7 @@ export async function updatePlaylist(
       values.epilogue = blank(patch.epilogue) ? null : patch.epilogue;
     }
     if (patch.repliesEnabled !== undefined) values.repliesEnabled = patch.repliesEnabled;
+    if (patch.theme !== undefined) values.theme = patch.theme;
 
     const updated =
       Object.keys(values).length > 0

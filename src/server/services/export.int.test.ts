@@ -23,6 +23,7 @@ const full = {
   releaseTime: "08:00",
   startDate: "2026-12-01",
   calendarMode: "per_listener",
+  theme: "synthwave",
   tracks: [
     {
       url: "https://music.youtube.com/watch?v=dQw4w9WgXcQ&t=42",
@@ -89,6 +90,16 @@ describe("exportPlaylist", () => {
     const { file } = await exportPlaylist(editToken);
     expect(file).toMatchObject({ title: "", tracks: [] });
     expect((await seeded(file)).trackCount).toBe(0);
+  });
+
+  it("tema (T79): o arquivo leva o tema; sem ele, ou com um desconhecido, volta o padrão", async () => {
+    const plain: Record<string, unknown> = { ...full };
+    delete plain.theme;
+    expect((await exportPlaylist((await seeded(plain)).editToken)).file.theme).toBe("sereno");
+    const unknown = { ...full, theme: "vaporwave" };
+    expect((await exportPlaylist((await seeded(unknown)).editToken)).file.theme).toBe("sereno");
+    const wrongType = { ...full, theme: 7 };
+    expect((await exportPlaylist((await seeded(wrongType)).editToken)).file.theme).toBe("sereno");
   });
 
   it("dia curto: o arquivo guarda a duração do dia", async () => {

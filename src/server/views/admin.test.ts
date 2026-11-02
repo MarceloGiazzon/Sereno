@@ -20,6 +20,7 @@ function playlist(n: number, over: Partial<Playlist> = {}): Playlist {
     dayLengthSeconds: 86_400,
     epilogue: null,
     repliesEnabled: false,
+    theme: "sereno",
     status: "published",
     publishedAt: at(0),
     removedAt: null,

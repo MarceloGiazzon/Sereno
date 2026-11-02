@@ -103,7 +103,15 @@ describe("POST /api/playlists/import", () => {
 
     expect((await playlistOf(created.editToken)).status).toBe("draft");
     const { file } = await exportPlaylist(created.editToken);
-    expect(file).toEqual({ version: 1, ...source, dayLengthSeconds: 86400 });
+    expect(file).toEqual({ version: 1, ...source, dayLengthSeconds: 86400, theme: "sereno" });
+  });
+
+  it("tema (T79): o do arquivo vale; um desconhecido vira o padrão, sem recusar o arquivo", async () => {
+    const themed = await data(await api.import({ file: { ...source, theme: "deserto" } }));
+    expect((await playlistOf(themed.editToken)).theme).toBe("deserto");
+    const response = await api.import({ file: { ...source, theme: "vaporwave" } });
+    expect(response.status).toBe(201);
+    expect((await playlistOf((await data(response)).editToken)).theme).toBe("sereno");
   });
 
   it("o arquivo exportado volta igual (ida e volta pelas rotas)", async () => {
@@ -248,6 +256,12 @@ describe("POST /api/edit/:token/duplicate", () => {
       ...(await exportPlaylist(original.editToken)).file,
       title: "Doze canções (cópia)",
     });
+  });
+
+  it("a cópia leva o tema (T79)", async () => {
+    const original = await seeded({ ...source, publish: true, theme: "halloween" });
+    const copy = await data(await api.duplicate(original.editToken));
+    expect((await playlistOf(copy.editToken)).theme).toBe("halloween");
   });
 
   it("o sufixo sai na língua de quem pediu", async () => {

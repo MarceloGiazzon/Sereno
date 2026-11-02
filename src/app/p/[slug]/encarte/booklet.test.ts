@@ -158,3 +158,10 @@ describe("encarte: o epílogo só depois da hora (T76)", () => {
     expect(html).not.toContain("Epílogo · chega em");
   });
 });
+
+describe("tema (T79)", () => {
+  it("a raiz do encarte leva data-palette", () => {
+    const html = render(view(3, T0 + DAY, { playlist: { theme: "retro" } }));
+    expect(html.startsWith('<div data-palette="retro">')).toBe(true);
+  });
+});

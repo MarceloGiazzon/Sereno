@@ -134,7 +134,7 @@ export function Booklet({
   const released = tracks.filter((track): track is Released => track.phase === "released");
 
   return (
-    <>
+    <div data-palette={playlist.theme}>
       <AppHeader t={t} />
       <main className="page stack booklet" style={stackGap(6)}>
         <header className="stack" style={stackGap(3)}>
@@ -203,6 +203,6 @@ export function Booklet({
         </ol>
       </main>
       <AppFooter t={t} />
-    </>
+    </div>
   );
 }

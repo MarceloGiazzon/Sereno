@@ -573,3 +573,27 @@ describe("respostas ao bilhete (T78)", () => {
     expect(html).toContain("Apagar todas");
   });
 });
+
+describe("tema (T79)", () => {
+  it("os 14 temas, cada um com amostra e nome, e o escolhido marcado", () => {
+    const html = render(makeView([], { theme: "halloween" }));
+    expect(html).toContain('id="theme-title"');
+    const radios = html.match(/<input type="radio"[^>]*name="playlist-theme"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(14);
+    const checked = radios.filter((radio) => radio.includes('checked=""'));
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toContain('value="halloween"');
+    expect(html.match(/<span data-palette="[a-z]+" aria-hidden="true"/g)).toHaveLength(14);
+    for (const name of ["Sereno", "Fazenda", "Retrô", "México", "EUA"])
+      expect(html).toContain(name);
+    // O editor fica nas cores de sempre: só as amostras levam o tema.
+    expect(html).not.toMatch(/<(div|main) data-palette=/);
+  });
+
+  it("sem o padrão escolhido, o sereno vem marcado", () => {
+    const html = render(makeView([]));
+    expect(html).toContain(
+      '<input type="radio" id="theme-sereno" name="playlist-theme" checked="" value="sereno"/>',
+    );
+  });
+});

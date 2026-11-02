@@ -17,6 +17,7 @@ import {
   REPORT_REASONS,
   containsNul,
 } from "../../core/limits";
+import { THEMES } from "../../core/themes";
 import { env } from "../env";
 
 // Entrada das rotas do criador (05-api.md), com os limites de `core/limits`. As rotas validam aqui
@@ -93,6 +94,8 @@ export const playlistPatch = z
     epilogue: text(MAX_EPILOGUE).nullable(),
     /** Quem ouve pode responder ao bilhete (T78). */
     repliesEnabled: z.boolean(),
+    /** O tema da página de quem ouve (T79). */
+    theme: z.enum(THEMES),
   })
   .partial()
   .superRefine((value, ctx) => {

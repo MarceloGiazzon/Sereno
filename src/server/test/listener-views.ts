@@ -26,6 +26,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   dayLengthSeconds: 86_400,
   epilogue: null,
   repliesEnabled: false,
+  theme: "sereno",
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,

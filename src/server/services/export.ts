@@ -77,6 +77,7 @@ export async function exportPlaylist(token: string): Promise<PlaylistExport> {
       startDate: playlist.startDate,
       calendarMode: playlist.calendarMode,
       dayLengthSeconds: playlist.dayLengthSeconds,
+      theme: playlist.theme,
       tracks: tracks.map((track) =>
         trackOf(
           track,

@@ -12,6 +12,7 @@ import {
 } from "../../core/calendar";
 import { MAX_EPILOGUE, MAX_NOTE, MAX_TRACKS } from "../../core/limits";
 import { spotifyUrl, youtubeUrl } from "../../core/links";
+import type { Theme } from "../../core/themes";
 import type { Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
 import { calendarConfigOf } from "./listener";
 
@@ -70,6 +71,8 @@ export interface EditorView {
     repliesEnabled: boolean;
     /** O operador bloqueou as respostas na instância (`REPLIES_DISABLED=1`): a chave não vale. */
     repliesBlocked: boolean;
+    /** O tema da página de quem ouve (T79). */
+    theme: Theme;
   };
   tracks: EditorTrack[];
   /** As respostas, a mais nova primeiro (no máximo `MAX_EDITOR_REPLIES`); `total` conta todas. */
@@ -229,6 +232,7 @@ export function toEditorView(input: EditorInput): EditorView {
         !epilogueReached(playlist, tracks.length, listenerStarts, now),
       repliesEnabled: playlist.repliesEnabled,
       repliesBlocked: input.repliesBlocked === true,
+      theme: playlist.theme,
     },
     tracks: out,
     replies: repliesOf(input.replies, tracks),

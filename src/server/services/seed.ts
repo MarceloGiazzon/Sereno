@@ -66,6 +66,7 @@ export async function insertPlaylistFile(
       startDate: file.startDate,
       calendarMode: file.calendarMode,
       dayLengthSeconds: file.dayLengthSeconds,
+      theme: file.theme,
       status,
       publishedAt: file.publish ? now : null,
     });

@@ -63,6 +63,7 @@ const playlist: PublicPlaylist = {
   timezone: "UTC",
   releaseTime: "08:00",
   finished: false,
+  theme: "sereno",
 };
 
 const released = (

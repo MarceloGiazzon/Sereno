@@ -423,3 +423,15 @@ describe("T76: epílogo", () => {
     expect(html).not.toContain("Chega em");
   });
 });
+
+describe("tema (T79)", () => {
+  it("a raiz da página leva data-palette, também antes de quem ouve começar", () => {
+    const ready = render(view(3, T0 + DAY, { playlist: { theme: "synthwave" } }));
+    expect(ready.startsWith('<div data-palette="synthwave">')).toBe(true);
+    const waiting = render(
+      view(3, T0 + DAY, { playlist: { theme: "brasil", calendarMode: "per_listener" } }),
+    );
+    expect(waiting.startsWith('<div data-palette="brasil">')).toBe(true);
+    expect(render(view(3, T0 + DAY)).startsWith('<div data-palette="sereno">')).toBe(true);
+  });
+});

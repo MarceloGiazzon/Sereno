@@ -1,0 +1,1 @@
+ALTER TABLE "playlists" ADD COLUMN "theme" text DEFAULT 'sereno' NOT NULL;

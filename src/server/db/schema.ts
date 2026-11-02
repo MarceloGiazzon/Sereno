@@ -13,6 +13,7 @@ import {
   uuid,
   index,
 } from "drizzle-orm/pg-core";
+import { DEFAULT_THEME, THEMES } from "../../core/themes";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -40,6 +41,8 @@ export const playlists = pgTable(
     epilogue: text("epilogue"),
     /** Quem ouve pode responder ao bilhete (T78). Vem desligado; o operador pode bloquear na instância. */
     repliesEnabled: boolean("replies_enabled").notNull().default(false),
+    /** O tema da página de quem ouve (T79). Um id de `THEMES`; o servidor valida, o banco não. */
+    theme: text("theme", { enum: THEMES }).notNull().default(DEFAULT_THEME),
     status: playlistStatus("status").notNull().default("draft"),
     publishedAt: ts("published_at"),
     removedAt: ts("removed_at"),

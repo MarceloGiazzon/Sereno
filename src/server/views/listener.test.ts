@@ -30,6 +30,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   dayLengthSeconds: 86_400,
   epilogue: null,
   repliesEnabled: false,
+  theme: "sereno",
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -301,6 +302,7 @@ describe("toListenerView: formato exato de cada fase", () => {
       timezone: "UTC",
       releaseTime: "00:00",
       finished: false,
+      theme: "sereno",
     });
     expect(view.serverNow).toBe("2026-12-02T15:00:00.000Z");
   });
@@ -693,6 +695,7 @@ describe("toPublicPlaylist e calendarConfigOf", () => {
       "releaseTime",
       "releasedCount",
       "slug",
+      "theme",
       "timezone",
       "title",
       "trackCount",
@@ -796,5 +799,19 @@ describe("toListenerView · respostas ao bilhete (T78)", () => {
     );
     expect(view.kind).toBe("needs-start");
     expect("repliesOpen" in view).toBe(false);
+  });
+});
+
+describe("toListenerView · tema (T79)", () => {
+  it("o tema vai na playlist pública, também antes de quem ouve começar", () => {
+    const now = new Date("2026-12-02T15:00:00Z");
+    expect(toListenerView(buildInput(3, { now })).playlist.theme).toBe("sereno");
+    const ready = toListenerView(buildInput(3, { now, playlist: { theme: "brasil" } }));
+    expect(ready.playlist.theme).toBe("brasil");
+    const waiting = toListenerView(
+      buildInput(3, { now, playlist: { theme: "eua", calendarMode: "per_listener" } }),
+    );
+    expect(waiting.kind).toBe("needs-start");
+    expect(waiting.playlist.theme).toBe("eua");
   });
 });

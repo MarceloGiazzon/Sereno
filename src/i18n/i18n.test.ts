@@ -155,8 +155,29 @@ describe("dicionários", () => {
       "report.title",
       "theme.auto",
       "theme.light",
+      // Os nomes dos temas (T79) que se escrevem igual nas duas línguas.
+      "editor.theme",
+      "theme.argentina",
+      "theme.brasil",
+      "theme.claro",
+      "theme.eco",
+      "theme.halloween",
+      "theme.mexico",
+      "theme.nerd",
+      "theme.sereno",
+      "theme.synthwave",
     ],
-    en: ["editor.chordsPlaceholder", "import.field.url", "lyrics.original"],
+    en: [
+      "editor.chordsPlaceholder",
+      "import.field.url",
+      "lyrics.original",
+      "theme.argentina",
+      "theme.eco",
+      "theme.halloween",
+      "theme.nerd",
+      "theme.sereno",
+      "theme.synthwave",
+    ],
   };
 
   it.each([

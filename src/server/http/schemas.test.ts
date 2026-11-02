@@ -12,6 +12,7 @@ import {
   MAX_URL,
   REPORT_REASONS,
 } from "../../core/limits";
+import { THEMES } from "../../core/themes";
 import { reportReason } from "../db/schema";
 import { resetEnvForTests } from "../env";
 import {
@@ -64,6 +65,13 @@ describe("playlistPatch", () => {
   it("recusa campo desconhecido, inclusive os que o servidor não deixa mudar", () => {
     for (const key of ["id", "slug", "status", "editTokenHash", "publishedAt", "extra"]) {
       expect(ok(playlistPatch, { [key]: "x" }), key).toBe(false);
+    }
+  });
+
+  it("tema (T79): todo id de THEMES passa; desconhecido, vazio ou de outro tipo, não", () => {
+    for (const theme of THEMES) expect(ok(playlistPatch, { theme }), theme).toBe(true);
+    for (const theme of ["vaporwave", "", "Sereno", null, 1]) {
+      expect(ok(playlistPatch, { theme }), String(theme)).toBe(false);
     }
   });
 

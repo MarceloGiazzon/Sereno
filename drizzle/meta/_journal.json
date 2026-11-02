@@ -36,6 +36,13 @@
       "when": 1793600960384,
       "tag": "0004_soft_purple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793635759474,
+      "tag": "0005_premium_moon_knight",
+      "breakpoints": true
     }
   ]
 }

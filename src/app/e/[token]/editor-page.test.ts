@@ -86,6 +86,7 @@ describe("/e/[token]", () => {
       keys.every(
         (key) =>
           key.startsWith("editor.") ||
+          /^theme\.[a-z]+$/.test(key) ||
           [
             "app.brand",
             "duration.hours",

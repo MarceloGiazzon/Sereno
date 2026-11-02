@@ -5,6 +5,7 @@ import { THEME_INIT_SCRIPT } from "@/components/layout/theme";
 import { createT, getLocale } from "@/i18n";
 import { env } from "@/server/env";
 import "@/styles/tokens.css";
+import "@/styles/themes.css";
 import "@/styles/base.css";
 import "@/styles/components.css";
 

@@ -601,3 +601,12 @@ Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e po
 - **Aceite:** responder a faixa fechada ou em revelação dá 404 (sem confirmar que existe); com a chave desligada ou na instância bloqueada, 404; a resposta é renderizada como texto (teste com HTML); a `ListenerView` e o HTML público não contêm resposta nenhuma; apagar a playlist apaga as respostas (cascade).
 
 **🎯 M5 concluído: o presente fica depois do último dia.**
+
+## M6 · Temas (pedido da pessoa, 2026-11-02)
+
+### T79 🤖 Tema por playlist
+- **Depende de:** T78
+- **Ler antes:** [06](06-telas-e-componentes.md) ("Porte do CSS", "Acessibilidade"), [07](07-seguranca-anti-spoiler.md), `src/styles/tokens.css` e `contrast.test.ts`.
+- **Arquivos:** `src/core/themes.ts` (a lista), `src/styles/themes.css` (novo, importado no `layout.tsx` depois de `tokens.css`), `contrast.test.ts`, `schema.ts` e uma migration (`playlists.theme text not null default 'sereno'`), `http/schemas.ts`, `services/editor.ts`, `views/editor.ts`, `views/listener.ts`, exportar/importar/duplicar, o editor (seletor de tema), a página do ouvinte e o encarte (o atributo `data-palette`), os três dicionários, `03`, `05`, testes.
+- **Passos:** **provisório (R-22):** temas `sereno` (o de hoje, padrão), `claro`, `escuro`, `eco`, `fazenda`, `deserto`, `synthwave`, `retro`, `nerd`, `halloween`, `brasil`, `mexico`, `argentina`, `eua`. Um tema só troca os tokens de cor `--c-*` (sem imagem, fonte de fora nem enfeite) e tem variante clara e escura, que segue o sistema e o botão de tema de quem ouve; `claro` e `escuro` são as cores do `sereno` com o esquema fixo, e o botão de quem ouve ainda manda. Quem cria escolhe no editor, com uma amostra de cada tema; o `PATCH /api/edit/:token` aceita `theme`. O tema vale na página do ouvinte e no encarte na tela (a impressão continua em preto no branco); o editor e as outras telas ficam nas cores de sempre. Exportar leva o tema; importar aceita sem ele (vira `sereno`) e recusa id desconhecido trocando por `sereno`; duplicar copia.
+- **Aceite:** todo tema, nas duas variantes, passa no teste de contraste (AA, 4,5:1) que já vale para os tokens; todo id de `THEMES` tem bloco em `themes.css` e nome nos três dicionários; tema desconhecido no `PATCH` dá 400; a `ListenerView` ganha só `theme`; a página do ouvinte sai com `data-palette` do tema.

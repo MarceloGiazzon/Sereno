@@ -28,6 +28,7 @@ const playlist: PublicPlaylist = {
   timezone: "America/Sao_Paulo",
   releaseTime: "08:00",
   finished: false,
+  theme: "sereno",
 };
 
 // Nem a faixa já liberada pode aparecer no compartilhamento: quem vê o card ainda não abriu a playlist.

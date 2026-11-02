@@ -28,6 +28,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   dayLengthSeconds: 86_400,
   epilogue: null,
   repliesEnabled: false,
+  theme: "sereno",
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -137,7 +138,11 @@ describe("toEditorView · a playlist", () => {
       epilogueEditable: true,
       repliesEnabled: false,
       repliesBlocked: false,
+      theme: "sereno",
     });
+    expect(
+      toEditorView(input(1, { playlist: playlist({ theme: "deserto" }) })).playlist.theme,
+    ).toBe("deserto");
     for (const status of ["draft", "removed"] as const) {
       expect(
         toEditorView(input(1, { playlist: playlist({ status }) })).playlist.publicUrl,

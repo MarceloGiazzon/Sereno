@@ -68,6 +68,7 @@ export interface PublicPlaylist {
   timezone: string;
   releaseTime: string;
   finished: boolean;          // todas liberadas
+  theme: Theme;               // T79: o tema da página; não revela nada da música
 }
 ```
 

@@ -43,7 +43,7 @@ export function ListenerScreen({
 
   if (view.kind === "needs-start") {
     return (
-      <>
+      <div data-palette={playlist.theme}>
         <AppHeader t={t} />
         <main className="page stack" style={stackGap(6)}>
           <PlaylistHero playlist={playlist} t={t} />
@@ -61,7 +61,7 @@ export function ListenerScreen({
         <AppFooter t={t}>
           {preview ? null : <ReportLink slug={playlist.slug} labels={reportLabels(t)} />}
         </AppFooter>
-      </>
+      </div>
     );
   }
 
@@ -79,7 +79,7 @@ export function ListenerScreen({
     );
 
   return (
-    <>
+    <div data-palette={playlist.theme}>
       <AppHeader t={t}>
         {playlist.releasedCount > 0 ? (
           <span className="badge">
@@ -177,6 +177,6 @@ export function ListenerScreen({
       <AppFooter t={t}>
         {preview ? null : <ReportLink slug={playlist.slug} labels={reportLabels(t)} />}
       </AppFooter>
-    </>
+    </div>
   );
 }

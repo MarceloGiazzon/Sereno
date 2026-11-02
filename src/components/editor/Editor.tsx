@@ -28,6 +28,7 @@ import { fieldKey } from "./save-queue";
 import { PlaylistFile } from "./PlaylistFile";
 import { Replies } from "./Replies";
 import { SharePanel } from "./SharePanel";
+import { ThemePicker } from "./ThemePicker";
 import { TrackList } from "./TrackList";
 import { useSaveQueue } from "./useSaveQueue";
 
@@ -174,6 +175,8 @@ export function Editor({
         </section>
 
         {published ? <SharePanel /> : null}
+
+        <ThemePicker />
 
         <Replies />
 

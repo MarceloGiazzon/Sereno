@@ -1,25 +1,71 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { THEME_SCHEME, THEMES } from "@/core/themes";
 
 // 06, "Acessibilidade": o contraste vem dos tokens. A T51 achou `--c-ink-3` a 3,2:1 sobre o fundo
-// (o Lighthouse reprovava todas as telas); este teste impede a volta disso.
+// (o Lighthouse reprovava todas as telas); este teste impede a volta disso. Desde a T79 ele vale
+// também para cada tema da playlist (`themes.css`), nas duas variantes.
 
 const css = readFileSync(path.join(__dirname, "tokens.css"), "utf8");
+const themesCss = readFileSync(path.join(__dirname, "themes.css"), "utf8");
 
-/** As variáveis `--c-*` do bloco que começa em `selector` (até a `}` que o fecha). */
-function tokens(selector: string, from = 0): Record<string, string> {
-  const start = css.indexOf(selector, from);
-  expect(start, selector).toBeGreaterThanOrEqual(0);
-  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
-  return Object.fromEntries([...body.matchAll(/--(c-[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]));
+/** O bloco cujo seletor é exatamente `selector` (no começo da linha), ou `undefined`. */
+function block(source: string, selector: string): string | undefined {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`^\\s*${escaped}\\s*\\{`, "m").exec(source);
+  if (!match) return undefined;
+  const start = match.index + match[0].length;
+  return source.slice(start, source.indexOf("}", start));
 }
 
-const themes: Record<string, Record<string, string>> = {
-  claro: tokens(":root {"),
+/** As variáveis `--c-*` de um bloco. */
+function vars(body: string | undefined): Record<string, string> {
+  return Object.fromEntries([...(body ?? "").matchAll(/--(c-[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]));
+}
+
+/** As variáveis `--c-*` do bloco que começa em `selector` em tokens.css. */
+function tokens(selector: string): Record<string, string> {
+  const body = block(css, selector);
+  expect(body, selector).toBeDefined();
+  return vars(body);
+}
+
+const light = tokens(":root");
+const dark = tokens(':root[data-theme="dark"]');
+const sereno: Record<string, Record<string, string>> = {
+  claro: light,
   "escuro (automático)": tokens(':root:not([data-theme="light"])'),
-  "escuro (escolhido)": tokens(':root[data-theme="dark"]'),
+  "escuro (escolhido)": dark,
 };
+
+const palette = (id: string) => `[data-palette="${id}"]`;
+
+/**
+ * Onde um tema pode estar: o sistema e o botão de tema de quem ouve (`data-theme` no <html>).
+ * `base` são as cores do sereno que ele herda do :root; `root`, o bloco de variante que vale.
+ */
+const variants = {
+  "claro (automático)": { base: light, root: undefined },
+  "claro (escolhido)": { base: light, root: ':root[data-theme="light"]' },
+  "escuro (automático)": { base: sereno["escuro (automático)"]!, root: ':root:not([data-theme="light"])' },
+  "escuro (escolhido)": { base: dark, root: ':root[data-theme="dark"]' },
+};
+type Variant = keyof typeof variants;
+const variantNames = Object.keys(variants) as Variant[];
+
+/** As cores de um tema numa variante, como o navegador as resolve: herança, tema, variante. */
+function themeTokens(id: string, variant: Variant): Record<string, string> {
+  const { base, root } = variants[variant];
+  return {
+    ...base,
+    ...vars(block(themesCss, palette(id))),
+    ...vars(root ? block(themesCss, `${root} ${palette(id)}`) : undefined),
+  };
+}
+
+const themes: Record<string, Record<string, string>> = { ...sereno };
+for (const id of THEMES) for (const variant of variantNames) themes[`${id}, ${variant}`] = themeTokens(id, variant);
 
 const channel = (hex: string, i: number) => {
   const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
@@ -57,3 +103,25 @@ describe("contraste dos tokens (WCAG AA, 4,5:1 para texto)", () => {
     });
   });
 });
+
+describe("temas da playlist (T79)", () => {
+  it.each(THEMES)("%s tem bloco em themes.css", (id) => {
+    expect(block(themesCss, palette(id)), id).toBeDefined();
+  });
+
+  it.each(THEMES.filter((id) => id !== "sereno" && !THEME_SCHEME[id]))(
+    "%s tem variante escura (automática e escolhida)",
+    (id) => {
+      for (const root of [':root:not([data-theme="light"])', ':root[data-theme="dark"]'])
+        expect(Object.keys(vars(block(themesCss, `${root} ${palette(id)}`))), `${root} ${id}`).toHaveLength(13);
+    },
+  );
+
+  it("claro e escuro são as cores do sereno com o esquema fixo, e o botão de quem ouve manda", () => {
+    for (const variant of variantNames) {
+      expect(themeTokens("claro", variant), `claro, ${variant}`).toEqual(variant === "escuro (escolhido)" ? dark : light);
+      expect(themeTokens("escuro", variant), `escuro, ${variant}`).toEqual(variant === "claro (escolhido)" ? light : dark);
+    }
+  });
+});
+
