@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { EditorReply, EditorView } from "@/server/views/editor";
+import { BusyButton } from "../shared/BusyButton";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
 import { errorMessage } from "./errors";
@@ -25,23 +26,24 @@ export function groupReplies(view: EditorView) {
 export function Replies() {
   const { t, state, queue, api, readOnly, format } = useEditor();
   const { playlist, replies } = state.view;
-  const [busy, setBusy] = useState(false);
+  // O que está indo ao servidor: o id da resposta, "all" (apagar todas) ou "toggle" (a chave).
+  const [busy, setBusy] = useState<string | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(action: () => ReturnType<typeof api.get>) {
-    setBusy(true);
+  async function run(id: string, action: () => ReturnType<typeof api.get>) {
+    setBusy(id);
     setError(null);
     await queue.drain(); // a resposta do servidor substitui a view: o que estava indo entra antes
     const result = await queue.exec(action);
-    setBusy(false);
+    setBusy(null);
     if (!result.ok) setError(errorMessage(result, t));
     return result.ok;
   }
 
   const toggle = (enabled: boolean) => {
     if (enabled === playlist.repliesEnabled) return;
-    void run(() => api.patchPlaylist({ repliesEnabled: enabled }));
+    void run("toggle", () => api.patchPlaylist({ repliesEnabled: enabled }));
   };
 
   const when = (iso: string) => (format ? `${format.date(iso)}, ${format.time(iso)}` : "");
@@ -65,7 +67,7 @@ export function Replies() {
           name="replies-enabled"
           id="replies-off"
           checked={!playlist.repliesEnabled}
-          disabled={readOnly || busy}
+          disabled={readOnly || busy !== null}
           onChange={() => toggle(false)}
         />
         <label htmlFor="replies-off">
@@ -77,7 +79,7 @@ export function Replies() {
           name="replies-enabled"
           id="replies-on"
           checked={playlist.repliesEnabled}
-          disabled={readOnly || busy}
+          disabled={readOnly || busy !== null}
           onChange={() => toggle(true)}
         />
         <label htmlFor="replies-on">
@@ -113,15 +115,17 @@ export function Replies() {
                     </blockquote>
                     <div className="cluster">
                       <span className="text-xs subtle">{when(reply.createdAt)}</span>
-                      <button
+                      <BusyButton
                         className="btn btn--ghost btn--sm"
                         type="button"
-                        disabled={busy}
+                        disabled={busy !== null}
+                        busy={busy === reply.id}
+                        busyLabel={t("editor.deleting")}
                         aria-label={t("editor.replyDeleteLabel", { when: when(reply.createdAt) })}
-                        onClick={() => void run(() => api.deleteReply(reply.id))}
+                        onClick={() => void run(reply.id, () => api.deleteReply(reply.id))}
                       >
                         {t("editor.replyDelete")}
-                      </button>
+                      </BusyButton>
                     </div>
                   </li>
                 ))}
@@ -135,23 +139,25 @@ export function Replies() {
                 <button
                   className="btn btn--sm"
                   type="button"
-                  disabled={busy}
+                  disabled={busy !== null}
                   onClick={() => setConfirmAll(false)}
                 >
                   {t("editor.repliesCancel")}
                 </button>
-                <button
+                <BusyButton
                   className="btn btn--danger btn--sm"
                   type="button"
-                  disabled={busy}
+                  disabled={busy !== null}
+                  busy={busy === "all"}
+                  busyLabel={t("editor.deleting")}
                   onClick={() =>
-                    void run(() => api.deleteAllReplies()).then((ok) => {
+                    void run("all", () => api.deleteAllReplies()).then((ok) => {
                       if (ok) setConfirmAll(false);
                     })
                   }
                 >
                   {t("editor.repliesConfirm")}
-                </button>
+                </BusyButton>
               </div>
             </div>
           ) : (
@@ -159,7 +165,7 @@ export function Replies() {
               <button
                 className="btn btn--danger btn--sm"
                 type="button"
-                disabled={busy}
+                disabled={busy !== null}
                 onClick={() => setConfirmAll(true)}
               >
                 {t("editor.repliesDeleteAll")}

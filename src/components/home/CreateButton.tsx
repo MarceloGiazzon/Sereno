@@ -5,6 +5,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { editPath, rememberPlaylist } from "../editor/myPlaylistsStore";
 import { stackGap } from "../shared/css";
 import { createDraft, importDraft } from "./create-draft";
+import { BusyButton } from "../shared/BusyButton";
 
 export type CreateLabels = {
   start: string;
@@ -120,9 +121,15 @@ export function CreateButton({
           </p>
         </div>
       ) : null}
-      <button className="btn btn--primary btn--block" type="submit" disabled={busy !== null}>
-        {busy === "create" ? labels.starting : labels.start}
-      </button>
+      <BusyButton
+        className="btn btn--primary btn--block"
+        type="submit"
+        disabled={busy !== null}
+        busy={busy === "create"}
+        busyLabel={labels.starting}
+      >
+        {labels.start}
+      </BusyButton>
       <div className="stack" style={stackGap(2)}>
         <input
           className="visually-hidden file-pick"

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_REPORT_DETAILS, type ReportReason } from "@/core/limits";
 import { cssVars, stackGap } from "../shared/css";
 import { reportFailure, type ReportLabels } from "./report-state";
+import { BusyButton } from "../shared/BusyButton";
 
 type Status = "idle" | "sending" | "done";
 
@@ -155,13 +156,15 @@ export function ReportLink({ slug, labels }: { slug: string; labels: ReportLabel
                 >
                   {labels.cancel}
                 </button>
-                <button
+                <BusyButton
                   className="btn btn--primary"
                   type="submit"
-                  disabled={reason === "" || status === "sending"}
+                  disabled={reason === ""}
+                  busy={status === "sending"}
+                  busyLabel={labels.sending}
                 >
-                  {status === "sending" ? labels.sending : labels.send}
-                </button>
+                  {labels.send}
+                </BusyButton>
               </div>
             </>
           )}

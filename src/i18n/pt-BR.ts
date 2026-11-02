@@ -350,6 +350,7 @@ export const messages = {
   "editor.savedHere": "Também fica salvo neste aparelho, em “Minhas playlists”.",
   "editor.fileSection": "Cópia da playlist",
   "editor.export": "Baixar uma cópia",
+  "editor.exporting": "Preparando a cópia…",
   "editor.exportHint":
     "Um arquivo com as faixas, os bilhetes, as letras e as cifras, para guardar. Não leva o link de edição.",
   "editor.duplicate": "Duplicar",

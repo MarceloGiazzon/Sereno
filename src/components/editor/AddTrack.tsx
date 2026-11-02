@@ -63,6 +63,7 @@ export function AddTrack() {
             className="btn btn--primary"
             type="submit"
             aria-label={t("editor.add")}
+            aria-busy={busy || undefined}
             disabled={full || busy || recognized.state !== "ok"}
           >
             <Icon name="plus" />

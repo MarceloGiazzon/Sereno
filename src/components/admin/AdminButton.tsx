@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BusyButton } from "../shared/BusyButton";
 
 export type AdminActionName = "remove" | "restore" | "resolve-report";
 
@@ -62,14 +63,15 @@ export function AdminButton({
 
   return (
     <span className="stack" style={{ ["--stack-gap" as string]: "var(--space-1)" }}>
-      <button
+      <BusyButton
         className={`btn btn--sm${primary ? " btn--primary" : ""}`}
         type="button"
-        disabled={busy}
+        busy={busy}
+        busyLabel={labels.working}
         onClick={() => void run()}
       >
-        {busy ? labels.working : label}
-      </button>
+        {label}
+      </BusyButton>
       {error ? (
         <span className="field-result" data-state="error" role="alert">
           {error}

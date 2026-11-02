@@ -7,6 +7,7 @@ import { useEditor } from "./EditorContext";
 import { publishBlocker } from "./editor-state";
 import { errorMessage } from "./errors";
 import { firstReleaseText } from "./labels";
+import { BusyButton } from "../shared/BusyButton";
 
 /**
  * A barra fixa do rodapé. Antes de publicar: "Pré-visualizar" e "Publicar", que pede confirmação
@@ -138,14 +139,15 @@ export function ActionBar() {
               <button className="btn" type="button" onClick={() => setOpen(false)} disabled={busy}>
                 {t("editor.cancel")}
               </button>
-              <button
+              <BusyButton
                 className="btn btn--primary"
                 type="button"
                 onClick={() => void confirm()}
-                disabled={busy}
+                busy={busy}
+                busyLabel={t("editor.publishing")}
               >
-                {busy ? t("editor.publishing") : t("editor.publish")}
-              </button>
+                {t("editor.publish")}
+              </BusyButton>
             </div>
           </div>
         </dialog>

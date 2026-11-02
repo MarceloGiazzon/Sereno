@@ -354,6 +354,7 @@ export const messages: Dictionary = {
   "editor.savedHere": "También queda guardado en este dispositivo, en “Mis playlists”.",
   "editor.fileSection": "Copia de la playlist",
   "editor.export": "Descargar una copia",
+  "editor.exporting": "Preparando la copia…",
   "editor.exportHint":
     "Un archivo con las canciones, las notas, las letras y los acordes, para guardar. No incluye el enlace de edición.",
   "editor.duplicate": "Duplicar",

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { MAX_REPLY } from "@/core/limits";
 import { stackGap } from "../shared/css";
 import { replyFailure, replyUrl, type ReplyLabels } from "./reply-state";
+import { BusyButton } from "../shared/BusyButton";
 
 type Status = "closed" | "open" | "sending" | "done";
 
@@ -122,13 +123,15 @@ export function ReplyForm({
         >
           {labels.cancel}
         </button>
-        <button
+        <BusyButton
           className="btn btn--primary btn--sm"
           type="submit"
-          disabled={blank || status === "sending"}
+          disabled={blank}
+          busy={status === "sending"}
+          busyLabel={labels.sending}
         >
-          {status === "sending" ? labels.sending : labels.send}
-        </button>
+          {labels.send}
+        </BusyButton>
       </div>
     </form>
   );

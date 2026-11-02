@@ -7,6 +7,7 @@ import { useEditor } from "./EditorContext";
 import { canDelete } from "./delete-playlist";
 import { errorMessage } from "./errors";
 import { forgetPlaylist } from "./myPlaylistsStore";
+import { BusyButton } from "../shared/BusyButton";
 
 /**
  * "Apagar playlist", no fim da tela, antes e depois de publicar. O produto não tem conta: o link de
@@ -96,14 +97,16 @@ export function DeletePlaylist() {
             <button className="btn" type="button" onClick={() => setOpen(false)} disabled={busy}>
               {t("editor.cancel")}
             </button>
-            <button
+            <BusyButton
               className="btn btn--danger"
               type="button"
               onClick={() => void confirm()}
-              disabled={busy || !canDelete(title, typed)}
+              disabled={!canDelete(title, typed)}
+              busy={busy}
+              busyLabel={t("editor.deleting")}
             >
-              {busy ? t("editor.deleting") : t("editor.deleteAction")}
-            </button>
+              {t("editor.deleteAction")}
+            </BusyButton>
           </div>
         </div>
       </dialog>

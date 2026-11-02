@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BusyButton } from "../shared/BusyButton";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
 import { errorMessage } from "./errors";
@@ -60,26 +61,30 @@ export function PlaylistFile() {
   return (
     <section className="stack" style={stackGap(3)} aria-label={t("editor.fileSection")}>
       <div className="cluster">
-        <button
+        <BusyButton
           className="btn btn--sm"
           type="button"
           onClick={() => void download()}
           disabled={busy !== null}
+          busy={busy === "export"}
+          busyLabel={t("editor.exporting")}
         >
           {t("editor.export")}
-        </button>
+        </BusyButton>
         <p className="text-xs subtle">{t("editor.exportHint")}</p>
       </div>
       {readOnly ? null : (
         <div className="cluster">
-          <button
+          <BusyButton
             className="btn btn--sm"
             type="button"
             onClick={() => void duplicate()}
             disabled={busy !== null}
+            busy={busy === "duplicate"}
+            busyLabel={t("editor.duplicating")}
           >
-            {busy === "duplicate" ? t("editor.duplicating") : t("editor.duplicate")}
-          </button>
+            {t("editor.duplicate")}
+          </BusyButton>
           <p className="text-xs subtle">{t("editor.duplicateHint")}</p>
         </div>
       )}
