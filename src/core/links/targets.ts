@@ -16,7 +16,7 @@ export interface OpenTarget {
 }
 
 export interface OpenTargets {
-  buttons: OpenTarget[]; // na ordem de exibição; os 2 primeiros são os principais
+  buttons: OpenTarget[]; // na ordem de exibição; os `primary` são, em ordem, os candidatos ao botão de destaque (a tela mostra só o primeiro)
   copyUrl: string; // sempre presente
 }
 

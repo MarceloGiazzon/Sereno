@@ -135,7 +135,7 @@ O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de 
 | `PlaylistHero` | servidor | `playlist`, `t`, `intro` | `.eyebrow`, `.display`, `.muted` (a descrição, só com `intro`) |
 | `Reminders` | servidor | `slug`, `t` | `.section-title`, `.cluster`, botões `.btn--sm` (calendário e notificar) |
 | `TodayCard` | servidor | `track: released`, `labels` | `.card`, `.track`, `.cover`, `.note`, `.note__by` |
-| `OpenButtons` | **cliente** | `links`, `labels` | `.btn--primary .btn--block`, `.btn--block`, `.disclosure`, `.banner`, `.callout` |
+| `OpenButtons` | **cliente** | `links`, `labels` | `.btn--primary .btn--block` (um só à vista), `.btn--block` e `.disclosure` (o resto), `.banner`, `.callout` |
 | `LyricsTabs` | **cliente** | `lyrics`, `translation` | `.tabs`, `.lyrics` |
 | `NextCard` | servidor | `track: locked \| revealing`, `labels` | `.card--quiet`, `.next-head`, `.cover--locked`, `.countdown` |
 | `Countdown` | **cliente** | `targetIso`, `serverNowIso` | `.countdown`; chama `router.refresh()` ao zerar |
@@ -152,11 +152,11 @@ O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de 
 1. No `useEffect` (só no cliente), calcule `os = detectOS(navigator.userAgent, navigator.maxTouchPoints, navigator.platform)` e `inBrave = !!navigator.brave?.isBrave`.
 2. `const { buttons, copyUrl } = openTargets(links, os, { inBrave })`.
 3. **Antes de montar**, ou seja, no HTML do servidor, renderize os botões com os destinos de `os = "desktop"` (links `https` simples). Isso evita diferença de hidratação e funciona sem JavaScript.
-4. **Principais:** os botões com `primary: true`. O primeiro recebe `.btn--primary`. **Os demais e o "Copiar link"** vão para dentro de `<details class="disclosure">` ("Outras opções").
-5. **Preferência:** se `localStorage["sereno-open-pref"]` tiver um `kind` presente em `buttons`, esse botão sobe para o primeiro lugar.
+4. **Um só botão à vista (T85):** `arrangeButtons` devolve `{ main, more }`. O `main` recebe `.btn--primary .btn--block`; **todo o resto** (o "Abrir no navegador" primeiro, depois o Spotify e o Brave), o "Copiar link" e o texto da tela bloqueada vão para dentro de `<details class="disclosure">` ("Outras opções"). Os `primary` de `openTargets` são, em ordem, os candidatos ao destaque; a tela mostra só o primeiro. A dica do Brave continua à vista (aparece uma vez e pede uma ação). Provisório (R-23).
+5. **Preferência:** se `localStorage["sereno-open-pref"]` tiver um `kind` presente em `buttons`, esse botão vira o `main` (e o antigo vai para "Outras opções"). Vale na visita seguinte, não no clique.
 6. **Ao clicar:** grave `sereno-open-pref = kind`, marque a faixa como ouvida (`sereno-heard-<slug>`) e mostre o `.banner` "Tocando lá fora". **Não** chame `preventDefault`.
 7. Se `inBrave`, mostre o `.callout` com `listener.braveTip` (uma única vez, controlado por `localStorage["sereno-brave-tip-seen"]`).
-8. Sempre mostre `listener.lockScreenHint` abaixo dos botões.
+8. Mostre `listener.lockScreenHint` no fim de "Outras opções" (não à vista).
 9. Todos os `<a>` externos levam `rel="noopener noreferrer"`. **Não** use `target="_blank"` nos links de app (atrapalha os *intents* e os links universais); use-o só no botão de navegador, se o spike mostrar que ajuda.
 
 ### `ScrambleNote`: comportamento exato

@@ -24,6 +24,16 @@ const both: TrackLinks = {
 describe("OpenButtons no HTML do servidor", () => {
   const html = render(both);
 
+  it("só o botão principal fica à vista; o navegador, o Spotify e o Copiar link ficam em “Outras opções”", () => {
+    const visible = html.slice(0, html.indexOf("<details"));
+    expect(visible.match(/data-open=/g)).toHaveLength(1);
+    expect(visible).toContain('data-open="youtube-app"');
+    const more = html.slice(html.indexOf("<details"));
+    expect(more).toContain('data-open="youtube-browser"');
+    expect(more).toContain('data-open="spotify-app"');
+    expect(more.indexOf("youtube-browser")).toBeLessThan(more.indexOf("spotify-app"));
+  });
+
   it("o primeiro botão é o principal e todos são links https simples", () => {
     expect(html).toContain(
       '<a class="btn btn--primary btn--block" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ&amp;t=90" rel="noopener noreferrer" data-open="youtube-app">',
@@ -65,6 +75,8 @@ describe("OpenButtons no HTML do servidor", () => {
   it("a dica da tela bloqueada fica sempre abaixo dos botões; a do Brave não vem do servidor", () => {
     expect(html).toContain("No app do Spotify a música continua com a tela bloqueada.");
     expect(html.indexOf("tela bloqueada")).toBeGreaterThan(html.indexOf("Copiar link"));
+    // Dentro de “Outras opções”, não à vista (T85).
+    expect(html.slice(0, html.indexOf("<details"))).not.toContain("tela bloqueada");
     expect(html).not.toContain("Reprodução em segundo plano");
   });
 

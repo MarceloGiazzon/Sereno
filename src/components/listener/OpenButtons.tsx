@@ -115,9 +115,7 @@ export function OpenButtons({
       </p>
 
       <div className="stack" style={stackGap(2)}>
-        {main.map((button, i) =>
-          link(button, i === 0 ? "btn btn--primary btn--block" : "btn btn--block"),
-        )}
+        {link(main, "btn btn--primary btn--block")}
 
         <details className="disclosure">
           <summary>
@@ -129,6 +127,7 @@ export function OpenButtons({
               text={copyUrl}
               labels={{ copy: labels.copy, copied: labels.copied, failed: labels.copyFailed }}
             />
+            <p className="text-xs subtle center">{labels.lockScreenHint}</p>
           </div>
         </details>
 
@@ -138,8 +137,6 @@ export function OpenButtons({
             <span>{labels.braveTip}</span>
           </div>
         ) : null}
-
-        <p className="text-xs subtle center">{labels.lockScreenHint}</p>
       </div>
     </>
   );

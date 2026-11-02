@@ -44,21 +44,20 @@ export function buildOpenLabels(t: TFunction): OpenLabels {
 }
 
 /**
- * Separa os botões entre os que ficam à vista (`main`, o primeiro é o destacado) e os de
- * "Outras opções" (`more`). Sem preferência vale o `primary` de cada destino. Com preferência
- * (um `kind` que exista na lista), esse botão passa para o primeiro lugar e à vista, mesmo que
- * estivesse em "Outras opções"; os demais seguem como estavam.
+ * Escolhe o botão à vista (`main`, o único destacado) e deixa o resto para "Outras opções" (`more`,
+ * na ordem de `openTargets`). Com preferência (um `kind` que exista na lista) vale ela; sem, o
+ * primeiro `primary` (os `primary` são, em ordem, os candidatos ao destaque; a tela mostra só o
+ * primeiro); sem nenhum `primary`, o primeiro da lista. `buttons` nunca vem vazia.
  */
 export function arrangeButtons(
   buttons: readonly OpenTarget[],
   preferred: string | null,
-): { main: OpenTarget[]; more: OpenTarget[] } {
-  const first = buttons.find((button) => button.kind === preferred);
-  const rest = first ? buttons.filter((button) => button !== first) : [...buttons];
-  return {
-    main: [...(first ? [first] : []), ...rest.filter((button) => button.primary)],
-    more: rest.filter((button) => !button.primary),
-  };
+): { main: OpenTarget; more: OpenTarget[] } {
+  const main =
+    buttons.find((button) => button.kind === preferred) ??
+    buttons.find((button) => button.primary) ??
+    buttons[0]!;
+  return { main, more: buttons.filter((button) => button !== main) };
 }
 
 /** `[1,3]` → posições já ouvidas. Valor ausente, quebrado ou de outro formato vira lista vazia. */

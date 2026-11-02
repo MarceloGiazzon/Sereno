@@ -31,35 +31,35 @@ const kinds = (list: OpenTarget[]) => list.map((b) => b.kind);
 describe("arrangeButtons", () => {
   const all = [app, browser, brave, spotify];
 
-  it("sem preferência, vale o `primary` de cada destino, na ordem dada", () => {
+  it("sem preferência, o primeiro `primary` fica à vista e o resto vai para “Outras opções”, na ordem dada", () => {
     const { main, more } = arrangeButtons(all, null);
-    expect(kinds(main)).toEqual(["youtube-app", "youtube-browser"]);
-    expect(kinds(more)).toEqual(["brave", "spotify-app"]);
+    expect(main.kind).toBe("youtube-app");
+    expect(kinds(more)).toEqual(["youtube-browser", "brave", "spotify-app"]);
   });
 
-  it("a preferência sobe para o primeiro lugar", () => {
+  it("a preferência vale como principal; os outros seguem na ordem dada", () => {
     const { main, more } = arrangeButtons(all, "youtube-browser");
-    expect(kinds(main)).toEqual(["youtube-browser", "youtube-app"]);
-    expect(kinds(more)).toEqual(["brave", "spotify-app"]);
+    expect(main.kind).toBe("youtube-browser");
+    expect(kinds(more)).toEqual(["youtube-app", "brave", "spotify-app"]);
   });
 
-  it("a preferência que estava em “Outras opções” passa a ficar à vista e sai de lá", () => {
+  it("a preferência que estava em “Outras opções” passa a ser a principal", () => {
     const { main, more } = arrangeButtons(all, "brave");
-    expect(kinds(main)).toEqual(["brave", "youtube-app", "youtube-browser"]);
-    expect(kinds(more)).toEqual(["spotify-app"]);
+    expect(main.kind).toBe("brave");
+    expect(kinds(more)).toEqual(["youtube-app", "youtube-browser", "spotify-app"]);
   });
 
   it("nenhum botão aparece duas vezes, nem some", () => {
     for (const pref of [null, ...all.map((b) => b.kind)]) {
       const { main, more } = arrangeButtons(all, pref);
-      expect([...kinds(main), ...kinds(more)].sort()).toEqual(kinds(all).sort());
+      expect([main.kind, ...kinds(more)].sort()).toEqual(kinds(all).sort());
     }
   });
 
   it("preferência que não existe na lista (outro aparelho, valor estranho) é ignorada", () => {
     expect(arrangeButtons(all, "spotify")).toEqual(arrangeButtons(all, null));
     expect(arrangeButtons(all, "")).toEqual(arrangeButtons(all, null));
-    expect(arrangeButtons([browser], "brave").main).toEqual([browser]);
+    expect(arrangeButtons([browser], "brave").main).toEqual(browser);
   });
 
   it("não altera a lista recebida", () => {
@@ -68,13 +68,28 @@ describe("arrangeButtons", () => {
     expect(all).toEqual(copy);
   });
 
-  it("só com Spotify, ele é o principal", () => {
+  it("sem nenhum `primary`, o primeiro da lista", () => {
+    expect(arrangeButtons([brave, spotify], null).main.kind).toBe("brave");
+  });
+
+  it("só com Spotify, ele é o principal e não sobra nada", () => {
     const only = openTargets({ spotify: { id: "4uLU6hMCjMI75M1A2tKUQC" } }, "desktop", {
       inBrave: false,
     });
     const { main, more } = arrangeButtons(only.buttons, null);
-    expect(kinds(main)).toEqual(["spotify-app"]);
+    expect(main.kind).toBe("spotify-app");
     expect(more).toEqual([]);
+  });
+
+  it("em cada aparelho, o principal é o de antes (as decisões do spike não mudaram)", () => {
+    const links = {
+      youtube: { id: "dQw4w9WgXcQ", start: 0, music: false },
+      spotify: { id: "4uLU6hMCjMI75M1A2tKUQC" },
+    };
+    for (const os of ["android", "ios", "desktop"] as const) {
+      const { buttons } = openTargets(links, os, { inBrave: false });
+      expect(arrangeButtons(buttons, null).main).toEqual(buttons.find((b) => b.primary));
+    }
   });
 });
 

@@ -111,7 +111,7 @@ describe("estado: normal (faixas 1 e 2 liberadas, 3 em revelação)", () => {
     expect(html).toContain(
       '<a class="btn btn--primary btn--block" href="https://www.youtube.com/watch?v=yt2_AAAAAAA" rel="noopener noreferrer"',
     );
-    // Só o primeiro é primário; o do navegador é o botão comum. (O diálogo de denúncia fica de fora.)
+    // Só o principal é primário; o do navegador é o botão comum, dentro de “Outras opções”. (O diálogo de denúncia fica de fora.)
     expect(html.replace(/<dialog[\s\S]*?<\/dialog>/, "").match(/btn--primary/g)).toHaveLength(1);
     expect(html).toContain(
       '<a class="btn btn--block" href="https://www.youtube.com/watch?v=yt2_AAAAAAA"',
@@ -119,6 +119,10 @@ describe("estado: normal (faixas 1 e 2 liberadas, 3 em revelação)", () => {
     expect(html).toContain("Abrir no app do YouTube");
     expect(html).toContain("Abrir no navegador");
     expect(html).toContain('<details class="disclosure">');
+    // Um só botão à vista (T85): o do navegador já está dentro de “Outras opções”.
+    expect(html.indexOf("Abrir no navegador")).toBeGreaterThan(
+      html.indexOf('<details class="disclosure">'),
+    );
     expect(html).toContain('href="https://open.spotify.com/track/SEGREDO_SPOTIFY_2"');
     expect(html).not.toContain("target=");
     expect(html).toContain("No app do Spotify a música continua com a tela bloqueada.");

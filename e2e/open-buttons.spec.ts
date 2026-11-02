@@ -31,6 +31,13 @@ test.afterAll(async () => {
 
 const firstButton = (page: import("@playwright/test").Page) => page.locator("[data-open]").first();
 
+/** Um só botão de abrir à vista; os outros só depois de abrir “Outras opções” (T85). */
+async function expectOneVisibleThenMore(page: import("@playwright/test").Page) {
+  await expect(page.locator("[data-open]:visible")).toHaveCount(1);
+  await page.getByText("Outras opções").click();
+  expect(await page.locator("[data-open]:visible").count()).toBeGreaterThanOrEqual(2);
+}
+
 test.describe("Android", () => {
   test.use({ userAgent: ANDROID });
 
@@ -41,6 +48,7 @@ test.describe("Android", () => {
     await expect(firstButton(page)).toHaveAttribute("data-open", "youtube-app");
     await expect(firstButton(page)).toHaveAttribute("href", /^intent:\/\//);
     await expect(firstButton(page)).toHaveAttribute("href", new RegExp(VIDEO));
+    await expectOneVisibleThenMore(page);
   });
 });
 
@@ -54,6 +62,7 @@ test.describe("iPhone", () => {
     await expect(firstButton(page)).toHaveAttribute("data-open", "youtube-app");
     await expect(firstButton(page)).toHaveAttribute("href", /^youtube:\/\//);
     await expect(firstButton(page)).toHaveAttribute("href", new RegExp(VIDEO));
+    await expectOneVisibleThenMore(page);
   });
 });
 
@@ -69,7 +78,7 @@ test.describe("computador", () => {
 
     await expect(firstButton(page)).toHaveAttribute("href", /^https:\/\/(www\.)?youtube\.com\//);
 
-    await page.getByText("Outras opções").click();
+    await expectOneVisibleThenMore(page);
     const copy = page.getByRole("button", { name: "Copiar link" });
     // O `next dev` hidrata tarde: repete o clique até o rótulo mudar.
     await expect(async () => {
