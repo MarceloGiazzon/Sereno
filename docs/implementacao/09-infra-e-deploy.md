@@ -200,7 +200,7 @@ Passos (vão para `docs/self-hosting.md`):
 1. Faça um *fork* do repositório.
 2. Na Vercel: **New Project** → importe o fork.
 3. Em **Storage → Neon** (marketplace), crie o banco. A Vercel preenche `DATABASE_URL`.
-4. (Opcional) Defina `CRON_SECRET` com um valor aleatório e `CREATOR_INVITE_CODE`.
+4. Defina `CRON_SECRET` com um valor aleatório (sem ele não há push nem checagem de links) e `ENABLE_EXPERIMENTAL_COREPACK=1`; opcionais: `PUBLIC_URL` (padrão: o domínio de produção da Vercel) e `CREATOR_INVITE_CODE`.
 5. **Deploy**. As migrations rodam no build.
 
 Botão de deploy para o README (T54):

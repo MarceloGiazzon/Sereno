@@ -59,12 +59,15 @@ Pronto. A instância está no ar.
 
 O banco é um Postgres grátis da Neon, ligado ao projeto pela própria Vercel.
 
-1. Faça um _fork_ do repositório no GitHub.
-2. Na Vercel, crie um projeto: **Add New → Project**, e importe o seu fork. (Não precisa mudar nenhuma configuração de build: o `vercel.json` e o script `vercel-build` já cuidam de tudo.)
-3. Antes do primeiro deploy, abra **Storage**, escolha **Neon** no marketplace e crie o banco na região **US East (`aws-us-east-1`)**, perto das funções da Vercel (`iad1`, o padrão). Ligue-o a esse projeto **só no ambiente Production**: o build roda as migrations, e uma prévia (qualquer branch enviada) mudaria o banco de produção. A Vercel preenche `DATABASE_URL` sozinha (e `DATABASE_URL_UNPOOLED`, a conexão direta que as migrations preferem).
-4. Em **Settings → Environment Variables**, crie **`CRON_SECRET`** com um valor aleatório (por exemplo, o resultado de `openssl rand -hex 24`). **Sem ela, os avisos push e a checagem de links não rodam**: as rotas de agendamento só existem quando essa variável está definida, e a Vercel manda o valor sozinha ao chamá-las.
-   Crie também **`ENABLE_EXPERIMENTAL_COREPACK`** = `1`, para a Vercel usar a versão do pnpm fixada no `package.json`, e **`PUBLIC_URL`** com o endereço definitivo da instância (`https://…`). Escolha esse endereço antes de divulgar: trocar de domínio depois faz o ouvinte do modo presente recomeçar e quem criou perder a lista de playlists deste aparelho.
-5. Faça o **Deploy** pelo GitHub (um push na `main`). As tabelas são criadas durante o build (`pnpm db:migrate`). Não publique com `vercel deploy` da sua máquina: a CLI envia o `.env` local junto.
+1. Faça um _fork_ do repositório no GitHub (se o repositório é seu, importe-o direto).
+2. Na Vercel, crie um projeto: **Add New → Project**, e importe o repositório. Não precisa mudar nenhuma configuração de build: o `vercel.json` e o script `vercel-build` já cuidam de tudo. Antes de clicar em **Deploy**, abra **Environment Variables** e crie:
+   - **`CRON_SECRET`** com um valor aleatório (por exemplo, o resultado de `openssl rand -hex 24`). **Sem ela, os avisos push e a checagem de links não rodam**: as rotas de agendamento só existem quando essa variável está definida, e a Vercel manda o valor sozinha ao chamá-las.
+   - **`ENABLE_EXPERIMENTAL_COREPACK`** = `1`, para a Vercel usar a versão do pnpm fixada no `package.json`.
+
+   **Esse primeiro deploy falha**, porque ainda não há banco (o build roda as migrations). É esperado: siga para o passo 3.
+3. Abra **Storage**, escolha **Neon** no marketplace e crie o banco na região **US East (`aws-us-east-1`)**, perto das funções da Vercel (`iad1`, o padrão). Ligue-o a esse projeto **só no ambiente Production**: o build roda as migrations, e uma prévia (qualquer branch enviada) mudaria o banco de produção. A Vercel preenche `DATABASE_URL` sozinha (e `DATABASE_URL_UNPOOLED`, a conexão direta que as migrations preferem).
+4. (Recomendado) Em **Settings → Environment Variables**, crie **`PUBLIC_URL`** com o endereço definitivo da instância (`https://…`); sem ela vale o domínio de produção da Vercel. Escolha esse endereço antes de divulgar: trocar de domínio depois faz o ouvinte do modo presente recomeçar e quem criou perder a lista de playlists deste aparelho. Crie também `OPERATOR_NAME` e `CONTACT_EMAIL` (veja a tabela abaixo). Se tiver domínio próprio, adicione-o em **Settings → Domains**.
+5. Faça o **Redeploy** (aba **Deployments**, ou um push na `main`). As tabelas são criadas durante o build (`pnpm db:migrate`). Toda mudança de variável pede um novo deploy. Não publique com `vercel deploy` da sua máquina: a CLI envia o `.env` local junto.
 
 No painel da Neon, limite o autoscaling a **0,25 CU**: o plano grátis tem 100 horas de computação por mês e, se acabarem, o banco fica parado até o mês seguinte. Se usar um monitor externo, aponte-o para `/` (que não usa o banco), não para `/api/health`.
 

@@ -22,7 +22,7 @@ Qualquer pessoa pode hospedar o Sereno. Os passos completos estão em **[docs/se
 
 [![Deploy na Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/MarceloGiazzon/Sereno)
 
-Depois de importar, crie o banco em **Storage → Neon** (só no ambiente Production) e defina `CRON_SECRET` e `PUBLIC_URL` (o guia explica).
+Ao importar, defina `CRON_SECRET` e `ENABLE_EXPERIMENTAL_COREPACK=1`. O primeiro deploy falha sem banco: crie-o em **Storage → Neon** (só no ambiente Production) e faça o redeploy. `PUBLIC_URL` é recomendada para fixar o domínio (o guia explica).
 
 **Numa VPS com Docker** (HTTPS automático com Caddy e avisos push no horário certo):
 
