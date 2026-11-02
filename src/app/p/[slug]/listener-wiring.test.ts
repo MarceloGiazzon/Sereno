@@ -166,6 +166,8 @@ describe("o que a tela entrega aos componentes cliente", () => {
       notify: "Avisar quando chegar",
       on: "Avisos ativados neste aparelho.",
       off: "Desativar avisos",
+      turningOn: "Ativando avisos…",
+      turningOff: "Desativando avisos…",
       denied:
         "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
       error: "Não foi possível mudar os avisos agora. Tente de novo.",
@@ -182,7 +184,7 @@ describe("o que a tela entrega aos componentes cliente", () => {
       expect(raw, text).not.toContain(text);
     }
     expect(Object.keys(JSON.parse(raw ?? "[]")[1]).sort()).toEqual(
-      ["denied", "error", "ios", "notify", "off", "on"].sort(),
+      ["denied", "error", "ios", "notify", "off", "on", "turningOff", "turningOn"].sort(),
     );
   });
 

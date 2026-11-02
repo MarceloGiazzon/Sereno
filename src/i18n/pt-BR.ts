@@ -100,6 +100,7 @@ export const messages = {
   "listener.inApp":
     "Você está dentro do navegador de outro app. Para abrir as músicas no app certo, toque em ⋯ e escolha Abrir no navegador.",
   "listener.start.error": "Não foi possível começar agora. Tente de novo.",
+  "listener.start.starting": "Começando…",
   "listener.progress": "Progresso da playlist",
   "listener.todayBadge": "Hoje",
   "listener.todayShort": "hoje",
@@ -121,6 +122,8 @@ export const messages = {
   "listener.notify": "Avisar quando chegar",
   "listener.notifyOn": "Avisos ativados neste aparelho.",
   "listener.notifyOff": "Desativar avisos",
+  "listener.notifyTurningOn": "Ativando avisos…",
+  "listener.notifyTurningOff": "Desativando avisos…",
   "listener.notifyDenied":
     "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
   "listener.notifyError": "Não foi possível mudar os avisos agora. Tente de novo.",

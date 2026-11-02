@@ -946,3 +946,8 @@
 }
 /* Modo letras é sempre um bilhete curto, de uma linha: sem a reserva de três linhas do modo palavras. */
 .scramble--letters { min-height: 0; }
+
+/* Botão que espera o servidor (BusyButton): o rótulo já diz o que está acontecendo, então o
+   desabilitado não precisa de cara de morto. */
+.btn[aria-busy="true"] { cursor: progress; }
+.btn[aria-busy="true"]:disabled { opacity: 0.8; }

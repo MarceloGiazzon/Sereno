@@ -54,7 +54,11 @@ export function ListenerScreen({
             <p className="muted">{t("listener.start.body")}</p>
             <StartButton
               slug={playlist.slug}
-              labels={{ start: t("listener.start.cta"), error: t("listener.start.error") }}
+              labels={{
+                start: t("listener.start.cta"),
+                starting: t("listener.start.starting"),
+                error: t("listener.start.error"),
+              }}
             />
           </section>
         </main>

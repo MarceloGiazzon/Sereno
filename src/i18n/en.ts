@@ -99,6 +99,7 @@ export const messages: Dictionary = {
   "listener.inApp":
     "You’re inside another app’s browser. To open the songs in the right app, tap ⋯ and choose Open in browser.",
   "listener.start.error": "Couldn’t start right now. Try again.",
+  "listener.start.starting": "Starting…",
   "listener.progress": "Playlist progress",
   "listener.todayBadge": "Today",
   "listener.todayShort": "today",
@@ -120,6 +121,8 @@ export const messages: Dictionary = {
   "listener.notify": "Notify me when it arrives",
   "listener.notifyOn": "Notifications are on for this device.",
   "listener.notifyOff": "Turn off notifications",
+  "listener.notifyTurningOn": "Turning on notifications…",
+  "listener.notifyTurningOff": "Turning off notifications…",
   "listener.notifyDenied":
     "Notifications are blocked in this browser. Allow them in the site settings to get alerts.",
   "listener.notifyError": "Couldn’t change notifications right now. Try again.",

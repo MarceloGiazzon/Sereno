@@ -57,6 +57,8 @@ export function PlaylistHero({
               notify: t("listener.notify"),
               on: t("listener.notifyOn"),
               off: t("listener.notifyOff"),
+              turningOn: t("listener.notifyTurningOn"),
+              turningOff: t("listener.notifyTurningOff"),
               denied: t("listener.notifyDenied"),
               error: t("listener.notifyError"),
               ios: t("listener.notifyIos"),

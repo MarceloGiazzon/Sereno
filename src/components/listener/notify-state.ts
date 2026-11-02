@@ -65,6 +65,8 @@ export interface NotifyLabels {
   notify: string;
   on: string;
   off: string;
+  turningOn: string;
+  turningOff: string;
   denied: string;
   error: string;
   ios: string;

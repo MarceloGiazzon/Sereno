@@ -100,6 +100,7 @@ export const messages: Dictionary = {
   "listener.inApp":
     "Estás dentro del navegador de otra app. Para abrir las canciones en la app correcta, toca ⋯ y elige Abrir en el navegador.",
   "listener.start.error": "No se pudo empezar ahora. Inténtalo de nuevo.",
+  "listener.start.starting": "Empezando…",
   "listener.progress": "Progreso de la playlist",
   "listener.todayBadge": "Hoy",
   "listener.todayShort": "hoy",
@@ -121,6 +122,8 @@ export const messages: Dictionary = {
   "listener.notify": "Avisarme cuando llegue",
   "listener.notifyOn": "Avisos activados en este dispositivo.",
   "listener.notifyOff": "Desactivar avisos",
+  "listener.notifyTurningOn": "Activando avisos…",
+  "listener.notifyTurningOff": "Desactivando avisos…",
   "listener.notifyDenied":
     "Las notificaciones están bloqueadas en este navegador. Permítelas en la configuración del sitio para recibir los avisos.",
   "listener.notifyError": "No se pudieron cambiar los avisos ahora. Inténtalo de nuevo.",

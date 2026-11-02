@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { detectOS } from "@/core/links";
 import { Icon } from "../icons/Icon";
+import { BusyButton } from "../shared/BusyButton";
 import { readStored, subscribeNever, subscribeStored, writeStored } from "../shared/browser";
 import {
   notifySupport,
@@ -53,7 +54,9 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
     () => readStored(pushKey(slug)) ?? "",
     () => "",
   );
-  const [busy, setBusy] = useState(false);
+  // O que está esperando o servidor: ligar ou desligar (permissão, service worker, assinatura e POST
+  // podem levar segundos).
+  const [busy, setBusy] = useState<"on" | "off" | null>(null);
   const [problem, setProblem] = useState<"denied" | "error" | null>(null);
 
   // Quem revogou a permissão ou limpou os dados do site ficaria com "Avisos ativados" para sempre.
@@ -89,7 +92,7 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
   }
 
   async function turnOn() {
-    setBusy(true);
+    setBusy("on");
     setProblem(null);
     try {
       // Primeiro, ainda dentro do toque: o navegador só abre o pedido de permissão com ele.
@@ -122,12 +125,12 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
     } catch {
       setProblem("error");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function turnOff() {
-    setBusy(true);
+    setBusy("off");
     setProblem(null);
     try {
       const subscription = await currentSubscription();
@@ -145,7 +148,7 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
     } catch {
       setProblem("error");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -157,10 +160,16 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
   const on = stored !== "";
   return (
     <>
-      <button className="btn btn--sm" type="button" onClick={on ? turnOff : turnOn} disabled={busy}>
+      <BusyButton
+        className="btn btn--sm"
+        type="button"
+        onClick={on ? turnOff : turnOn}
+        busy={busy !== null}
+        busyLabel={busy === "off" ? labels.turningOff : labels.turningOn}
+      >
         <Icon name="bell" />
         {on ? labels.off : labels.notify}
-      </button>
+      </BusyButton>
       {on && problem === null ? (
         <span className="text-xs subtle" role="status">
           {labels.on}

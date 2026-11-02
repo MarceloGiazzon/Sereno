@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { BusyButton } from "../shared/BusyButton";
 
 /**
  * Modo presente: cria o ouvinte (`POST /start` grava o cookie) e recarrega a página, que passa a
@@ -12,7 +13,7 @@ export function StartButton({
   labels,
 }: {
   slug: string;
-  labels: { start: string; error: string };
+  labels: { start: string; starting: string; error: string };
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -38,14 +39,15 @@ export function StartButton({
 
   return (
     <>
-      <button
+      <BusyButton
         className="btn btn--primary btn--block"
         type="button"
         onClick={start}
-        disabled={busy || refreshing}
+        busy={busy || refreshing}
+        busyLabel={labels.starting}
       >
         {labels.start}
-      </button>
+      </BusyButton>
       {failed ? (
         <p className="text-s muted" role="alert">
           {labels.error}

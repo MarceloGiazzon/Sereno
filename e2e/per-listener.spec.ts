@@ -90,6 +90,32 @@ test("sem cookie só há o botão Começar, e nenhuma faixa no HTML", async ({ p
   expectNoneOf(await rawHtml(page, NOW), SECRETS);
 });
 
+test('enquanto o servidor responde, o botão diz "Começando…" e fica ocupado', async ({
+  page,
+  context,
+}) => {
+  await context.setExtraHTTPHeaders(clockAt(NOW));
+  let held = 0;
+  await page.route("**/api/p/*/start", async (route) => {
+    held += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
+  await page.goto(`/p/${playlist.slug}`);
+
+  // O `next dev` hidrata tarde: clica de novo enquanto nenhum pedido tiver sido segurado.
+  const idle = page.getByRole("button", { name: "Começar hoje" });
+  await expect(async () => {
+    if (held === 0) await idle.click({ timeout: 2_000 });
+    expect(held).toBeGreaterThan(0);
+  }).toPass({ timeout: 30_000 });
+
+  const busy = page.getByRole("button", { name: "Começando…" });
+  await expect(busy).toBeDisabled();
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#today-title")).toBeVisible({ timeout: 45_000 });
+});
+
 test("ao começar aparece a faixa 1; um dia depois, a 2; a 3 continua escondida", async ({
   page,
   context,
