@@ -195,6 +195,12 @@ describe("dicionários", () => {
     expect(copied).toEqual([]);
   });
 
+  it("o placeholder do campo de colar o link cabe a 390 px (T88: até 22 caracteres)", () => {
+    for (const dictionary of [ptBR, es, en]) {
+      expect(dictionary["editor.pastePlaceholder"].length).toBeLessThanOrEqual(22);
+    }
+  });
+
   it("nenhum texto é vazio", () => {
     for (const dictionary of [es, en])
       expect(

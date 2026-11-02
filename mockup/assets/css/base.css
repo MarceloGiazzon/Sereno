@@ -125,7 +125,8 @@ textarea {
   gap: var(--space-3);
 }
 
-@media (max-width: 380px) {
+/* Dois campos lado a lado não cabem a 390 px: o valor e o rótulo saem cortados. */
+@media (max-width: 480px) {
   .grid-2 { grid-template-columns: 1fr; }
 }
 

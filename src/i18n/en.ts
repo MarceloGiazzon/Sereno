@@ -244,7 +244,7 @@ export const messages: Dictionary = {
   "editor.publish": "Publish",
   "editor.preview": "Preview",
   "editor.addDay": "Add day {n}",
-  "editor.pastePlaceholder": "Paste a YouTube or Spotify link",
+  "editor.pastePlaceholder": "Paste the link here",
   "editor.note": "Note",
   "editor.noteHint":
     "Shows up scrambled {lead} before the track and sorts itself out by the time it arrives.",

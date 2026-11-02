@@ -29,9 +29,7 @@ test("cria, escreve o bilhete, publica e abre a página pública", async ({ page
     await expect(heading).toHaveText("Uma música por dia, do seu jeito");
 
     // A primeira faixa: cola o link, e o título e o artista chegam do oEmbed.
-    await page
-      .getByPlaceholder("Cole um link do YouTube ou do Spotify")
-      .fill(`https://www.youtube.com/watch?v=${VIDEO}`);
+    await page.getByLabel("Adicionar o dia 1").fill(`https://www.youtube.com/watch?v=${VIDEO}`);
     await page.getByRole("button", { name: "Adicionar faixa" }).click();
     await expect(page.getByLabel("Música")).toHaveValue(`Faixa ${VIDEO}`, { timeout: 20_000 });
     await expect(page.getByLabel("Artista")).toHaveValue(`Artista ${VIDEO}`);

@@ -244,7 +244,7 @@ export const messages = {
   "editor.publish": "Publicar",
   "editor.preview": "Pré-visualizar",
   "editor.addDay": "Adicionar o dia {n}",
-  "editor.pastePlaceholder": "Cole um link do YouTube ou do Spotify",
+  "editor.pastePlaceholder": "Cole o link aqui",
   "editor.note": "Bilhete",
   "editor.noteHint":
     "Aparece embaralhado {lead} antes da faixa e se organiza até a hora em que ela chega.",

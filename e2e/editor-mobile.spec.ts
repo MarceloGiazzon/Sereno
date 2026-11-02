@@ -37,3 +37,25 @@ test("publicada de 6 faixas: “Editar playlist”, o título e “Publicada · 
   await expect(header.locator("p.muted")).toHaveText("Publicada · 6 faixas");
   await expect(page).toHaveTitle("Editar playlist · Sereno");
 });
+
+test("a 390 px, Artista fica abaixo de Música e Horário abaixo de Primeira faixa", async ({
+  page,
+}) => {
+  await page.goto(`/e/${playlist.editToken}`);
+  const box = async (label: string) => {
+    const field = await page.getByLabel(label, { exact: true }).first().boundingBox();
+    expect(field, label).not.toBeNull();
+    return field!;
+  };
+  const stacked = async (above: string, below: string) => {
+    const a = await box(above);
+    const b = await box(below);
+    expect(b.y, `${below} abaixo de ${above}`).toBeGreaterThanOrEqual(a.y + a.height);
+    expect(Math.abs(b.x - a.x), `${below} alinhado com ${above}`).toBeLessThan(2);
+  };
+
+  await stacked("Primeira faixa", "Horário");
+
+  // A primeira faixa editável abre sozinha; o idioma original e a tradução também empilham.
+  await stacked("Música", "Artista");
+});
