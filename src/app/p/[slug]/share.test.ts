@@ -101,6 +101,29 @@ describe("shareMetadata", () => {
     });
   });
 
+  it("anuncia o feed Atom no calendário fixo, sem token na URL", () => {
+    expect(shareMetadata(view, t).alternates).toEqual({
+      types: {
+        "application/atom+xml": [
+          { url: "/p/advento-k7qx9m2p/feed.xml", title: "Feed de “Advento”" },
+        ],
+      },
+    });
+  });
+
+  it("no modo presente não anuncia o feed: o leitor não tem o cookie, sairia sempre vazio", () => {
+    const present = { ...playlist, calendarMode: "per_listener" } as const;
+    const ready: ListenerView = { ...view, playlist: present };
+    const needsStart: ListenerView = {
+      kind: "needs-start",
+      playlist: present,
+      serverNow: view.serverNow,
+    };
+    expect(shareMetadata(ready, t).alternates).toBeUndefined();
+    expect(shareMetadata(needsStart, t).alternates).toBeUndefined();
+    expect(shareMetadata({ kind: "gone" }, t).alternates).toBeUndefined();
+  });
+
   it("removida: só o aviso; inexistente: nada além da base", () => {
     expect(shareMetadata({ kind: "gone" }, t)).toMatchObject({ title: t("listener.gone") });
     expect(shareMetadata({ kind: "not-found" }, t)).toEqual({ robots: { index: false } });

@@ -7,6 +7,9 @@ import { keepCovered } from "./og-glyphs";
 // O que aparece quando o link é compartilhado (meta tags e imagem OG). Só o `PublicPlaylist` entra
 // aqui: título, descrição e quem criou, nunca uma faixa, nem as já liberadas (07, item 10).
 
+/** Endereço do feed Atom de uma playlist (T75). Nunca leva o token do ouvinte. */
+export const feedPath = (slug: string) => `/p/${slug}/feed.xml`;
+
 /** Metadados de `/p/<slug>`. Playlists são não listadas: nada aqui vai para buscadores. */
 export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadata {
   const base: Metadata = { robots: { index: false } };
@@ -15,8 +18,23 @@ export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadat
 
   const { title, description: own } = result.playlist;
   const description = own ?? t("app.tagline");
+  // No modo presente o leitor de feed não tem o cookie de quem começou: o feed sairia sempre vazio,
+  // então a página não o anuncia.
+  const feed =
+    result.playlist.calendarMode === "fixed"
+      ? {
+          alternates: {
+            types: {
+              "application/atom+xml": [
+                { url: feedPath(result.playlist.slug), title: t("feed.linkTitle", { title }) },
+              ],
+            },
+          },
+        }
+      : {};
   return {
     ...base,
+    ...feed,
     title,
     description,
     openGraph: { type: "website", siteName: t("app.name"), title, description },

@@ -291,6 +291,16 @@ Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só
 - Cabeçalhos: `Content-Type: text/calendar; charset=utf-8` e `Content-Disposition: attachment; filename="sereno-<slug>.ics"`.
 - No modo presente, só funciona com o cookie (sem ele, devolve o calendário vazio com o nome).
 
+### `GET /p/:slug/feed.xml`
+
+- Atom 1.0 gerado com `buildAtom()` (`src/core/feed/atom.ts`) a partir da `ListenerView`. Uma entrada por faixa **liberada**, da mais nova para a mais antiga:
+  - `id`: `urn:sereno:<slug>:<posição>`; `updated` e `published`: o `releaseAt`;
+  - `title`: `t("feed.entryTitle", { n, title, artist })`, por exemplo "Faixa 03 · Título — Artista";
+  - `content` (HTML): o bilhete e os links; os links também saem como `<link rel="related">`.
+- Não lê cookie: no modo presente sai só o cabeçalho da playlist, sem entradas, e a página não anuncia o feed. No calendário fixo a página o anuncia com `<link rel="alternate" type="application/atom+xml">`.
+- Cabeçalhos: `Content-Type: application/atom+xml; charset=utf-8`, `Cache-Control: public, max-age=<s>` (até a próxima liberação, entre 60 s e 1 h), `Vary: Accept-Language` e `X-Robots-Tag: noindex`.
+- Rascunho ou inexistente: 404; removida: 410.
+
 ### `GET /api/push/key` → `{ "publicKey": "<VAPID público>" }`
 
 Gera o par VAPID na primeira chamada e guarda em `instance_settings` com `INSERT … ON CONFLICT DO NOTHING`; depois relê.

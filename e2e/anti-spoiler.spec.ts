@@ -54,7 +54,8 @@ test.afterAll(async () => {
 });
 
 /** Tudo o que um navegador pode baixar sobre a playlist, no relógio dado, como texto. */
-type Door = "html" | "rsc" | "api" | "note2" | "note3" | "ics" | "og" | "booklet" | "bookletRsc";
+type Door =
+  "html" | "rsc" | "api" | "note2" | "note3" | "ics" | "og" | "booklet" | "bookletRsc" | "feed";
 async function everyDoor(request: APIRequestContext, now: number): Promise<Record<Door, string>> {
   const headers = clockAt(now);
   // A imagem é binária: `latin1` lê byte a byte, sem inventar caracteres; o resto é UTF-8.
@@ -75,6 +76,8 @@ async function everyDoor(request: APIRequestContext, now: number): Promise<Recor
     // O encarte (T74): só as faixas que já chegaram.
     booklet: await get(`/p/${slug}/encarte`),
     bookletRsc: await get(`/p/${slug}/encarte`, { RSC: "1" }),
+    // O feed Atom (T75): uma entrada por faixa liberada.
+    feed: await get(`/p/${slug}/feed.xml`),
   };
 }
 
@@ -84,6 +87,7 @@ test("antes da liberação da faixa 2 nada dela nem da 3 sai do servidor", async
 
   expect(doors.html).toContain(TRACKS[0]!.title); // a porta funciona e a faixa 1 aparece
   expect(doors.booklet).toContain(TRACKS[0]!.title);
+  expect(doors.feed).toContain(TRACKS[0]!.title);
   for (const [door, body] of Object.entries(doors)) {
     for (const secret of [...secretsOf(second), ...secretsOf(third), ...wordsOf(third)]) {
       expect(body, `${door} vazou: ${secret}`).not.toContain(secret);
@@ -116,7 +120,7 @@ test("o .ics lista as faixas futuras sem dizer quais músicas são", async ({ re
 test("depois da liberação os mesmos dados aparecem", async ({ request }) => {
   const doors = await everyDoor(request, dec(2, 12));
 
-  for (const door of ["html", "rsc", "api"] as const) {
+  for (const door of ["html", "rsc", "api", "feed"] as const) {
     expect(doors[door], door).toContain(second.title);
     expect(doors[door], door).toContain(second.id);
   }

@@ -126,6 +126,7 @@ describe("dicionários", () => {
       "editor.publishing",
       "editor.released",
       "editor.trackArtist",
+      "feed.linkTitle",
       "home.edit",
       "home.editNamed",
       "home.open",

@@ -1,0 +1,54 @@
+import { buildAtom, feedMaxAge } from "@/core/feed/atom";
+import { createT, getLocale } from "@/i18n";
+import { getNow } from "@/server/clock";
+import { env } from "@/server/env";
+import { gone, handle, notFound } from "@/server/http/errors";
+import { isSlug } from "@/server/http/respond";
+import { getListenerPage } from "@/server/services/listener";
+import { feedPath } from "../share";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+type Context = { params: Promise<{ slug: string }> };
+
+/**
+ * O feed Atom: uma entrada por faixa liberada, montada da mesma `ListenerView` da página
+ * (07-seguranca-anti-spoiler.md). O leitor de feed não tem o cookie do ouvinte, e esta rota nem o
+ * lê: no modo presente a view sai `needs-start` e o feed fica só com o cabeçalho da playlist. Por
+ * não depender de cookie, pode ficar em cache público até a próxima liberação.
+ */
+export const GET = handle(async (request: Request, { params }: Context) => {
+  const { slug } = await params;
+  if (!isSlug(slug)) throw notFound();
+
+  const result = await getListenerPage(slug, getNow(request.headers), undefined);
+  if (result.kind === "not-found") throw notFound();
+  if (result.kind === "gone") throw gone();
+
+  const t = createT(getLocale(request.headers));
+  const now = new Date(result.serverNow);
+  const tracks = result.kind === "ready" ? result.tracks : [];
+  const base = env().publicUrl;
+  const body = buildAtom(
+    { playlist: result.playlist, tracks },
+    { feed: `${base}${feedPath(slug)}`, page: `${base}/p/${slug}` },
+    now,
+    {
+      author: t("app.name"),
+      entryTitle: (n, title, artist) => t("feed.entryTitle", { n, title, artist }),
+      youtube: t("feed.youtube"),
+      spotify: t("feed.spotify"),
+    },
+  );
+
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/atom+xml; charset=utf-8",
+      "Cache-Control": `public, max-age=${feedMaxAge(tracks, now)}`,
+      // Os títulos das entradas e o texto dos links mudam com a língua.
+      Vary: "Accept-Language",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+});

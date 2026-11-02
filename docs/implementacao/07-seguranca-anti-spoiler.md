@@ -13,7 +13,7 @@ O produto depende de uma promessa: **ninguém descobre a música antes da hora.*
 
 ## Regras
 
-1. **Uma única porta de saída.** Todo dado do ouvinte sai de `toListenerView()` (`src/server/views/listener.ts`). Páginas (inclusive o encarte, `/p/<slug>/encarte`), APIs, OG, `.ics` e push usam essa função ou os mesmos critérios.
+1. **Uma única porta de saída.** Todo dado do ouvinte sai de `toListenerView()` (`src/server/views/listener.ts`). Páginas (inclusive o encarte, `/p/<slug>/encarte`), APIs, OG, `.ics`, o feed Atom (`/p/<slug>/feed.xml`) e push usam essa função ou os mesmos critérios.
 2. **Faixa `locked`** expõe só `position`, `phase` e `releaseAt`.
 3. **Faixa `revealing`** expõe `position`, `phase`, `releaseAt` e o `RevealPayload`: as palavras (ou, nos bilhetes de menos de 5 palavras, as letras e o tamanho de cada palavra) na ordem atual, com IDs opacos. **Nada** da música. Bilhete curto demais (`mode: "none"`) não sai: `reveal: null`.
 4. **Faixa `released`** expõe tudo: título, artista, capa, links, bilhete original, letra e tradução. O endpoint do bilhete passa a devolver a ordem certa só aqui (T64), com `now ≥ releaseAt` decidido pelo servidor, e nunca a música.
@@ -167,6 +167,7 @@ Também:
 - **Nunca completo antes da hora:** um milissegundo antes da liberação, a sequência de índices exibida **não** é a identidade (para todo bilhete que se embaralha; com letras ou palavras repetidas, vale também o texto exibido, conferido por `showsAnswerEarly`).
 - **Modo presente sem cookie:** `kind === "needs-start"` e nenhuma faixa no JSON.
 - **Encarte (T74):** `src/app/p/[slug]/encarte/booklet.test.ts` desenha o encarte de hora em hora ao longo da playlist inteira e confere que nada das faixas não liberadas aparece, nem uma palavra solta do bilhete em revelação. As views desses testes vêm de `src/server/test/listener-views.ts`, o mesmo montador da tela do ouvinte.
+- **Feed Atom (T75):** `src/app/p/[slug]/feed.test.ts` monta o feed dessas mesmas views para qualquer `now`, nos dois modos, e confere que só faixa `released` vira entrada (nem a em revelação, nem um "em breve"). Título, descrição e bilhete hostis (caracteres de controle, `]]>`, marcação) passam por um leitor de XML estrito (`src/server/test/xml.ts`) e voltam iguais. O feed **não lê o cookie** do ouvinte: no modo presente sai só o cabeçalho, e por isso pode ficar em cache público até a próxima liberação (entre 60 s e 1 h). A URL nunca leva token.
 
 ### E2E (`e2e/anti-spoiler.spec.ts`)
 
@@ -177,7 +178,8 @@ Também:
    - `/api/p/<slug>/tracks/2/note`;
    - `/p/<slug>/calendario.ics`;
    - `/p/<slug>/opengraph-image`;
-   - o HTML e o payload RSC de `/p/<slug>/encarte` (T74).
+   - o HTML e o payload RSC de `/p/<slug>/encarte` (T74);
+   - `/p/<slug>/feed.xml` (T75).
 3. Em nenhum deles podem aparecer o título, os IDs, a capa ou o bilhete original da faixa 2. **O HTML bruto inclui o payload RSC**, que é onde o vazamento costuma acontecer.
 4. Com o relógio depois da liberação, os mesmos dados **devem** aparecer na página.
 
