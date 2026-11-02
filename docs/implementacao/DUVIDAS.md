@@ -27,16 +27,6 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
-### D-016 · `@lhci/cli` como dependência de desenvolvimento
-
-- **Tarefa:** T53
-- **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
-- **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
-- **Opções:** (a) `@lhci/cli` em `devDependencies`, só para a CI e para `pnpm perf`; (b) rodar o Lighthouse pelo `npx` na CI, sem entrar no `package.json` (sem versão fixa no lockfile); (c) não medir.
-- **Minha sugestão:** (a): a versão fica fixa no lockfile e o orçamento roda igual na CI e na máquina de quem desenvolve. Não entra no app (nem no bundle, nem na imagem Docker, que instala só as dependências de produção).
-- **Status:** em aberto (aplicada **provisoriamente e pela IA**): opção (a), `@lhci/cli` 0.15.1. Se a pessoa preferir (b), basta tirar o pacote e trocar `pnpm exec lhci` por `npx @lhci/cli@0.15.1` em `scripts/perf.ts`.
-- **2026-10-31:** a pessoa pediu uma explicação melhor antes de confirmar; ela foi dada na conversa (o `@lhci/cli` soma cerca de 335 pacotes ao lockfile, só de desenvolvimento). A decisão continua aberta.
-
 ### D-020 · Aviso no instante exato na Vercel grátis (sem depender do cron diário)
 
 - **Tarefa:** T62 (nasce de um pedido da pessoa: "Vercel e free, mas a exatidão é crucial")
@@ -60,12 +50,22 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 
 ## Decididas
 
+### D-016 · `@lhci/cli` como dependência de desenvolvimento
+
+- **Tarefa:** T53
+- **Contexto:** a T53 manda rodar o Lighthouse CI com orçamento e diz: "Se `@lhci/cli` não estiver na lista de dependências, registre a aprovação em `DUVIDAS.md` antes". O pacote não está na tabela de 02-arquitetura.
+- **Dúvida:** a tarefa nomeia o pacote e prevê esta exceção; basta registrar, ou a pessoa quer decidir antes?
+- **Opções:** (a) `@lhci/cli` em `devDependencies`, só para a CI e para `pnpm perf`; (b) rodar o Lighthouse pelo `npx` na CI, sem entrar no `package.json` (sem versão fixa no lockfile); (c) não medir.
+- **Minha sugestão:** (a): a versão fica fixa no lockfile e o orçamento roda igual na CI e na máquina de quem desenvolve. Não entra no app (nem no bundle, nem na imagem Docker, que instala só as dependências de produção).
+- **Status:** decidida em 2026-11-02 **pela pessoa**: confirmada a opção (a). Antes, aplicada **provisoriamente e pela IA**: opção (a), `@lhci/cli` 0.15.1. Se a pessoa preferir (b), basta tirar o pacote e trocar `pnpm exec lhci` por `npx @lhci/cli@0.15.1` em `scripts/perf.ts`.
+- **2026-10-31:** a pessoa pediu uma explicação melhor antes de confirmar; ela foi dada na conversa (o `@lhci/cli` soma cerca de 335 pacotes ao lockfile, só de desenvolvimento). A decisão continua aberta.
+
 ### D-019 · Bilhete curto embaralhado por letras: o que a regra deixa em aberto
 
 - **Tarefa:** T58 (nasce da nova regra da D-003)
 - **Contexto:** a pessoa decidiu que, com menos de 4 palavras, o bilhete se embaralha **por letras** em vez de ficar escondido. A regra não diz como tratar a pontuação, as palavras de poucas letras, as letras repetidas nem o que mostrar de cada palavra.
 - **Dúvida:** como fechar esses detalhes sem entregar o bilhete?
-- **Minha sugestão e status:** decidida em 2026-10-31, **provisoriamente e pela IA**; a pessoa deve confirmar. (1) **Todas** as letras do bilhete se embaralham juntas, inclusive entre palavras, e os espaços ficam onde estão: o ouvinte vê o formato (quantas letras tem cada palavra, `groups` no payload) e as letras trocando de lugar. (2) Cada caractere que não é espaço conta como uma letra, pontuação e emoji inclusos (o acento fica junto da letra: o segmentador agrupa). (3) São precisos **4 caracteres ou mais e ao menos 2 diferentes**; abaixo disso ("Oi", "Sim", "aaa") o bilhete só aparece na liberação, porque com 2 caracteres há uma única outra ordem e com 3 a certa sai por eliminação cedo demais. (4) Letras ou palavras repetidas podem fazer um passo mostrar o texto certo por acaso ("a a b b" com as duas palavras trocadas): ao salvar, o servidor confere que **nenhum passo antes da liberação mostra a ordem certa** e sorteia de novo (até 50 vezes); se não achar, o bilhete não se embaralha. Isso vale também para o modo por palavras (era um furo pequeno que já existia). (5) Linhas gravadas antes da T58 com 1 a 3 palavras continuam sem se embaralhar até o bilhete ser salvo de novo (a migration não sabe separar letras); não há dados de produção. (6) O mínimo do modo por palavras passou de 3 para 4 (`MIN_SCRAMBLE_WORDS`) e o de letras é `MIN_SCRAMBLE_LETTERS = 4`. Feita na T58; a pessoa ainda deve confirmar os itens 1 a 4.
+- **Minha sugestão e status:** decidida em 2026-10-31, **provisoriamente e pela IA**. (1) **Todas** as letras do bilhete se embaralham juntas, inclusive entre palavras, e os espaços ficam onde estão: o ouvinte vê o formato (quantas letras tem cada palavra, `groups` no payload) e as letras trocando de lugar. (2) Cada caractere que não é espaço conta como uma letra, pontuação e emoji inclusos (o acento fica junto da letra: o segmentador agrupa). (3) São precisos **4 caracteres ou mais e ao menos 2 diferentes**; abaixo disso ("Oi", "Sim", "aaa") o bilhete só aparece na liberação, porque com 2 caracteres há uma única outra ordem e com 3 a certa sai por eliminação cedo demais. (4) Letras ou palavras repetidas podem fazer um passo mostrar o texto certo por acaso ("a a b b" com as duas palavras trocadas): ao salvar, o servidor confere que **nenhum passo antes da liberação mostra a ordem certa** e sorteia de novo (até 50 vezes); se não achar, o bilhete não se embaralha. Isso vale também para o modo por palavras (era um furo pequeno que já existia). (5) Linhas gravadas antes da T58 com 1 a 3 palavras continuam sem se embaralhar até o bilhete ser salvo de novo (a migration não sabe separar letras); não há dados de produção. (6) O mínimo do modo por palavras passou de 3 para 4 (`MIN_SCRAMBLE_WORDS`) e o de letras é `MIN_SCRAMBLE_LETTERS = 4`. Feita na T58. **2026-11-02:** decidida **pela pessoa**, que confirmou os itens 1 a 4.
 
 ### D-018 · Titular da licença MIT e botão de deploy da Vercel
 
