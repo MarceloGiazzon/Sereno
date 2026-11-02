@@ -129,6 +129,13 @@ export const messages: Dictionary = {
     "Las notificaciones están bloqueadas en este navegador. Permítelas en la configuración del sitio para recibir los avisos.",
   "listener.notifyError": "No se pudieron cambiar los avisos ahora. Inténtalo de nuevo.",
   "listener.notifyIos": "Añade a la pantalla de inicio para recibir avisos",
+  "listener.install.title": "Recibe los avisos en el iPhone",
+  "listener.install.lead":
+    "En el iPhone, los avisos solo funcionan con Sereno en la pantalla de inicio. El calendario funciona sin eso.",
+  "listener.install.step1": "Toca Compartir (si no aparece, toca antes ⋯).",
+  "listener.install.step2": "Elige Añadir a pantalla de inicio.",
+  "listener.install.step3": "Abre Sereno desde el icono nuevo y toca {action}.",
+  "listener.install.dismiss": "Ahora no",
   "listener.report": "Denunciar",
   "report.title": "Denunciar esta playlist",
   "report.lead":

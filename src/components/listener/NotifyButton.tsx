@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { detectOS } from "@/core/links";
 import { Icon } from "../icons/Icon";
+import { InstallHint } from "./InstallHint";
 import { BusyButton } from "../shared/BusyButton";
 import { readStored, subscribeNever, subscribeStored, writeStored } from "../shared/browser";
 import {
@@ -154,7 +155,7 @@ export function NotifyButton({ slug, labels }: { slug: string; labels: NotifyLab
 
   if (support === "unsupported") return null;
   if (support === "needs-install") {
-    return <span className="text-xs subtle">{labels.ios}</span>;
+    return <InstallHint labels={labels.install} line={labels.ios} />;
   }
 
   const on = stored !== "";

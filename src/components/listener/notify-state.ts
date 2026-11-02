@@ -61,6 +61,30 @@ export function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Onde fica guardado, neste aparelho, que a pessoa dispensou o cartão do iPhone. */
+export const INSTALL_HINT_KEY = "sereno-install-hint-dismissed";
+
+/**
+ * O que mostrar a quem precisa instalar para receber avisos: o cartão com o passo a passo, só a
+ * linha curta (depois de dispensar) ou nada (no navegador de outro app o `InAppNotice` já orienta, e
+ * nos outros aparelhos não há o que instalar).
+ */
+export function installHint(env: {
+  support: NotifySupport;
+  inApp: boolean;
+  dismissed: boolean;
+}): "card" | "line" | "none" {
+  if (env.support !== "needs-install" || env.inApp) return "none";
+  return env.dismissed ? "line" : "card";
+}
+
+export interface InstallLabels {
+  title: string;
+  lead: string;
+  steps: [string, string, string];
+  dismiss: string;
+}
+
 export interface NotifyLabels {
   notify: string;
   on: string;
@@ -70,4 +94,5 @@ export interface NotifyLabels {
   denied: string;
   error: string;
   ios: string;
+  install: InstallLabels;
 }

@@ -128,6 +128,13 @@ export const messages: Dictionary = {
     "Notifications are blocked in this browser. Allow them in the site settings to get alerts.",
   "listener.notifyError": "Couldn’t change notifications right now. Try again.",
   "listener.notifyIos": "Add to your home screen to get notifications",
+  "listener.install.title": "Get reminders on your iPhone",
+  "listener.install.lead":
+    "On iPhone, reminders only work with Sereno on your Home Screen. The calendar works without it.",
+  "listener.install.step1": "Tap Share (if you don’t see it, tap ⋯ first).",
+  "listener.install.step2": "Choose Add to Home Screen.",
+  "listener.install.step3": "Open Sereno from the new icon and tap {action}.",
+  "listener.install.dismiss": "Not now",
   "listener.report": "Report",
   "report.title": "Report this playlist",
   "report.lead":

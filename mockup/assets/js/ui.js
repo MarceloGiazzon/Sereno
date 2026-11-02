@@ -128,7 +128,7 @@
     });
   }
 
-  // Avisos por ambiente. ?inapp=1 e ?brave=1 simulam os casos no protótipo.
+  // Avisos por ambiente. ?inapp=1, ?brave=1 e ?ios=1 simulam os casos no protótipo.
   function initEnvironment() {
     var env = S.env || {};
     var inApp = params.has("inapp") || (env.isInAppBrowser && env.isInAppBrowser());
@@ -136,6 +136,13 @@
     all("[data-inapp-notice]").forEach(function (el) { el.hidden = !inApp; });
     all("[data-brave-tip]").forEach(function (el) { el.hidden = !brave; });
     all("[data-hide-in-brave]").forEach(function (el) { el.hidden = brave; });
+    // ?ios=1 mostra o cartão de instalar (T84): no app ele só aparece no iPhone fora do app instalado.
+    all("[data-ios-install]").forEach(function (el) { el.hidden = !params.has("ios") || inApp; });
+    all("[data-ios-install-dismiss]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        all("[data-ios-install]").forEach(function (el) { el.hidden = true; });
+      });
+    });
   }
 
   // Editor: reconhece o link colado sem chamar nenhum serviço.

@@ -21,6 +21,7 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
     <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
   </svg>
 
@@ -168,7 +169,8 @@ mas o céu aprendeu a brilhar.</p>
     </section>
 
     <!-- Receber avisos (depois da faixa de hoje e da próxima) -->
-    <section class="stack" style="--stack-gap: var(--space-3)" aria-labelledby="reminders-title">
+    <section aria-labelledby="reminders-title">
+     <div class="stack" style="--stack-gap: var(--space-3)">
       <h2 class="section-title" id="reminders-title">Receber avisos</h2>
       <p class="text-s muted">Avisa na hora de cada faixa, sem revelar a música.</p>
       <div class="cluster" style="--cluster-gap: var(--space-3)">
@@ -178,7 +180,22 @@ mas o céu aprendeu a brilhar.</p>
         <button class="btn btn--sm" type="button">
           <svg class="icon"><use href="#i-bell"/></svg>Avisar quando chegar
         </button>
+        <!-- Só no iPhone fora do app instalado (?ios=1 simula); "Agora não" esconde o cartão. -->
+        <div class="callout" role="note" data-ios-install hidden style="flex-basis: 100%">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <div class="stack" style="--stack-gap: var(--space-2)">
+            <strong>Receba os avisos no iPhone</strong>
+            <p>No iPhone, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.</p>
+            <ol class="steps">
+              <li><svg class="icon"><use href="#i-share"/></svg>Toque em Compartilhar (se não aparecer, toque antes em ⋯).</li>
+              <li>Escolha Adicionar à Tela de Início.</li>
+              <li>Abra o Sereno pelo ícone novo e toque em Avisar quando chegar.</li>
+            </ol>
+            <div><button class="btn btn--ghost btn--sm" type="button" data-ios-install-dismiss>Agora não</button></div>
+          </div>
+        </div>
       </div>
+     </div>
     </section>
 
     <!-- Todas as faixas -->
@@ -250,7 +267,7 @@ mas o céu aprendeu a brilhar.</p>
     </section>
 
     <!-- Sobre esta playlist (só a partir da segunda visita; antes a descrição fica no cabeçalho) -->
-    <section class="stack" style="--stack-gap: var(--space-2)" aria-labelledby="about-title">
+    <section class="stack" aria-labelledby="about-title">
       <h2 class="section-title" id="about-title">Sobre esta playlist</h2>
       <p class="muted">Uma música por dia, sempre às 8h. Cada uma chega com um bilhete.</p>
     </section>

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  INSTALL_HINT_KEY,
+  installHint,
   notifySupport,
   pushKey,
   urlBase64ToUint8Array,
   usedByOtherPlaylist,
   type NotifyEnvironment,
+  type NotifySupport,
 } from "./notify-state";
 
 const full: NotifyEnvironment = {
@@ -120,5 +123,31 @@ describe("usedByOtherPlaylist", () => {
     const store = storeOf({ [pushKey("abc")]: EP, [pushKey("abcd")]: EP });
     expect(usedByOtherPlaylist(store, EP, "abc")).toBe(true);
     expect(usedByOtherPlaylist(storeOf({ [pushKey("abc")]: EP }), EP, "abcd")).toBe(true);
+  });
+});
+
+describe("installHint (T84)", () => {
+  const hint = (support: NotifySupport, inApp: boolean, dismissed: boolean) =>
+    installHint({ support, inApp, dismissed });
+
+  it("iPhone fora do app instalado: o cartão, até dispensar; depois, a linha", () => {
+    expect(hint("needs-install", false, false)).toBe("card");
+    expect(hint("needs-install", false, true)).toBe("line");
+  });
+
+  it("no navegador de outro app o InAppNotice já orienta: nada", () => {
+    expect(hint("needs-install", true, false)).toBe("none");
+    expect(hint("needs-install", true, true)).toBe("none");
+  });
+
+  it("onde não há o que instalar, nada", () => {
+    for (const support of ["supported", "unsupported"] as const) {
+      expect(hint(support, false, false)).toBe("none");
+      expect(hint(support, false, true)).toBe("none");
+    }
+  });
+
+  it("o nome da chave guardada é um contrato (quem dispensou não vê o cartão de novo)", () => {
+    expect(INSTALL_HINT_KEY).toBe("sereno-install-hint-dismissed");
   });
 });

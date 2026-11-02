@@ -182,7 +182,7 @@ export function ListenerScreen({
         </section>
 
         {seen && playlist.description ? (
-          <section className="stack" style={stackGap(2)} aria-labelledby="about-title">
+          <section className="stack" aria-labelledby="about-title">
             <h2 className="section-title" id="about-title">
               {t("listener.about")}
             </h2>

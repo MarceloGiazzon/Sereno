@@ -129,6 +129,13 @@ export const messages = {
     "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
   "listener.notifyError": "Não foi possível mudar os avisos agora. Tente de novo.",
   "listener.notifyIos": "Adicione à tela de início para receber avisos",
+  "listener.install.title": "Receba os avisos no iPhone",
+  "listener.install.lead":
+    "No iPhone, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
+  "listener.install.step1": "Toque em Compartilhar (se não aparecer, toque antes em ⋯).",
+  "listener.install.step2": "Escolha Adicionar à Tela de Início.",
+  "listener.install.step3": "Abra o Sereno pelo ícone novo e toque em {action}.",
+  "listener.install.dismiss": "Agora não",
   "listener.report": "Denunciar",
   "report.title": "Denunciar esta playlist",
   "report.lead": "A denúncia é anônima. Quem cuida desta instância lê e decide o que fazer.",

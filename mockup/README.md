@@ -8,7 +8,7 @@ HTML, CSS e JavaScript estáticos, sem build nem dependências. Abra `index.html
 | `criador.html` | Quem cria a playlist: dados da playlist, faixas (links, bilhete, letra), compartilhamento |
 | `ouvinte.html` | Quem ouve: faixa do dia com botões de abertura, bilhete em revelação, lista de faixas |
 
-Estados simulados: `ouvinte.html?inapp=1` (navegador embutido) e `ouvinte.html?brave=1` (ouvinte já no Brave).
+Estados simulados: `ouvinte.html?inapp=1` (navegador embutido) `ouvinte.html?brave=1` (ouvinte já no Brave) e `ouvinte.html?ios=1` (iPhone fora do app instalado: o cartão com o passo a passo para pôr o Sereno na tela de início).
 
 ## Estrutura para reaproveitar
 

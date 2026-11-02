@@ -172,6 +172,16 @@ describe("o que a tela entrega aos componentes cliente", () => {
         "As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.",
       error: "Não foi possível mudar os avisos agora. Tente de novo.",
       ios: "Adicione à tela de início para receber avisos",
+      install: {
+        title: "Receba os avisos no iPhone",
+        lead: "No iPhone, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
+        steps: [
+          "Toque em Compartilhar (se não aparecer, toque antes em ⋯).",
+          "Escolha Adicionar à Tela de Início.",
+          "Abra o Sereno pelo ícone novo e toque em Avisar quando chegar.",
+        ],
+        dismiss: "Agora não",
+      },
     });
     const section = html.indexOf('id="reminders-title"');
     const group = html.slice(
@@ -188,7 +198,17 @@ describe("o que a tela entrega aos componentes cliente", () => {
       expect(raw, text).not.toContain(text);
     }
     expect(Object.keys(JSON.parse(raw ?? "[]")[1]).sort()).toEqual(
-      ["denied", "error", "ios", "notify", "off", "on", "turningOff", "turningOn"].sort(),
+      [
+        "denied",
+        "error",
+        "install",
+        "ios",
+        "notify",
+        "off",
+        "on",
+        "turningOff",
+        "turningOn",
+      ].sort(),
     );
   });
 

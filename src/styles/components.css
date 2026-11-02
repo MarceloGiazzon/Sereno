@@ -470,6 +470,14 @@
 .callout--warn > .icon { color: var(--c-warn); }
 .callout[hidden], .banner[hidden] { display: none; }
 
+/* Passo a passo numerado (o cartão de instalar no iPhone, T84). */
+.steps {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: 1.25em;
+}
+.steps .icon { display: inline-block; margin-inline: 0 var(--space-1); vertical-align: -0.2em; }
+
 .banner {
   display: flex;
   align-items: center;

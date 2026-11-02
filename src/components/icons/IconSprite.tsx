@@ -64,6 +64,9 @@ const symbols: Record<IconName, React.ReactNode> = {
     </>
   ),
   bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" />,
+  share: (
+    <path d="M12 3v12M8 7l4-4 4 4M7 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
+  ),
 };
 
 export function IconSprite() {

@@ -15,12 +15,12 @@
 `src/components/icons/IconSprite.tsx` renderiza **uma vez**, no `layout`, o `<svg>` com todos os `<symbol>` do protótipo:
 - `ouvinte.html`: `i-play`, `i-globe`, `i-copy`, `i-calendar`, `i-lock`, `i-chevron`, `i-check`, `i-info`, `i-arrow`, `i-contrast`;
 - `criador.html`: `i-grip`, `i-up`, `i-trash`, `i-plus`, `i-send`, `i-key`;
-- novo: `i-bell` (`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>`).
+- novo: `i-bell` (`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>`) e `i-share` (o "Compartilhar" do iOS: caixa aberta com seta para cima; só no cartão de instalar, T84).
 
 ```tsx
 // src/components/icons/Icon.tsx
 export type IconName = "play" | "globe" | "copy" | "calendar" | "lock" | "chevron" | "check" | "info" | "arrow"
-  | "contrast" | "grip" | "up" | "trash" | "plus" | "send" | "key" | "bell";
+  | "contrast" | "grip" | "up" | "trash" | "plus" | "send" | "key" | "bell" | "share";
 
 export function Icon({ name, label, className }: { name: IconName; label?: string; className?: string }) {
   return (
@@ -143,6 +143,7 @@ O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de 
 | `DayList` | servidor | `tracks`, `labels` | `.days`, `.day`, `.day--today`, `.day--locked` |
 | `HeardMarker` | **cliente** | `slug`, `position` | o ✓ de "ouvida" vem do `localStorage` (`sereno-heard-<slug>`) |
 | `NotifyButton` | **cliente** (M2) | `slug` | `.btn--sm` com `i-bell` |
+| `InstallHint` | **cliente** (T84) | `labels`, `line` | `.callout`, `.steps`; no iPhone fora do app instalado e fora de navegador embutido: título, 3 passos e "Agora não" (guarda `sereno-install-hint-dismissed`); depois só a linha curta |
 | `ReportLink` | **cliente** (M2) | `slug` | link discreto no rodapé, que abre um `<dialog>` |
 | `CoverImage` | servidor | `url`, `fallbackText`, `colors` | `<img referrerPolicy="no-referrer" loading="lazy">` dentro de `.cover`; sem `url`, mostra o gradiente com as iniciais |
 

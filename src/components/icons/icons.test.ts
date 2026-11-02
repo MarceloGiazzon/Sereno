@@ -23,6 +23,7 @@ const NAMES: IconName[] = [
   "send",
   "key",
   "bell",
+  "share",
 ];
 
 const sprite = renderToStaticMarkup(createElement(IconSprite));

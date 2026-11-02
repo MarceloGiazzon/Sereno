@@ -15,7 +15,8 @@ export type IconName =
   | "plus"
   | "send"
   | "key"
-  | "bell";
+  | "bell"
+  | "share";
 
 /** Usa um `<symbol>` do `IconSprite`. Sem `label` o ícone é decorativo (escondido de leitores de tela). */
 export function Icon({
