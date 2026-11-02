@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { getDictionary } from "@/i18n";
 import { createListenerFormat } from "../listener/format";
 import { makeTrack, makeView } from "./fixtures";
-import { firstReleaseText, platformLabel, releaseLabel, tracksSummary } from "./labels";
+import {
+  editorStatusLine,
+  firstReleaseText,
+  platformLabel,
+  releaseLabel,
+  tracksSummary,
+} from "./labels";
 import { makeT, pickEditorMessages } from "./messages";
 
 const t = makeT(pickEditorMessages(getDictionary("pt-BR")));
@@ -86,5 +92,25 @@ describe("firstReleaseText", () => {
   it("sem formato (antes da hidratação) ou sem faixa, não inventa uma data", () => {
     expect(firstReleaseText(makeView([makeTrack(1)]), null, t)).toBe("");
     expect(firstReleaseText(makeView([]), format, t)).toBe("");
+  });
+});
+
+describe("editorStatusLine (T87)", () => {
+  const view = (status: "draft" | "published" | "removed", n: number) =>
+    makeView(
+      Array.from({ length: n }, (_, i) => makeTrack(i + 1)),
+      { status },
+    );
+
+  it("o estado e a contagem, unidos por “ · ”", () => {
+    expect(editorStatusLine(view("published", 6), t)).toBe("Publicada · 6 faixas");
+    expect(editorStatusLine(view("draft", 3), t)).toBe("Rascunho · 3 faixas");
+    expect(editorStatusLine(view("removed", 2), t)).toBe("Removida · 2 faixas");
+  });
+
+  it("uma faixa no singular, e nenhuma sem contagem", () => {
+    expect(editorStatusLine(view("published", 1), t)).toBe("Publicada · 1 faixa");
+    expect(editorStatusLine(view("draft", 0), t)).toBe("Rascunho");
+    expect(editorStatusLine(view("removed", 0), t)).toBe("Removida");
   });
 });

@@ -5,6 +5,7 @@ import {
   canMove,
   editableIds,
   initialState,
+  isNewDraft,
   isSendable,
   mineEntryOf,
   dropIndex,
@@ -462,5 +463,18 @@ describe("mineEntryOf", () => {
 
   it("removida: não grava nada (a lista fica como estava)", () => {
     expect(mineEntryOf(makeView([T1], { status: "removed" }), TOKEN, now)).toBeNull();
+  });
+});
+
+describe("isNewDraft (T87)", () => {
+  it("só o rascunho sem título e sem faixas", () => {
+    expect(isNewDraft(makeView([]))).toBe(true);
+  });
+
+  it("título, faixa ou outro estado tiram a condição", () => {
+    expect(isNewDraft(makeView([], { title: "Dez" }))).toBe(false);
+    expect(isNewDraft(makeView([makeTrack(1)]))).toBe(false);
+    expect(isNewDraft(makeView([], { status: "published" }))).toBe(false);
+    expect(isNewDraft(makeView([], { status: "removed" }))).toBe(false);
   });
 });

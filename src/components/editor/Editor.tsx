@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { EditorView } from "@/server/views/editor";
 import { AppHeader } from "../layout/AppHeader";
 import { createListenerFormat } from "../listener/format";
@@ -14,13 +14,15 @@ import { EpilogueField } from "./EpilogueField";
 import { EditorContext, type Bound, type EditorContextValue } from "./EditorContext";
 import {
   initialState,
+  isNewDraft,
   isSendable,
+  PLAYLIST,
   mineEntryOf,
   reducer,
   serverValue,
   valueOf,
 } from "./editor-state";
-import { tracksSummary } from "./labels";
+import { editorStatusLine, tracksSummary } from "./labels";
 import { makeT, type Messages } from "./messages";
 import { PlaylistForm } from "./PlaylistForm";
 import { rememberPlaylist } from "./myPlaylistsStore";
@@ -118,6 +120,16 @@ export function Editor({
     bind,
   };
 
+  // O cabeçalho convida a criar só se a página abriu com um rascunho novo: ele não pula enquanto a
+  // pessoa digita o primeiro título. Ao publicar, passa a dizer o que a playlist é.
+  const [openedNew] = useState(() => isNewDraft(initial));
+  const createMode = openedNew && !published;
+  // Com o foco no campo Título, o `h1` mantém o último valor: se o título quebrasse em duas linhas, o
+  // campo desceria debaixo do dedo.
+  const titleFocused = state.focused === fieldKey(PLAYLIST, "title");
+  const [shownTitle, setShownTitle] = useState(playlist.title);
+  if (!titleFocused && shownTitle !== playlist.title) setShownTitle(playlist.title);
+
   const saveText =
     snapshot.status === "saving"
       ? t("editor.saving")
@@ -138,9 +150,19 @@ export function Editor({
 
       <main className="page stack" style={stackGap(6)}>
         <header className="stack" style={stackGap(2)}>
-          <p className="eyebrow">{t("editor.create")}</p>
-          <h1 className="display">{t("editor.heading")}</h1>
-          <p className="muted">{t("editor.lead")}</p>
+          {createMode ? (
+            <>
+              <p className="eyebrow">{t("editor.create")}</p>
+              <h1 className="display">{t("editor.heading")}</h1>
+              <p className="muted">{t("editor.lead")}</p>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">{t("editor.edit")}</p>
+              <h1 className="display">{shownTitle.trim() || t("editor.untitledPlaylist")}</h1>
+              <p className="muted">{editorStatusLine(state.view, t)}</p>
+            </>
+          )}
         </header>
 
         {readOnly ? (
@@ -150,13 +172,7 @@ export function Editor({
           </div>
         ) : null}
 
-        <PlaylistForm
-          autoFocusTitle={
-            initial.playlist.status === "draft" &&
-            initial.playlist.title === "" &&
-            initial.tracks.length === 0
-          }
-        />
+        <PlaylistForm autoFocusTitle={isNewDraft(initial)} />
 
         <section aria-labelledby="tracks-title">
           <div className="stack" style={stackGap(3)}>

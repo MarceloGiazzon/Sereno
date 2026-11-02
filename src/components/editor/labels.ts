@@ -31,6 +31,23 @@ export function tracksSummary(view: EditorView, format: ListenerFormat | null, t
   return `${count} · ${t("editor.until", { date: format.date(last.releaseAt) })}`;
 }
 
+/**
+ * "Publicada · 6 faixas", "Rascunho · 3 faixas" ou "Removida" (sem contagem quando não há faixa),
+ * a linha de estado do cabeçalho do editor fora do rascunho novo.
+ */
+export function editorStatusLine(view: EditorView, t: T): string {
+  const n = view.tracks.length;
+  const status = t(
+    view.playlist.status === "published"
+      ? "editor.statusPublished"
+      : view.playlist.status === "removed"
+        ? "editor.statusRemoved"
+        : "editor.statusDraft",
+  );
+  if (n === 0) return status;
+  return `${status} · ${n === 1 ? t("editor.trackCountOne") : t("editor.trackCountMany", { n })}`;
+}
+
 /** O que a pessoa lê na confirmação de publicar: quando a primeira música chega. */
 export function firstReleaseText(view: EditorView, format: ListenerFormat | null, t: T): string {
   if (view.playlist.calendarMode === "per_listener") return t("editor.publishFirstPerListener");

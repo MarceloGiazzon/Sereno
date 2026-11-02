@@ -269,7 +269,7 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 
 | Componente | Responsabilidade |
 |---|---|
-| `Editor` | Estado global (`EditorView`), fila de salvamento, indicador "Salvando… / Rascunho salvo / Não foi possível salvar" no cabeçalho |
+| `Editor` | Estado global (`EditorView`), fila de salvamento, indicador "Salvando… / Rascunho salvo / Não foi possível salvar" no cabeçalho. **Cabeçalho da página (T87):** no rascunho recém-criado (`isNewDraft` da view com que a página abriu: rascunho, sem título e sem faixas) convida a criar ("Criar playlist / Uma música por dia, do seu jeito / Cole links…") e não pula enquanto se digita o primeiro título; fora dele diz "Editar playlist", o título salvo (ou "Playlist sem título") e a linha de estado (`editorStatusLine`: "Publicada · 6 faixas", "Rascunho · 3 faixas", "Removida"). Com o foco no campo Título o `h1` mantém o último valor, para a quebra de linha não empurrar o campo. A aba é "Editar playlist · Sereno". |
 | `PlaylistForm` | Seção "Sobre a playlist". Campos de calendário ficam `disabled` se `calendarEditable === false`, com a dica do motivo. |
 | `TrackEditor` | Faixa aberta: prévia do link, título, artista, link alternativo, bilhete (contador), letra e tradução (`disclosure--field`), ações (mover, remover) |
 | `TrackRow` | Faixa recolhida (`.track-editor--collapsed`). Clicar abre o `TrackEditor`; **só uma aberta por vez**. |

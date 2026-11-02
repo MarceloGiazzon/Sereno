@@ -597,3 +597,58 @@ describe("tema (T79)", () => {
     );
   });
 });
+
+describe("cabeçalho conforme o estado (T87)", () => {
+  const header = (html: string) =>
+    html.slice(
+      html.indexOf('<header class="stack"'),
+      html.indexOf("</header>", html.indexOf('<header class="stack"')),
+    );
+  const published = (title = "Dezembro") =>
+    makeView([makeTrack(1), makeTrack(2), makeTrack(3)], {
+      title,
+      status: "published",
+      slug: "dezembro-k7qx9m2p",
+      publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+    });
+
+  it("rascunho novo: o convite de sempre", () => {
+    const head = header(render(makeView([])));
+    expect(head).toContain("Criar playlist");
+    expect(head).toContain("Uma música por dia, do seu jeito");
+    expect(head.match(/<h1[ >]/g)).toHaveLength(1);
+  });
+
+  it("rascunho com faixas: sobretítulo, o título e “Rascunho · 3 faixas”", () => {
+    const head = header(render(makeView(undefined, { title: "Dezembro" })));
+    expect(head).toContain('<p class="eyebrow">Editar playlist</p>');
+    expect(head).toContain('<h1 class="display">Dezembro</h1>');
+    expect(head).toContain("Rascunho · 3 faixas");
+    expect(head).not.toContain("Criar playlist");
+  });
+
+  it("publicada: “Publicada · 3 faixas”, sem o convite", () => {
+    const head = header(render(published()));
+    expect(head).toContain("Editar playlist");
+    expect(head).toContain('<h1 class="display">Dezembro</h1>');
+    expect(head).toContain("Publicada · 3 faixas");
+    expect(head).not.toContain("Uma música por dia");
+  });
+
+  it("removida: “Removida”", () => {
+    const head = header(
+      render(makeView([makeTrack(1, { editable: false })], { status: "removed", title: "Dez" })),
+    );
+    expect(head).toContain("Removida · 1 faixa");
+  });
+
+  it("sem título (rascunho com faixas): “Playlist sem título”", () => {
+    expect(header(render(makeView()))).toContain('<h1 class="display">Playlist sem título</h1>');
+  });
+
+  it("o título com marcação sai escapado no h1", () => {
+    const head = header(render(published(`"><img src=x onerror=alert(1)> & <b>`)));
+    expect(head).not.toContain("<img");
+    expect(head).toContain("&quot;&gt;&lt;img src=x onerror=alert(1)&gt; &amp; &lt;b&gt;");
+  });
+});

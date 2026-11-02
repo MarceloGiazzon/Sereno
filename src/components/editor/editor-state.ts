@@ -202,6 +202,10 @@ export function canMove(tracks: EditorTrack[], id: string, direction: -1 | 1): b
 }
 
 /** O que falta para publicar, ou `null` se já dá. (O servidor confere de novo.) */
+/** Rascunho recém-criado: sem título e sem faixas. É quando o cabeçalho convida a criar. */
+export const isNewDraft = (view: EditorView): boolean =>
+  view.playlist.status === "draft" && view.playlist.title === "" && view.tracks.length === 0;
+
 export function publishBlocker(view: EditorView): "title" | "tracks" | null {
   if (view.playlist.title.trim() === "") return "title";
   if (view.tracks.length === 0) return "tracks";

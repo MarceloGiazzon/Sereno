@@ -19,9 +19,14 @@ test("cria, escreve o bilhete, publica e abre a página pública", async ({ page
     }).toPass({ timeout: 45_000 });
     editToken = new URL(page.url()).pathname.split("/").pop()!;
 
+    // O cabeçalho do rascunho novo convida a criar e não pula enquanto se digita o título (T87).
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Uma música por dia, do seu jeito");
+
     // Título.
     await page.getByLabel("Título").fill("Para a Bia");
     await expect(page.getByText("Rascunho salvo")).toBeVisible();
+    await expect(heading).toHaveText("Uma música por dia, do seu jeito");
 
     // A primeira faixa: cola o link, e o título e o artista chegam do oEmbed.
     await page
@@ -48,6 +53,8 @@ test("cria, escreve o bilhete, publica e abre a página pública", async ({ page
     const publicUrl = await open.getAttribute("href");
     expect(publicUrl).toMatch(/\/p\/para-a-bia-[a-z0-9]+$/);
     expect(publicUrl).not.toContain(editToken);
+    // Publicada, o cabeçalho passa a dizer o que ela é (T87).
+    await expect(heading).toHaveText("Para a Bia");
 
     // A página pública, num dia em que a faixa 1 já chegou (a data de início é a de hoje no
     // servidor; o relógio de teste põe a página bem depois).

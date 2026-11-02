@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = createT(getLocale(await headers()));
   // Fora dos buscadores (os cabeçalhos de `next.config.ts` já dizem o mesmo) e sem o token no título.
   return {
-    title: `${t("editor.create")} · ${t("app.name")}`,
+    title: `${t("editor.edit")} · ${t("app.name")}`,
     robots: { index: false, follow: false },
   };
 }
