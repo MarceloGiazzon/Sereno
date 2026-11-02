@@ -222,6 +222,7 @@ Use `extraHTTPHeaders: { "x-sereno-now": iso }` no contexto para controlar o tem
 | `reveal.spec.ts` | Relógio 12 h antes da faixa 3: o bilhete tem `.scramble__word` e algumas `.is-settled`; avançar o relógio para depois da liberação e recarregar mostra o texto completo |
 | `anti-spoiler.spec.ts` | Ver [07](07-seguranca-anti-spoiler.md#e2e-e2eanti-spoilerspects) |
 | `per-listener.spec.ts` | Sem cookie, mostra "Começar"; ao clicar, aparece a faixa 1; com o relógio + 1 dia, aparece a faixa 2 |
+| `listener-fold.spec.ts` | A dobra a 390×844 com toque e UA de iPhone: no dia 2 fixo e no presente já começado o botão de abrir termina antes de 844 px, os lembretes vêm depois da faixa do dia e a descrição só está em "Sobre esta playlist"; no dia 1 ela fica no cabeçalho; o cartão do iOS some com "Agora não" e isso persiste ao recarregar |
 | `open-buttons.spec.ts` | Com o user agent do Android, o 1º botão tem `href` começando com `intent://`; com o do iPhone, `youtube://`; o "Copiar link" copia (permissão de clipboard concedida) |
 | `ics.spec.ts` | `.ics` com `Content-Type` correto e N eventos futuros |
 | `a11y.spec.ts` | Opcional: `@axe-core/playwright`, sem violações sérias. **Só se a dependência for aprovada** em `DUVIDAS.md`. |
