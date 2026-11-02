@@ -27,6 +27,7 @@ import type { Executor } from "../repos/executor";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
+import * as repliesRepo from "../repos/replies";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { checkInvite } from "../security/invite";
@@ -34,6 +35,7 @@ import { hashToken, newToken } from "../security/tokens";
 import {
   epilogueReached,
   lockedUpTo,
+  MAX_EDITOR_REPLIES,
   noteLockedUpTo,
   toEditorView,
   type EditorView,
@@ -88,10 +90,12 @@ function assertNotRemoved(playlist: Playlist) {
 async function readView(x: Executor, playlist: Playlist, now: Date): Promise<EditorView> {
   const tracks = await tracksRepo.listByPlaylist(x, playlist.id);
   const ids = tracks.map((track) => track.id);
-  const [notes, textRows, listenerStarts] = await Promise.all([
+  const [notes, textRows, listenerStarts, replyItems, replyTotal] = await Promise.all([
     notesRepo.getMany(x, ids),
     textsRepo.getMany(x, ids),
     listenersRepo.listStarts(x, playlist.id),
+    repliesRepo.listByPlaylist(x, playlist.id, MAX_EDITOR_REPLIES),
+    repliesRepo.countByPlaylist(x, playlist.id),
   ]);
   const texts = new Map<string, TrackText[]>();
   for (const row of textRows) texts.set(row.trackId, [...(texts.get(row.trackId) ?? []), row]);
@@ -104,6 +108,8 @@ async function readView(x: Executor, playlist: Playlist, now: Date): Promise<Edi
     now,
     baseUrl: env().publicUrl,
     allowShortDays: env().ALLOW_SHORT_DAYS,
+    replies: { items: replyItems, total: replyTotal },
+    repliesBlocked: env().REPLIES_DISABLED,
   });
 }
 
@@ -215,6 +221,7 @@ export async function updatePlaylist(
     if (patch.epilogue !== undefined) {
       values.epilogue = blank(patch.epilogue) ? null : patch.epilogue;
     }
+    if (patch.repliesEnabled !== undefined) values.repliesEnabled = patch.repliesEnabled;
 
     const updated =
       Object.keys(values).length > 0
@@ -251,6 +258,31 @@ export async function deletePlaylist(token: string): Promise<void> {
     const playlist = await lockPlaylist(tx, token);
     assertNotRemoved(playlist);
     await playlistsRepo.remove(tx, playlist.id);
+  });
+}
+
+// --- Respostas ao bilhete (T78) ---
+
+/**
+ * Apaga uma resposta desta playlist; uma de outra playlist ou que já sumiu dá 404. Vale também na
+ * playlist removida pela moderação: apagar o que quem ouve escreveu não muda nada que é público.
+ */
+export async function deleteReply(token: string, replyId: string, now: Date): Promise<EditorView> {
+  return db.transaction(async (tx) => {
+    const playlist = await lockPlaylist(tx, token);
+    if (!UUID.test(replyId) || !(await repliesRepo.remove(tx, playlist.id, replyId))) {
+      throw notFound();
+    }
+    return readView(tx, playlist, now);
+  });
+}
+
+/** Apaga todas as respostas da playlist (inclusive as que a view não chegou a mostrar). */
+export async function deleteAllReplies(token: string, now: Date): Promise<EditorView> {
+  return db.transaction(async (tx) => {
+    const playlist = await lockPlaylist(tx, token);
+    await repliesRepo.removeAll(tx, playlist.id);
+    return readView(tx, playlist, now);
   });
 }
 

@@ -4,7 +4,7 @@ import { AppHeader } from "../layout/AppHeader";
 import type { MessageKey, TFunction } from "@/i18n";
 
 /** Data da última mudança no texto: muda junto com ele. */
-export const PRIVACY_UPDATED = "2026-11-01";
+export const PRIVACY_UPDATED = "2026-11-02";
 
 export type PrivacyOperator = {
   name: string | null;
@@ -25,6 +25,7 @@ const SECTIONS: readonly { id: string; title: MessageKey; items: readonly Messag
       "privacy.server.listener",
       "privacy.server.push",
       "privacy.server.reports",
+      "privacy.server.replies",
     ],
   },
   {

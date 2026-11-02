@@ -188,6 +188,7 @@ Lidas **somente** em `src/server/env.ts`, validadas com Zod na primeira chamada.
 | `OPERATOR_NAME` | não | vazio = a página `/privacidade` diz que o operador não se identificou | Nome de quem opera a instância (T69) |
 | `CONTACT_EMAIL` | não | vazio = sem contato na página | E-mail de contato da página `/privacidade` (T69); só vira `mailto:` com a forma de um endereço |
 | `ALLOW_SHORT_DAYS` | não | `0` | `1` permite `dayLengthSeconds` entre 60 e 86400 (demo) |
+| `REPLIES_DISABLED` | não | `0` | `1` bloqueia as respostas ao bilhete em toda a instância, mesmo nas playlists que as ligaram (T78) |
 | `SPOTIFY_OG_METADATA` | não | `1` | `0` desliga a leitura das meta tags da página do Spotify (artista) |
 | `RUN_MIGRATIONS_ON_START` | não | `0` | `1` aplica migrations no boot (Docker) |
 | `INTERNAL_SCHEDULER` | não | `1` fora da Vercel, `0` na Vercel | Roda os jobs (push, revalidação) dentro do processo |

@@ -38,6 +38,8 @@ export const playlists = pgTable(
     dayLengthSeconds: integer("day_length_seconds").notNull().default(86400),
     /** O epílogo (T76): um bilhete sem música, liberado no instante da posição N+1. */
     epilogue: text("epilogue"),
+    /** Quem ouve pode responder ao bilhete (T78). Vem desligado; o operador pode bloquear na instância. */
+    repliesEnabled: boolean("replies_enabled").notNull().default(false),
     status: playlistStatus("status").notNull().default("draft"),
     publishedAt: ts("published_at"),
     removedAt: ts("removed_at"),
@@ -161,6 +163,26 @@ export const reports = pgTable("reports", {
   resolvedAt: ts("resolved_at"),
 });
 
+/**
+ * Resposta de quem ouve a um bilhete já liberado (T78): só o texto e a hora. Sem nome, sem ouvinte,
+ * sem IP. Só o link de edição a lê; nunca vai para a página pública.
+ */
+export const replies = pgTable(
+  "replies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trackId: uuid("track_id")
+      .notNull()
+      .references(() => tracks.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("replies_track_idx").on(t.trackId),
+    check("replies_body_length", sql`char_length(${t.body}) between 1 and 600`),
+  ],
+);
+
 export const instanceSettings = pgTable("instance_settings", {
   key: text("key").primaryKey(), // ex.: "vapid"
   value: jsonb("value").notNull(),
@@ -172,4 +194,5 @@ export type Track = typeof tracks.$inferSelect;
 export type TrackNote = typeof trackNotes.$inferSelect;
 export type TrackText = typeof trackTexts.$inferSelect;
 export type Listener = typeof listeners.$inferSelect;
+export type Reply = typeof replies.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;

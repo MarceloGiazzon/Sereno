@@ -64,6 +64,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 | `POST /api/playlists`, importar e duplicar (somados) | 10 por hora |
 | `POST /api/links/resolve` e adicionar faixa | 60 por hora |
 | `POST /api/reports` | 5 por hora |
+| `POST /api/p/:slug/tracks/:position/reply` | 5 por hora |
 | `POST /api/p/:slug/start` | 30 por hora |
 | `POST /api/p/:slug/push` | 20 por hora |
 
@@ -125,6 +126,8 @@ type EditorView = {
     epilogue: string;                   // T76: "" se não houver
     epilogueReleaseAt: string | null;   // o instante da posição N+1; null sem faixas
     epilogueEditable: boolean;          // falso depois que chegou para alguém
+    repliesEnabled: boolean;            // T78: a chave de quem cria (vem desligada)
+    repliesBlocked: boolean;            // T78: REPLIES_DISABLED=1 na instância
   };
   tracks: Array<{
     id: string; position: number;
@@ -140,6 +143,11 @@ type EditorView = {
     phase: "locked" | "revealing" | "released";   // para um ouvinte hipotético que começou no primeiro dia
     editable: boolean;                  // link, bilhete, título, artista, mover e remover
   }>;
+  // T78: as respostas ao bilhete, a mais nova primeiro (no máximo 200); `total` conta todas.
+  replies: {
+    total: number;
+    items: Array<{ id: string; trackId: string; position: number; body: string; createdAt: string }>;
+  };
   limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
 };
@@ -160,6 +168,7 @@ z.object({
   calendarMode: z.enum(["fixed", "per_listener"]),
   dayLengthSeconds: z.number().int(),   // 86400, ou 60..86400 se ALLOW_SHORT_DAYS
   epilogue: z.string().max(600).nullable(),   // T76; em branco vira null
+  repliesEnabled: z.boolean(),          // T78: quem ouve pode responder ao bilhete
 }).partial().strict()
 ```
 
@@ -229,6 +238,12 @@ Saída: `EditorView` (com `publicUrl`).
 ### `DELETE /api/edit/:token`
 
 - Apaga a playlist e tudo em cascata. Saída: **204**. O editor chama esta rota pelo botão "Apagar playlist" (T56), que pede o título; numa playlist removida pela moderação responde `GONE`.
+
+### `DELETE /api/edit/:token/replies/:replyId` e `DELETE /api/edit/:token/replies` (T78)
+
+- Apagam uma resposta ao bilhete ou todas as da playlist. Saída: `EditorView`.
+- Uma resposta de outra playlist, que já sumiu ou com id fora do formato: 404. Valem também na playlist removida pela moderação (apagar o que quem ouve escreveu não muda nada público).
+- Ligar e desligar as respostas é o campo `repliesEnabled` do `PATCH /api/edit/:token`. Desligar não apaga as que já chegaram.
 
 ### `GET /api/edit/:token/export`: a playlist em arquivo (T72)
 
@@ -325,6 +340,15 @@ Saída **201** `{ "ok": true }`.
 ### `DELETE /api/p/:slug/push`
 
 Entrada: `{ endpoint }`. Saída 204. Remove só a assinatura desta playlist; as outras do mesmo aparelho ficam. Quem chama (o `NotifyButton`) só cancela a assinatura do navegador se nenhuma outra playlist do aparelho a usa.
+
+### `POST /api/p/:slug/tracks/:position/reply`: responder ao bilhete (T78)
+
+Entrada: `{ "body": string(1..600) }`. Saída 201 `{ "ok": true }`.
+
+- `body` sai aparado; vazio ou só espaços, mais de 600 caracteres, o caractere nulo ou campo desconhecido: 400. Não há nome nem conta, e o servidor não guarda nada de quem escreveu (nem IP nem ouvinte).
+- Só para faixa **liberada** para quem responde: o servidor decide pela hora dele e, no modo presente, pelo início do ouvinte do cookie. Faixa fechada, em revelação ou inexistente, posição fora do formato, modo presente sem cookie, rascunho, slug inexistente, a chave `repliesEnabled` desligada (o padrão) ou `REPLIES_DISABLED=1` na instância: o mesmo **404**, sem confirmar que a faixa existe. Playlist removida: 410.
+- 5 por hora por IP, contando toda tentativa (a recusada também). Pedido que nasceu em outro site: 403.
+- A resposta **nunca** aparece para o ouvinte: a `ListenerView` só leva `repliesOpen` (a chave ligada e a instância sem bloqueio), para a página mostrar o formulário. Só a `EditorView` lê as respostas. Não há aviso por push para quem cria.
 
 ### `POST /api/reports`
 

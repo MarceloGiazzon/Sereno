@@ -57,6 +57,11 @@ export type ListenerView =
       tracks: ListenerTrack[];
       epilogue?: ListenerEpilogue;
       serverNow: string;
+      /**
+       * Quem ouve pode responder ao bilhete das faixas liberadas (T78). É só a chave: as respostas
+       * nunca entram nesta view, e o servidor confere a hora de novo ao receber cada uma.
+       */
+      repliesOpen: boolean;
     };
 
 export interface ListenerInput {
@@ -66,6 +71,8 @@ export interface ListenerInput {
   texts: Map<string, TrackText[]>; // por trackId
   listenerStartedAt: Date | null;
   now: Date;
+  /** `REPLIES_DISABLED=1`: as respostas ficam fechadas mesmo com a chave da playlist ligada. */
+  repliesBlocked?: boolean;
 }
 
 export function calendarConfigOf(playlist: Playlist): CalendarConfig {
@@ -195,6 +202,7 @@ export function toListenerView(input: ListenerInput): ListenerView {
     playlist: toPublicPlaylist(playlist, tracks.length, releasedCount),
     tracks: out,
     serverNow,
+    repliesOpen: playlist.repliesEnabled && input.repliesBlocked !== true,
   };
   const epilogue = epilogueOf(playlist, tracks.length, listenerStartedAt, now);
   if (epilogue) view.epilogue = epilogue;

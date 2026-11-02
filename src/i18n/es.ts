@@ -131,6 +131,19 @@ export const messages: Dictionary = {
   "report.error": "No se pudo enviar ahora. Inténtalo de nuevo.",
   "report.errorLimit": "Demasiados intentos por ahora. Inténtalo de nuevo en un rato.",
   "report.errorGone": "Esta playlist ya fue eliminada.",
+  "reply.open": "Responder a la nota",
+  "reply.label": "Tu respuesta",
+  "reply.lead": "Solo quien creó la playlist la lee. No va tu nombre ni nada que diga quién eres.",
+  "reply.count": "{n} / {max}",
+  "reply.send": "Enviar respuesta",
+  "reply.sending": "Enviando…",
+  "reply.cancel": "Cancelar",
+  "reply.done": "Respuesta enviada. Solo quien creó la playlist la va a leer.",
+  "reply.again": "Escribir otra",
+  "reply.error": "No se pudo enviar ahora. Inténtalo de nuevo.",
+  "reply.errorLimit": "Demasiadas respuestas por ahora. Inténtalo de nuevo en un rato.",
+  "reply.errorClosed": "Las respuestas de esta playlist están cerradas.",
+  "reply.errorGone": "Esta playlist ya fue eliminada.",
   "preview.title": "Vista previa",
   "preview.hint": "Solo tú ves esto: la página como estaría cuando llega la canción {n}.",
   "preview.slider": "Día de la vista previa",
@@ -330,6 +343,25 @@ export const messages: Dictionary = {
   "editor.duplicating": "Duplicando…",
   "editor.duplicateHint":
     "Crea un borrador nuevo con las mismas canciones y notas, con su propio enlace de edición.",
+  "editor.repliesSection": "Respuestas a la nota",
+  "editor.repliesLead":
+    "Quien escucha puede escribir una respuesta a las canciones que ya llegaron. Solo este enlace de edición las lee: nada aparece en la página de la playlist, y no viene el nombre de quien escribió.",
+  "editor.repliesOff": "Desactivadas",
+  "editor.repliesOffHint": "Nadie responde",
+  "editor.repliesOn": "Activadas",
+  "editor.repliesOnHint": "Quien escucha responde",
+  "editor.repliesBlocked":
+    "Quien cuida esta instancia desactivó las respuestas. Tu elección vuelve a valer si se reactivan.",
+  "editor.repliesNone": "Todavía no hay respuestas.",
+  "editor.repliesCount": "Respuestas: {n}",
+  "editor.repliesShown": "Se muestran las {n} más recientes.",
+  "editor.repliesTrack": "Canción {n} · {title}",
+  "editor.replyDelete": "Borrar",
+  "editor.replyDeleteLabel": "Borrar la respuesta de {when}",
+  "editor.repliesDeleteAll": "Borrar todas",
+  "editor.repliesDeleteAllConfirm": "¿Borrar todas las respuestas ({n})? No se puede deshacer.",
+  "editor.repliesConfirm": "Borrar",
+  "editor.repliesCancel": "Cancelar",
   "editor.deleteSection": "Eliminar la playlist",
   "editor.delete": "Eliminar playlist",
   "editor.deleteHint": "Elimina la playlist entera y el enlace de edición. No se puede deshacer.",
@@ -456,6 +488,8 @@ export const messages: Dictionary = {
     "De quien activa los avisos: la dirección del servicio de notificaciones del navegador, las claves que este entrega y el idioma de la interfaz. Solo existe si la persona lo activa, y desaparece cuando lo desactiva.",
   "privacy.server.reports":
     "De las denuncias: el motivo y el texto opcional que escribió la persona. No guardan quién denunció.",
+  "privacy.server.replies":
+    "De las respuestas a la nota, cuando quien creó la playlist las activa: solo el texto y la hora. Sin nombre ni nada que diga quién escribió. Solo quien tiene el enlace de edición las lee, y puede borrar una o todas.",
   "privacy.server.never":
     "No hay cuenta, correo, teléfono ni cookies de publicidad o de estadística. La IP se lee en el momento, solo en memoria, para limitar abusos, y no va a la base de datos. El proveedor de alojamiento puede registrar los accesos (ver más abajo).",
   "privacy.device.title": "Qué queda en tu dispositivo",
@@ -484,7 +518,7 @@ export const messages: Dictionary = {
   "privacy.time.title": "Por cuánto tiempo",
   "privacy.time.keep": "No hay borrado automático: los datos quedan mientras exista la playlist.",
   "privacy.time.delete":
-    "Quien creó la playlist puede borrarla en cualquier momento en el editor, y desaparece todo de una vez: canciones, mensajes, letras, registros de quien escuchó y avisos.",
+    "Quien creó la playlist puede borrarla en cualquier momento en el editor, y desaparece todo de una vez: canciones, mensajes, letras, respuestas, registros de quien escuchó y avisos.",
   "privacy.time.moderation":
     "El operador puede retirar una playlist denunciada. Deja de abrirse para quien escucha, pero el contenido sigue guardado para que lo vea quien la creó.",
   "privacy.time.backups":

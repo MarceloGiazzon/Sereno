@@ -87,6 +87,7 @@ const view = (over: Partial<Extract<ListenerView, { kind: "ready" }>> = {}): Lis
   kind: "ready",
   playlist,
   serverNow: SERVER_NOW,
+  repliesOpen: false,
   tracks: [
     released(1),
     released(2),

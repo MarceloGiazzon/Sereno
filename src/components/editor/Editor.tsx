@@ -26,6 +26,7 @@ import { PlaylistForm } from "./PlaylistForm";
 import { rememberPlaylist } from "./myPlaylistsStore";
 import { fieldKey } from "./save-queue";
 import { PlaylistFile } from "./PlaylistFile";
+import { Replies } from "./Replies";
 import { SharePanel } from "./SharePanel";
 import { TrackList } from "./TrackList";
 import { useSaveQueue } from "./useSaveQueue";
@@ -173,6 +174,8 @@ export function Editor({
         </section>
 
         {published ? <SharePanel /> : null}
+
+        <Replies />
 
         <PlaylistFile />
 

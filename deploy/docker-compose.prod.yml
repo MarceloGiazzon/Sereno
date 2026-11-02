@@ -30,6 +30,7 @@ services:
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       ALLOW_SHORT_DAYS: ${ALLOW_SHORT_DAYS:-0}
+      REPLIES_DISABLED: ${REPLIES_DISABLED:-0}
 
   caddy:
     image: caddy:2-alpine

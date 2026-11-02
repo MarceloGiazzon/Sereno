@@ -16,6 +16,8 @@ const schema = z.object({
   OPERATOR_NAME: z.string().trim().max(120).optional(),
   CONTACT_EMAIL: z.string().trim().max(200).optional(),
   ALLOW_SHORT_DAYS: bool,
+  /** `1` bloqueia as respostas ao bilhete em toda a instância, mesmo nas playlists que as ligaram (T78). */
+  REPLIES_DISABLED: bool,
   SPOTIFY_OG_METADATA: z
     .enum(["0", "1"])
     .default("1")

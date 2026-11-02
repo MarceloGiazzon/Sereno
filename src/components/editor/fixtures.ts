@@ -34,6 +34,7 @@ export function makeTrack(n: number, over: Partial<EditorTrack> = {}): EditorTra
 export function makeView(
   tracks: EditorTrack[] = [makeTrack(1), makeTrack(2), makeTrack(3)],
   playlist: Partial<EditorView["playlist"]> = {},
+  replies: EditorView["replies"] = { total: 0, items: [] },
 ): EditorView {
   return {
     playlist: {
@@ -54,9 +55,12 @@ export function makeView(
       epilogue: "",
       epilogueReleaseAt: null,
       epilogueEditable: true,
+      repliesEnabled: false,
+      repliesBlocked: false,
       ...playlist,
     },
     tracks,
+    replies,
     limits: { maxTracks: 60, maxNote: 600, maxEpilogue: 600 },
     allowShortDays: false,
   };

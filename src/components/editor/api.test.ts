@@ -26,6 +26,8 @@ describe("editorApi", () => {
     await api.reorder(["a", "b"]);
     await api.publish();
     await api.deletePlaylist();
+    await api.deleteReply("r-1");
+    await api.deleteAllReplies();
     const sent = doFetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`);
     expect(sent).toEqual([
       `GET /api/edit/${TOKEN}`,
@@ -36,6 +38,8 @@ describe("editorApi", () => {
       `PUT /api/edit/${TOKEN}/tracks/order`,
       `POST /api/edit/${TOKEN}/publish`,
       `DELETE /api/edit/${TOKEN}`,
+      `DELETE /api/edit/${TOKEN}/replies/r-1`,
+      `DELETE /api/edit/${TOKEN}/replies`,
     ]);
   });
 

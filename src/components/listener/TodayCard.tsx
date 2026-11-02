@@ -6,6 +6,8 @@ import { langLabel, type ListenerFormat } from "./format";
 import { LyricsTabs } from "./LyricsTabs";
 import { OpenButtons } from "./OpenButtons";
 import { buildOpenLabels } from "./open-state";
+import type { ReplyLabels } from "./reply-state";
+import { ReplyForm } from "./ReplyForm";
 
 type Released = Extract<ListenerTrack, { phase: "released" }>;
 
@@ -20,12 +22,15 @@ export function TodayCard({
   today,
   t,
   fmt,
+  reply,
 }: {
   slug: string;
   track: Released;
   creatorName: string | null;
   /** "Hoje" (a faixa chegou há menos de um dia) ou "Última faixa". */
   today: boolean;
+  /** Os textos de "Responder ao bilhete", só quando as respostas estão abertas (T78). */
+  reply?: ReplyLabels;
   t: TFunction;
   fmt: ListenerFormat;
 }) {
@@ -57,6 +62,15 @@ export function TodayCard({
           <blockquote className="note">{track.note}</blockquote>
           {creatorName ? <figcaption className="note__by">— {creatorName}</figcaption> : null}
         </figure>
+      ) : null}
+
+      {track.note && reply ? (
+        <ReplyForm
+          key={`reply-${track.position}`}
+          slug={slug}
+          position={track.position}
+          labels={reply}
+        />
       ) : null}
 
       {/* `key` por faixa: quando a próxima chega, o estado desta (banner, aba escolhida) não passa

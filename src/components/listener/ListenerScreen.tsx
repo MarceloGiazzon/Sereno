@@ -10,6 +10,7 @@ import { createListenerFormat, isLatestToday } from "./format";
 import { InAppNotice } from "./InAppNotice";
 import { NextCard } from "./NextCard";
 import { PlaylistHero } from "./PlaylistHero";
+import { replyLabels } from "./reply-state";
 import { reportLabels } from "./report-state";
 import { ReportLink } from "./ReportLink";
 import { StartButton } from "./StartButton";
@@ -124,6 +125,7 @@ export function ListenerScreen({
             today={today}
             t={t}
             fmt={fmt}
+            reply={!preview && view.repliesOpen ? replyLabels(t) : undefined}
           />
         ) : null}
 

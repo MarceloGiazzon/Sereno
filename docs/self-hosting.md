@@ -86,9 +86,10 @@ A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compos
 | `CONTACT_EMAIL`       | vazio = "o operador não informou um contato"              | E-mail para dúvidas e pedidos sobre dados pessoais (LGPD), que a página `/privacidade` mostra. Preencha antes de divulgar a instância            |
 | `CRON_SECRET`         | —                                                         | Só no caminho B (veja acima). No A não é preciso: os jobs rodam dentro do app                                                                    |
 | `ALLOW_SHORT_DAYS`    | `0`                                                       | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo)                                             |
+| `REPLIES_DISABLED`    | `0`                                                       | `1` bloqueia em toda a instância as respostas ao bilhete, que quem cria pode ligar por playlist (vêm desligadas). Útil se você não quer moderar texto de ouvinte |
 | `SPOTIFY_OG_METADATA` | `1`                                                       | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa                                                 |
 
-**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL` e `ALLOW_SHORT_DAYS`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
+**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL`, `ALLOW_SHORT_DAYS` e `REPLIES_DISABLED`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
 
 ---
 

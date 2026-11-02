@@ -56,6 +56,7 @@ const view: ListenerView = {
   kind: "ready",
   playlist,
   serverNow: "2026-12-01T12:00:00.000Z",
+  repliesOpen: false,
   tracks: [
     released,
     { position: 2, phase: "revealing", releaseAt: "2026-12-02T11:00:00.000Z", reveal: null },

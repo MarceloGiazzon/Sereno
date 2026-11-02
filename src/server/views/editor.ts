@@ -12,7 +12,7 @@ import {
 } from "../../core/calendar";
 import { MAX_EPILOGUE, MAX_NOTE, MAX_TRACKS } from "../../core/limits";
 import { spotifyUrl, youtubeUrl } from "../../core/links";
-import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
+import type { Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
 import { calendarConfigOf } from "./listener";
 
 export interface EditorTrack {
@@ -33,6 +33,15 @@ export interface EditorTrack {
   editable: boolean; // link, bilhete, título, artista, mover e remover
   /** O bilhete ainda pode mudar: falso desde que a revelação começou para alguém (D-021). */
   noteEditable: boolean;
+}
+
+/** Uma resposta de quem ouve (T78). Sem nada de quem escreveu: o servidor também não sabe. */
+export interface EditorReply {
+  id: string;
+  trackId: string;
+  position: number;
+  body: string;
+  createdAt: string; // ISO
 }
 
 export interface EditorView {
@@ -57,8 +66,14 @@ export interface EditorView {
     epilogueReleaseAt: string | null;
     /** Falso depois que o epílogo chegou para alguém: trava como uma faixa liberada. */
     epilogueEditable: boolean;
+    /** A chave de quem cria: quem ouve pode responder ao bilhete (T78). */
+    repliesEnabled: boolean;
+    /** O operador bloqueou as respostas na instância (`REPLIES_DISABLED=1`): a chave não vale. */
+    repliesBlocked: boolean;
   };
   tracks: EditorTrack[];
+  /** As respostas, a mais nova primeiro (no máximo `MAX_EDITOR_REPLIES`); `total` conta todas. */
+  replies: { total: number; items: EditorReply[] };
   limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
 }
@@ -74,7 +89,14 @@ export interface EditorInput {
   /** `PUBLIC_URL`, sem a barra final. */
   baseUrl: string;
   allowShortDays: boolean;
+  /** As respostas que a view leva e quantas existem ao todo. Sem elas, nenhuma. */
+  replies?: { items: Reply[]; total: number };
+  /** `REPLIES_DISABLED=1`. */
+  repliesBlocked?: boolean;
 }
+
+/** Quantas respostas a `EditorView` leva: ela volta a cada salvamento, e não pode crescer sem fim. */
+export const MAX_EDITOR_REPLIES = 200;
 
 /**
  * As faixas até esta posição (inclusive) não podem mais ser editadas, nem movidas, nem removidas.
@@ -205,9 +227,30 @@ export function toEditorView(input: EditorInput): EditorView {
       epilogueEditable:
         playlist.status !== "removed" &&
         !epilogueReached(playlist, tracks.length, listenerStarts, now),
+      repliesEnabled: playlist.repliesEnabled,
+      repliesBlocked: input.repliesBlocked === true,
     },
     tracks: out,
+    replies: repliesOf(input.replies, tracks),
     limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE, maxEpilogue: MAX_EPILOGUE },
     allowShortDays: input.allowShortDays,
   };
+}
+
+function repliesOf(replies: EditorInput["replies"], tracks: Track[]): EditorView["replies"] {
+  if (!replies) return { total: 0, items: [] };
+  const positions = new Map(tracks.map((track) => [track.id, track.position]));
+  const items: EditorReply[] = [];
+  for (const reply of replies.items.slice(0, MAX_EDITOR_REPLIES)) {
+    const position = positions.get(reply.trackId);
+    if (position === undefined) continue; // de outra playlist: não deveria chegar aqui
+    items.push({
+      id: reply.id,
+      trackId: reply.trackId,
+      position,
+      body: reply.body,
+      createdAt: reply.createdAt.toISOString(),
+    });
+  }
+  return { total: replies.total, items };
 }

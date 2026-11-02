@@ -516,3 +516,60 @@ describe("epílogo (T76)", () => {
     expect(html).toContain("Adicionar o dia 2");
   });
 });
+
+describe("respostas ao bilhete (T78)", () => {
+  const HTML = `<img src=x onerror="alert(1)"><b>oi</b>`;
+  const at = "2026-12-01T12:00:00.000Z";
+
+  it("a chave vem desligada e, sem respostas, diz que não há nenhuma", () => {
+    const html = render(makeView());
+    expect(html).toContain("Respostas ao bilhete");
+    expect(html).toMatch(/<input type="radio" id="replies-off" name="replies-enabled" checked=""/);
+    expect(html).toContain("Nenhuma resposta ainda.");
+    expect(html).not.toContain("Apagar todas");
+    expect(html).not.toContain("desligou as respostas");
+  });
+
+  it("a resposta sai como texto (o HTML escapado), por faixa, com apagar uma e todas", () => {
+    const track = makeTrack(1, { title: "Primeira", phase: "released", editable: false });
+    const replies = {
+      total: 1,
+      items: [{ id: "r-1", trackId: track.id, position: 1, body: HTML, createdAt: at }],
+    };
+    const html = render(makeView([track, makeTrack(2)], { repliesEnabled: true }, replies));
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>oi</b>");
+    expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&lt;b&gt;oi&lt;/b&gt;");
+    expect(html).toContain("Faixa 1 · Primeira");
+    expect(html).toContain("Respostas: 1");
+    expect(html).toContain(">Apagar<");
+    expect(html).toContain("Apagar todas");
+    expect(html).toMatch(/<input type="radio" id="replies-on" name="replies-enabled" checked=""/);
+  });
+
+  it("com a instância bloqueada, avisa; com mais respostas que a view leva, diz quantas mostra", () => {
+    const track = makeTrack(1);
+    const items = [0, 1].map((i) => ({
+      id: `r-${i}`,
+      trackId: track.id,
+      position: 1,
+      body: `resposta ${i}`,
+      createdAt: at,
+    }));
+    const html = render(makeView([track], { repliesBlocked: true }, { total: 5, items }));
+    expect(html).toContain("Quem cuida desta instância desligou as respostas.");
+    expect(html).toContain("Mostrando as 2 mais recentes.");
+    expect(html).toContain("Respostas: 5");
+  });
+
+  it("na playlist removida a chave não muda, mas as respostas ainda se apagam", () => {
+    const track = makeTrack(1);
+    const replies = {
+      total: 1,
+      items: [{ id: "r", trackId: track.id, position: 1, body: "x", createdAt: at }],
+    };
+    const html = render(makeView([track], { status: "removed" }, replies));
+    expect(html.match(/<input[^>]*id="replies-off"[^>]*>/)?.[0]).toContain(`disabled=""`);
+    expect(html).toContain("Apagar todas");
+  });
+});

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Playlist, Track, TrackNote, TrackText } from "../db/schema";
+import type { Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
 import {
   epilogueReached,
   lockedUpTo,
+  MAX_EDITOR_REPLIES,
   noteLockedUpTo,
   toEditorView,
   type EditorInput,
@@ -26,6 +27,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   calendarMode: "fixed",
   dayLengthSeconds: 86_400,
   epilogue: null,
+  repliesEnabled: false,
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -133,6 +135,8 @@ describe("toEditorView · a playlist", () => {
       epilogue: "",
       epilogueReleaseAt: "2026-12-02T00:00:00.000Z",
       epilogueEditable: true,
+      repliesEnabled: false,
+      repliesBlocked: false,
     });
     for (const status of ["draft", "removed"] as const) {
       expect(
@@ -347,5 +351,59 @@ describe("editable e lockedUpTo", () => {
         (t) => !t.editable,
       ),
     ).toBe(true);
+  });
+});
+
+describe("toEditorView · respostas ao bilhete (T78)", () => {
+  const replyRow = (i: number, trackId: string): Reply => ({
+    id: `reply-${i}`,
+    trackId,
+    body: `resposta ${i}`,
+    createdAt: new Date(T0 + i * 1000),
+  });
+
+  it("sem respostas: total 0 e lista vazia; a chave e o bloqueio da instância vêm à parte", () => {
+    const view = toEditorView(input(2));
+    expect(view.replies).toEqual({ total: 0, items: [] });
+    expect(view.playlist).toMatchObject({ repliesEnabled: false, repliesBlocked: false });
+    const on = toEditorView(
+      input(2, { playlist: playlist({ repliesEnabled: true }), repliesBlocked: true }),
+    );
+    expect(on.playlist).toMatchObject({ repliesEnabled: true, repliesBlocked: true });
+  });
+
+  it("cada resposta leva id, faixa, posição, texto e hora; a de outra playlist fica de fora", () => {
+    const view = toEditorView(
+      input(2, {
+        replies: {
+          items: [replyRow(2, "track-2"), replyRow(1, "track-1"), replyRow(3, "outra")],
+          total: 3,
+        },
+      }),
+    );
+    expect(view.replies.total).toBe(3);
+    expect(view.replies.items).toEqual([
+      {
+        id: "reply-2",
+        trackId: "track-2",
+        position: 2,
+        body: "resposta 2",
+        createdAt: new Date(T0 + 2000).toISOString(),
+      },
+      {
+        id: "reply-1",
+        trackId: "track-1",
+        position: 1,
+        body: "resposta 1",
+        createdAt: new Date(T0 + 1000).toISOString(),
+      },
+    ]);
+  });
+
+  it(`leva no máximo ${MAX_EDITOR_REPLIES} respostas, e o total conta todas`, () => {
+    const items = Array.from({ length: MAX_EDITOR_REPLIES + 5 }, (_, i) => replyRow(i, "track-1"));
+    const view = toEditorView(input(1, { replies: { items, total: items.length } }));
+    expect(view.replies.items).toHaveLength(MAX_EDITOR_REPLIES);
+    expect(view.replies.total).toBe(MAX_EDITOR_REPLIES + 5);
   });
 });

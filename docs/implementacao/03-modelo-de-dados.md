@@ -6,7 +6,8 @@ Banco: **PostgreSQL 17**. ORM: **Drizzle**. Migrations geradas por `drizzle-kit 
 
 ```
 playlists 1───* tracks 1───1 track_notes
-    │              └───* track_texts   (lyrics | translation | chords, um de cada por faixa)
+    │              ├───* track_texts   (lyrics | translation | chords, um de cada por faixa)
+    │              └───* replies       (respostas ao bilhete, T78)
     ├───* listeners       (modo presente)
     ├───* push_subscriptions ───? listeners
     └───* reports
@@ -44,6 +45,7 @@ export const playlists = pgTable("playlists", {
   calendarMode: calendarMode("calendar_mode").notNull().default("fixed"),
   dayLengthSeconds: integer("day_length_seconds").notNull().default(86400),
   epilogue: text("epilogue"),   // T76: bilhete sem música no instante da posição N+1; null = sem epílogo
+  repliesEnabled: boolean("replies_enabled").notNull().default(false), // T78: quem ouve responde
   status: playlistStatus("status").notNull().default("draft"),
   publishedAt: ts("published_at"),
   removedAt: ts("removed_at"),
@@ -137,6 +139,18 @@ export const reports = pgTable("reports", {
   resolvedAt: ts("resolved_at"),
 });
 
+// T78: resposta de quem ouve a um bilhete já liberado. Só o texto e a hora: sem nome, sem ouvinte,
+// sem IP. Só o link de edição lê; apagar a faixa ou a playlist apaga as respostas.
+export const replies = pgTable("replies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  trackId: uuid("track_id").notNull().references(() => tracks.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),                // 1..600, aparado
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  index("replies_track_idx").on(t.trackId),
+  check("replies_body_length", sql`char_length(${t.body}) between 1 and 600`),
+]);
+
 export const instanceSettings = pgTable("instance_settings", {
   key: text("key").primaryKey(),               // ex.: "vapid"
   value: jsonb("value").notNull(),
@@ -148,6 +162,7 @@ export type Track = typeof tracks.$inferSelect;
 export type TrackNote = typeof trackNotes.$inferSelect;
 export type TrackText = typeof trackTexts.$inferSelect;
 export type Listener = typeof listeners.$inferSelect;
+export type Reply = typeof replies.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 ```
 
@@ -248,6 +263,7 @@ O banco não verifica estas regras, então os serviços precisam verificar.
 4. **Sempre que `body` mudar, recalcule tudo** com `prepareNote()`: `tokens`, `initialOrder`, `settleOrder` e `tokenIds`.
 5. **`updated_at`:** atualize manualmente em cada `update` (`updatedAt: new Date()`).
 6. **Playlist `removed`:** responde 410 ao ouvinte e não aparece em nada. Só o `/admin` reverte.
+7. **Resposta ao bilhete (T78):** só se grava para uma faixa **liberada** para quem responde (a hora do servidor e, no modo presente, o início do ouvinte do cookie), com `replies_enabled` ligado e sem `REPLIES_DISABLED=1`. Nunca entra na `ListenerView`; só a `EditorView` a lê.
 
 ## Dados de exemplo (seed de desenvolvimento)
 

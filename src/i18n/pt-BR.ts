@@ -130,6 +130,19 @@ export const messages = {
   "report.error": "Não foi possível enviar agora. Tente de novo.",
   "report.errorLimit": "Muitas tentativas por agora. Tente de novo daqui a pouco.",
   "report.errorGone": "Esta playlist já foi removida.",
+  "reply.open": "Responder ao bilhete",
+  "reply.label": "Sua resposta",
+  "reply.lead": "Só quem criou a playlist lê. Não vai o seu nome nem nada que diga quem você é.",
+  "reply.count": "{n} / {max}",
+  "reply.send": "Enviar resposta",
+  "reply.sending": "Enviando…",
+  "reply.cancel": "Cancelar",
+  "reply.done": "Resposta enviada. Só quem criou a playlist vai ler.",
+  "reply.again": "Escrever outra",
+  "reply.error": "Não foi possível enviar agora. Tente de novo.",
+  "reply.errorLimit": "Muitas respostas por agora. Tente de novo daqui a pouco.",
+  "reply.errorClosed": "As respostas desta playlist estão fechadas.",
+  "reply.errorGone": "Esta playlist já foi removida.",
   "preview.title": "Prévia",
   "preview.hint": "Só você vê isto: a página como estaria quando a faixa {n} está chegando.",
   "preview.slider": "Dia da prévia",
@@ -326,6 +339,25 @@ export const messages = {
   "editor.duplicating": "Duplicando…",
   "editor.duplicateHint":
     "Cria um rascunho novo com as mesmas faixas e bilhetes, num link de edição só dele.",
+  "editor.repliesSection": "Respostas ao bilhete",
+  "editor.repliesLead":
+    "Quem ouve pode escrever uma resposta às faixas que já chegaram. Só este link de edição lê: nada aparece na página da playlist, e não vem o nome de quem escreveu.",
+  "editor.repliesOff": "Desligadas",
+  "editor.repliesOffHint": "Ninguém responde",
+  "editor.repliesOn": "Ligadas",
+  "editor.repliesOnHint": "Quem ouve responde",
+  "editor.repliesBlocked":
+    "Quem cuida desta instância desligou as respostas. A sua escolha volta a valer se elas forem religadas.",
+  "editor.repliesNone": "Nenhuma resposta ainda.",
+  "editor.repliesCount": "Respostas: {n}",
+  "editor.repliesShown": "Mostrando as {n} mais recentes.",
+  "editor.repliesTrack": "Faixa {n} · {title}",
+  "editor.replyDelete": "Apagar",
+  "editor.replyDeleteLabel": "Apagar a resposta de {when}",
+  "editor.repliesDeleteAll": "Apagar todas",
+  "editor.repliesDeleteAllConfirm": "Apagar todas as respostas ({n})? Não dá para desfazer.",
+  "editor.repliesConfirm": "Apagar",
+  "editor.repliesCancel": "Cancelar",
   "editor.deleteSection": "Apagar a playlist",
   "editor.delete": "Apagar playlist",
   "editor.deleteHint": "Apaga a playlist inteira e o link de edição. Não dá para desfazer.",
@@ -450,6 +482,8 @@ export const messages = {
     "De quem ativa os avisos: o endereço do serviço de notificação do navegador, as chaves que ele fornece e a língua da interface. Só existe se a pessoa ativar, e some quando ela desativa.",
   "privacy.server.reports":
     "Das denúncias: o motivo e o texto opcional que a pessoa escreveu. Não guardam quem denunciou.",
+  "privacy.server.replies":
+    "Das respostas ao bilhete, quando quem criou as liga: só o texto e a hora. Sem nome nem nada que diga quem escreveu. Só quem tem o link de edição lê, e pode apagar uma ou todas.",
   "privacy.server.never":
     "Não há conta, e-mail, telefone, cookie de publicidade ou de estatística. O IP é lido na hora, só em memória, para limitar abusos, e não vai para o banco. O provedor de hospedagem pode registrar acessos (veja mais abaixo).",
   "privacy.device.title": "O que fica no seu aparelho",
@@ -478,7 +512,7 @@ export const messages = {
   "privacy.time.title": "Por quanto tempo",
   "privacy.time.keep": "Não há apagamento automático: os dados ficam enquanto a playlist existir.",
   "privacy.time.delete":
-    "Quem criou apaga a playlist a qualquer momento no editor, e some tudo dela de uma vez: faixas, bilhetes, letras, registros de quem ouviu e avisos.",
+    "Quem criou apaga a playlist a qualquer momento no editor, e some tudo dela de uma vez: faixas, bilhetes, letras, respostas, registros de quem ouviu e avisos.",
   "privacy.time.moderation":
     "O operador pode remover uma playlist denunciada. Ela deixa de abrir para quem ouve, mas o conteúdo continua guardado para quem criou ver.",
   "privacy.time.backups":

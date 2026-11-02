@@ -7,6 +7,7 @@ import {
   MAX_EPILOGUE,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
+  MAX_REPLY,
   MAX_REPORT_DETAILS,
   MAX_TRACKS,
   MAX_TRACK_ARTIST,
@@ -90,6 +91,8 @@ export const playlistPatch = z
     calendarMode: z.enum(["fixed", "per_listener"]),
     dayLengthSeconds: z.number().int().min(60).max(86_400),
     epilogue: text(MAX_EPILOGUE).nullable(),
+    /** Quem ouve pode responder ao bilhete (T78). */
+    repliesEnabled: z.boolean(),
   })
   .partial()
   .superRefine((value, ctx) => {
@@ -140,6 +143,11 @@ export const reportBody = z.strictObject({
   details: text(MAX_REPORT_DETAILS).nullish(),
 });
 
+/** `POST /api/p/:slug/tracks/:position/reply`: o texto sai aparado e não pode ficar vazio. */
+export const replyBody = z.strictObject({
+  body: text(MAX_REPLY).refine((value) => value.trim() !== "", "a resposta não pode ficar vazia"),
+});
+
 /** `POST /api/admin/playlists/:id`. Só `resolve-report` leva `reportId`. */
 export const adminAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("remove") }),
@@ -164,4 +172,5 @@ export const touchesCalendar = (patch: PlaylistPatch): boolean =>
 export type AddTrackInput = z.infer<typeof addTrackBody>;
 export type TrackPatch = z.infer<typeof trackPatch>;
 export type ReportInput = z.infer<typeof reportBody>;
+export type ReplyInput = z.infer<typeof replyBody>;
 export type AdminAction = z.infer<typeof adminAction>;

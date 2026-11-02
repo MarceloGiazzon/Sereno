@@ -29,6 +29,7 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   calendarMode: "fixed",
   dayLengthSeconds: 86_400,
   epilogue: null,
+  repliesEnabled: false,
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,
@@ -288,7 +289,7 @@ describe("toListenerView: formato exato de cada fase", () => {
 
   it("a playlist pública tem só os campos públicos", () => {
     const view = toListenerView(buildInput(5, { now: new Date("2026-12-02T15:00:00Z") }));
-    expect(sortedKeys(view)).toEqual(["kind", "playlist", "serverNow", "tracks"]);
+    expect(sortedKeys(view)).toEqual(["kind", "playlist", "repliesOpen", "serverNow", "tracks"]);
     expect(view.playlist).toEqual({
       slug: "doze-cancoes-k7qx9m2p",
       title: "Doze canções",
@@ -774,5 +775,26 @@ describe("toListenerView: epílogo (T76)", () => {
     expect(view.playlist.trackCount).toBe(3);
     expect(view.playlist.releasedCount).toBe(3);
     expect(view.playlist.finished).toBe(true);
+  });
+});
+
+describe("toListenerView · respostas ao bilhete (T78)", () => {
+  const now = new Date("2026-12-02T15:00:00Z");
+
+  it("repliesOpen segue a chave da playlist e o bloqueio da instância", () => {
+    const ready = (view: ReturnType<typeof toListenerView>) =>
+      view.kind === "ready" ? view.repliesOpen : "needs-start";
+    expect(ready(toListenerView(buildInput(3, { now })))).toBe(false);
+    const on = buildInput(3, { now, playlist: { repliesEnabled: true } });
+    expect(ready(toListenerView(on))).toBe(true);
+    expect(ready(toListenerView({ ...on, repliesBlocked: true }))).toBe(false);
+  });
+
+  it("o modo presente sem início não diz nada das respostas", () => {
+    const view = toListenerView(
+      buildInput(3, { now, playlist: { repliesEnabled: true, calendarMode: "per_listener" } }),
+    );
+    expect(view.kind).toBe("needs-start");
+    expect("repliesOpen" in view).toBe(false);
   });
 });

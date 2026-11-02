@@ -45,6 +45,9 @@ describe("/privacidade", () => {
     expect(html).toContain("O Sereno não tem conta, anúncio nem estatística de uso.");
     expect(html).toContain("impressão digital irreversível, nunca o próprio link");
     expect(html).toContain("Não guardam quem denunciou.");
+    expect(html).toContain(
+      "Das respostas ao bilhete, quando quem criou as liga: só o texto e a hora.",
+    );
     expect(html).toContain("não há aviso de cookies");
     expect(html).toContain("Não há apagamento automático");
     expect(html).toContain("Lei 13.709/2018");
@@ -120,15 +123,15 @@ describe("/privacidade", () => {
       "es",
       "es",
       "Sereno no tiene cuentas, anuncios ni estadísticas de uso.",
-      "Actualizada el 1 de noviembre de 2026.",
+      "Actualizada el 2 de noviembre de 2026.",
     ],
     [
       "en",
       "en",
       "Sereno has no accounts, ads or usage statistics.",
-      "Updated on November 1, 2026.",
+      "Updated on November 2, 2026.",
     ],
-    ["pt-BR", "pt-BR", "O Sereno não tem conta", "Atualizada em 1 de novembro de 2026."],
+    ["pt-BR", "pt-BR", "O Sereno não tem conta", "Atualizada em 2 de novembro de 2026."],
   ])("em %s: texto e data na língua do pedido", async (_name, language, lead, updated) => {
     acceptLanguage = language;
     const html = await render(Privacy);

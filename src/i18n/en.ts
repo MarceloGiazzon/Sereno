@@ -130,6 +130,20 @@ export const messages: Dictionary = {
   "report.error": "Couldn’t send it right now. Try again.",
   "report.errorLimit": "Too many attempts for now. Try again in a little while.",
   "report.errorGone": "This playlist has already been removed.",
+  "reply.open": "Reply to the note",
+  "reply.label": "Your reply",
+  "reply.lead":
+    "Only the person who made the playlist reads it. Your name does not go with it, nor anything that says who you are.",
+  "reply.count": "{n} / {max}",
+  "reply.send": "Send reply",
+  "reply.sending": "Sending…",
+  "reply.cancel": "Cancel",
+  "reply.done": "Reply sent. Only the person who made the playlist will read it.",
+  "reply.again": "Write another",
+  "reply.error": "Could not send it now. Try again.",
+  "reply.errorLimit": "Too many replies for now. Try again in a little while.",
+  "reply.errorClosed": "Replies are closed for this playlist.",
+  "reply.errorGone": "This playlist has already been removed.",
   "preview.title": "Preview",
   "preview.hint": "Only you see this: the page as it would look when track {n} is arriving.",
   "preview.slider": "Preview day",
@@ -323,6 +337,25 @@ export const messages: Dictionary = {
   "editor.duplicating": "Duplicating…",
   "editor.duplicateHint":
     "Creates a new draft with the same tracks and notes, with its own edit link.",
+  "editor.repliesSection": "Replies to the notes",
+  "editor.repliesLead":
+    "Listeners can write a reply to the tracks that have already arrived. Only this edit link reads them: nothing shows on the playlist page, and the writer's name does not come with it.",
+  "editor.repliesOff": "Off",
+  "editor.repliesOffHint": "No one replies",
+  "editor.repliesOn": "On",
+  "editor.repliesOnHint": "Listeners reply",
+  "editor.repliesBlocked":
+    "Whoever runs this instance turned replies off. Your choice counts again if they are turned back on.",
+  "editor.repliesNone": "No replies yet.",
+  "editor.repliesCount": "Replies: {n}",
+  "editor.repliesShown": "Showing the {n} most recent.",
+  "editor.repliesTrack": "Track {n} · {title}",
+  "editor.replyDelete": "Delete",
+  "editor.replyDeleteLabel": "Delete the reply from {when}",
+  "editor.repliesDeleteAll": "Delete all",
+  "editor.repliesDeleteAllConfirm": "Delete all replies ({n})? This cannot be undone.",
+  "editor.repliesConfirm": "Delete",
+  "editor.repliesCancel": "Cancel",
   "editor.deleteSection": "Delete the playlist",
   "editor.delete": "Delete playlist",
   "editor.deleteHint": "Deletes the whole playlist and the edit link. This can't be undone.",
@@ -448,6 +481,8 @@ export const messages: Dictionary = {
     "Of people who turn on notifications: the address of the browser's notification service, the keys it provides and the interface language. It exists only if the person turns it on, and goes away when they turn it off.",
   "privacy.server.reports":
     "Of reports: the reason and the optional text the person wrote. They do not keep who reported.",
+  "privacy.server.replies":
+    "Of replies to the notes, when the creator turns them on: only the text and the time. No name nor anything that says who wrote it. Only whoever has the edit link reads them, and can delete one or all.",
   "privacy.server.never":
     "There is no account, email, phone number, or advertising or statistics cookie. The IP is read on the spot, in memory only, to limit abuse, and does not go to the database. The hosting provider may log requests (see below).",
   "privacy.device.title": "What stays on your device",
@@ -476,7 +511,7 @@ export const messages: Dictionary = {
   "privacy.time.title": "For how long",
   "privacy.time.keep": "There is no automatic deletion: data stays as long as the playlist exists.",
   "privacy.time.delete":
-    "Whoever created the playlist can delete it at any time in the editor, and everything goes at once: tracks, notes, lyrics, records of listeners and notifications.",
+    "Whoever created the playlist can delete it at any time in the editor, and everything goes at once: tracks, notes, lyrics, replies, records of listeners and notifications.",
   "privacy.time.moderation":
     "The operator can remove a reported playlist. It stops opening for listeners, but the content stays stored for its creator to see.",
   "privacy.time.backups":

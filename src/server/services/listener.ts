@@ -2,6 +2,7 @@ import { revealStartAt } from "../../core/calendar";
 import type { RevealPayload } from "../../core/reveal";
 import { db } from "../db/client";
 import type { Playlist, TrackText } from "../db/schema";
+import { env } from "../env";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
@@ -79,7 +80,15 @@ async function loadView(slug: string, now: Date, listenerToken?: string | null) 
     texts.set(row.trackId, [...(texts.get(row.trackId) ?? []), row]);
   }
 
-  const view = toListenerView({ playlist, tracks, notes, texts, listenerStartedAt, now });
+  const view = toListenerView({
+    playlist,
+    tracks,
+    notes,
+    texts,
+    listenerStartedAt,
+    now,
+    repliesBlocked: env().REPLIES_DISABLED,
+  });
   return { view, playlist, listenerStartedAt, tracks, notes };
 }
 

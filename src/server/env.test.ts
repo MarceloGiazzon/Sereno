@@ -11,6 +11,7 @@ const KEYS = [
   "CREATOR_INVITE_CODE",
   "ADMIN_TOKEN",
   "ALLOW_SHORT_DAYS",
+  "REPLIES_DISABLED",
   "SPOTIFY_OG_METADATA",
   "RUN_MIGRATIONS_ON_START",
   "INTERNAL_SCHEDULER",
@@ -50,6 +51,7 @@ describe("env()", () => {
     setEnv({ DATABASE_URL });
     expect(env()).toMatchObject({
       ALLOW_SHORT_DAYS: false,
+      REPLIES_DISABLED: false,
       SPOTIFY_OG_METADATA: true,
       RUN_MIGRATIONS_ON_START: false,
       testClock: false,

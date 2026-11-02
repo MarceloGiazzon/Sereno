@@ -121,6 +121,11 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     deletePlaylist: () => callEmpty(doFetch, base, "DELETE"),
     /** Um rascunho novo com o conteúdo desta playlist (201 com o token da cópia, T73). */
     duplicate: () => callCreated(doFetch, `${base}/duplicate`),
+    /** Apaga uma resposta ao bilhete (T78). */
+    deleteReply: (id: string) =>
+      call(doFetch, `${base}/replies/${encodeURIComponent(id)}`, "DELETE"),
+    /** Apaga todas as respostas ao bilhete da playlist (T78). */
+    deleteAllReplies: () => call(doFetch, `${base}/replies`, "DELETE"),
   };
 }
 
