@@ -59,3 +59,24 @@ test("a 390 px, Artista fica abaixo de Música e Horário abaixo de Primeira fai
   // A primeira faixa editável abre sozinha; o idioma original e a tradução também empilham.
   await stacked("Música", "Artista");
 });
+
+test("com o dedo, a barra de ações some enquanto um campo de texto tem foco (T89)", async ({
+  page,
+}) => {
+  await page.goto(`/e/${playlist.editToken}`);
+  // Sem `pointer: coarse` a regra não vale: a medição seria do aparelho errado.
+  const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  test.skip(!coarse, "a emulação de toque não ligou `pointer: coarse`; vale conferir num aparelho");
+
+  const bar = page.locator(".action-bar");
+  await expect(bar).toBeVisible();
+
+  await page.locator("#new-link").focus();
+  await expect(bar).toBeHidden();
+  await page.locator("#new-link").blur();
+  await expect(bar).toBeVisible();
+
+  // Um campo só de leitura (o do compartilhar) não abre teclado.
+  await page.locator("#public-link").focus();
+  await expect(bar).toBeVisible();
+});

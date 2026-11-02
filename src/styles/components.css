@@ -921,6 +921,14 @@
   input[type="range"] {
     min-height: var(--tap-min);
   }
+
+  /* Enquanto um campo de texto tem foco, o teclado está aberto: no iOS ele só encolhe a visual
+     viewport e a barra pula; nos navegadores embutidos e no Firefox Android ela fica sobre o teclado
+     e cobre o campo. Esconder pelo foco dispensa detectar o teclado, não pisca entre campos e não
+     precisa de JavaScript. Selects, rádios, botões e campos só de leitura não abrem teclado. */
+  .page:has(:is(.input:not([readonly]), .textarea):focus) ~ .action-bar {
+    display: none;
+  }
 }
 
 /* Reordenar arrastando (T61): a faixa acompanha o ponteiro e uma linha mostra onde ela cai. */

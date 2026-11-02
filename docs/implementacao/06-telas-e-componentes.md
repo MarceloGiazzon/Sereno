@@ -275,7 +275,7 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 | `TrackRow` | Faixa recolhida (`.track-editor--collapsed`). Clicar abre o `TrackEditor`; **só uma aberta por vez**. |
 | `AddTrack` | Campo "Adicionar o dia N", reconhecimento instantâneo com `parseMusicLink` (sem rede) e botão "+". Ao enviar: `POST /tracks`. Mostra o erro do servidor abaixo do campo. |
 | `SharePanel` | Só aparece depois de publicar: link público e link de edição, com "Copiar" e "Enviar para mim" (`navigator.share`) |
-| `ActionBar` | "Pré-visualizar" (abre `/e/<token>/previa`) e "Publicar" (confirmação em `<dialog>` mostrando "A primeira música chega em <data e hora>") |
+| `ActionBar` | "Pré-visualizar" (abre `/e/<token>/previa`) e "Publicar" (confirmação em `<dialog>` mostrando "A primeira música chega em <data e hora>"). **Com o dedo (`pointer: coarse`) a barra some enquanto um campo de texto editável tem foco** (T89, só CSS: `.page:has(:is(.input:not([readonly]), .textarea):focus) ~ .action-bar`): o teclado cobriria a barra ou a barra, o campo. Selects, rádios, botões e campos só de leitura não escondem; com o mouse a barra fica. Navegador sem `:has()` fica como antes. |
 | `MyPlaylistsStore` | Funções para ler e gravar `localStorage["sereno-mine"]`: `[{ title, slug, editUrl, updatedAt }]` |
 
 ### Salvamento
