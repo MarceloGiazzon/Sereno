@@ -23,7 +23,7 @@ O produto depende de uma promessa: **ninguém descobre a música antes da hora.*
 8. **Tokens:** edição e ouvinte têm 24 caracteres base62 de `cryptoRandom` (cerca de 143 bits). No banco fica só o SHA-256. O slug tem sufixo aleatório de 8 caracteres.
 9. **O token de edição não vaza por `Referer`:** as páginas `/e/**` usam `Referrer-Policy: no-referrer`. Links externos no editor usam `rel="noreferrer"`.
 10. **Imagem OG e meta tags** da playlist mostram título, descrição e nome de quem criou, **nunca** a faixa do dia.
-11. **Push:** o texto é neutro ("Uma nova música chegou em *Título*"). É enviado só **depois** da liberação.
+11. **Push:** o texto é neutro ("Uma nova música chegou em *Título*"; para o epílogo, "Um último bilhete chegou em *Título*", T77). É enviado só **depois** da liberação.
 12. **O service worker não guarda HTML nem API em cache.**
 13. **SSRF:** o servidor só faz `fetch` para `www.youtube.com/oembed`, `open.spotify.com` e `spotify.link`, montando a URL a partir de IDs validados.
 14. **HTML do usuário:** todo texto (bilhete, letra, títulos) é renderizado como texto pelo React. **Nunca** use `dangerouslySetInnerHTML`.

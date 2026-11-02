@@ -410,6 +410,12 @@ describe("T76: epílogo", () => {
     expect(html).not.toContain("SEGREDO_EPILOGO");
   });
 
+  it("T77: com o epílogo por chegar, o aviso e o calendário continuam; depois, somem", () => {
+    expect(render(withEpilogue(T0 + 2 * DAY + HOUR))).toContain("calendario.ics");
+    expect(render(withEpilogue(T0 + 3 * DAY))).not.toContain("calendario.ics");
+    expect(render(view(3, T0 + 2 * DAY + HOUR))).not.toContain("calendario.ics");
+  });
+
   it("na hora, o bilhete assinado, antes da última faixa", () => {
     const html = render(withEpilogue(T0 + 3 * DAY));
     expect(html).toContain(`<blockquote class="note">${EPILOGO}</blockquote>`);

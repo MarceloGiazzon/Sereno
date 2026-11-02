@@ -397,6 +397,80 @@ describe("notifyReleases", () => {
     expect(calls).toHaveLength(0);
   });
 
+  describe("epílogo (T77)", () => {
+    // 5 faixas: o epílogo é a liberação 6, em T0 + 5 dias.
+    const EPILOGUE_AT = T0 + 5 * DAY;
+    const EPILOGO = "SEGREDO_EPILOGO obrigado por ouvir";
+
+    it("chega como mais uma liberação, com o texto neutro, e nunca antes da hora", async () => {
+      const playlist = await seed({ epilogue: EPILOGO });
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + 4 * DAY + HOUR)); // todas as faixas
+      const { send, calls } = fakeSender();
+
+      expect(await notifyReleases(at(EPILOGUE_AT - 1), send)).toMatchObject({ sent: 0 });
+      expect(await notifyReleases(at(EPILOGUE_AT), send)).toMatchObject({ sent: 1 });
+      expect(calls[0]!.payload).toEqual({
+        title: "Um último bilhete chegou",
+        body: "Em “Doze canções”",
+        url: `http://127.0.0.1:3000/p/${playlist.slug}`,
+        tag: playlist.slug,
+      });
+      expect(JSON.stringify(calls.map((call) => call.payload))).not.toContain("SEGREDO_EPILOGO");
+      expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(6);
+
+      // Depois dele não há mais nada.
+      expect(await notifyReleases(at(EPILOGUE_AT + 30 * DAY), send)).toMatchObject({ sent: 0 });
+      expect(calls).toHaveLength(1);
+    });
+
+    it("a última faixa ainda é aviso de música; o epílogo vem no dia seguinte", async () => {
+      const playlist = await seed({ epilogue: EPILOGO });
+      await subscribe(playlist.slug, input(device()), at(T0 + 3 * DAY + HOUR));
+      const { send, calls } = fakeSender();
+      await notifyReleases(at(T0 + 4 * DAY), send);
+      await notifyReleases(at(EPILOGUE_AT), send);
+      expect(calls.map((call) => call.payload.title)).toEqual([
+        "Uma nova música chegou",
+        "Um último bilhete chegou",
+      ]);
+      expect(calls[0]!.payload.body).toBe("Faixa 5 de “Doze canções”");
+    });
+
+    it("assinar depois que o epílogo chegou: o passado não gera aviso", async () => {
+      const playlist = await seed({ epilogue: EPILOGO });
+      await subscribe(playlist.slug, input(device()), at(EPILOGUE_AT + HOUR));
+      const { send, calls } = fakeSender();
+      expect(await notifyReleases(at(EPILOGUE_AT + 2 * DAY), send)).toMatchObject({ sent: 0 });
+      expect(calls).toHaveLength(0);
+    });
+
+    it("sem epílogo nada muda: depois da última faixa não há aviso", async () => {
+      const playlist = await seed();
+      await subscribe(playlist.slug, input(device()), at(T0 + 4 * DAY + HOUR));
+      const { send, calls } = fakeSender();
+      expect(await notifyReleases(at(EPILOGUE_AT + DAY), send)).toMatchObject({ sent: 0 });
+      expect(calls).toHaveLength(0);
+    });
+
+    it("modo presente: o epílogo conta do início do ouvinte que assinou", async () => {
+      const playlist = await seed({ ...present, epilogue: EPILOGO });
+      const startedAt = T0 + 10 * DAY;
+      const started = await startListener(playlist.slug, at(startedAt));
+      if (started.kind !== "started") throw new Error("esperava started");
+      await subscribe(
+        playlist.slug,
+        input(device()),
+        at(startedAt + 4 * DAY + HOUR),
+        started.token,
+      );
+      const { send, calls } = fakeSender();
+      expect(await notifyReleases(at(startedAt + 5 * DAY - 1), send)).toMatchObject({ sent: 0 });
+      expect(await notifyReleases(at(startedAt + 5 * DAY), send)).toMatchObject({ sent: 1 });
+      expect(calls[0]!.payload.title).toBe("Um último bilhete chegou");
+    });
+  });
+
   it("o aviso não leva nada das faixas, só posição e título da playlist", async () => {
     const playlist = await seed();
     await subscribe(playlist.slug, input(device()), at(T0 - DAY));

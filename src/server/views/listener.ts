@@ -202,6 +202,14 @@ export function toListenerView(input: ListenerInput): ListenerView {
 }
 
 /**
+ * Quantas liberações a playlist tem no calendário: as faixas e, se houver, o epílogo na posição N+1
+ * (T77). É o que os avisos e o `.ics` contam: o epílogo chega como mais uma liberação.
+ */
+export function releaseSlots(playlist: Pick<Playlist, "epilogue">, trackCount: number): number {
+  return trackCount + (playlist.epilogue && trackCount > 0 ? 1 : 0);
+}
+
+/**
  * O epílogo no instante da posição N+1 do mesmo calendário (no modo presente, pelo início do
  * ouvinte). `null` sem epílogo ou sem faixa: não há "depois do último dia" numa playlist vazia.
  */

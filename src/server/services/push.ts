@@ -8,7 +8,7 @@ import * as settingsRepo from "../repos/settings";
 import * as tracksRepo from "../repos/tracks";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../../i18n";
 import type { PushSubscriptionInput } from "../security/push-endpoint";
-import { calendarConfigOf } from "../views/listener";
+import { calendarConfigOf, releaseSlots } from "../views/listener";
 import { findListener, loadPlaylist } from "./listener";
 
 // Avisos de liberação (push). O que sai para o aparelho é só "faixa N de <título da playlist>":
@@ -76,8 +76,14 @@ export async function subscribe(
   if (playlist.calendarMode === "per_listener" && !listener) return { kind: "needs-start" };
 
   const trackCount = await tracksRepo.countByPlaylist(db, playlist.id);
+  // O epílogo que já chegou também é passado (T77): assinar depois dele não gera aviso.
   const released = releasedCount(
-    timeline(calendarConfigOf(playlist), trackCount, now, listener?.startedAt),
+    timeline(
+      calendarConfigOf(playlist),
+      releaseSlots(playlist, trackCount),
+      now,
+      listener?.startedAt,
+    ),
   );
   await pushRepo.upsert(db, {
     playlistId: playlist.id,

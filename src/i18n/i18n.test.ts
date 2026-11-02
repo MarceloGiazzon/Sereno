@@ -134,6 +134,7 @@ describe("dicionários", () => {
       "home.editNamed",
       "home.open",
       "home.openNamed",
+      "ics.epilogueSummary",
       "import.field.artist",
       "import.field.epilogue",
       "import.field.lyrics",

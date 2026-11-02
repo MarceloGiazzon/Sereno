@@ -4,7 +4,7 @@ import { db } from "../db/client";
 import { env } from "../env";
 import * as pushRepo from "../repos/push";
 import { createWebPushSender, localeOf, type PushSender } from "../services/push";
-import { calendarConfigOf } from "../views/listener";
+import { calendarConfigOf, releaseSlots } from "../views/listener";
 
 /** Com tantas falhas seguidas a assinatura é removida (a de um aparelho que sumiu, por exemplo). */
 const MAX_FAILURES = 5;
@@ -19,7 +19,12 @@ function releasedFor(sub: pushRepo.PendingSubscription, now: Date): number {
   const { playlist } = sub;
   if (playlist.calendarMode === "per_listener" && !sub.listenerStartedAt) return 0;
   return releasedCount(
-    timeline(calendarConfigOf(playlist), sub.trackCount, now, sub.listenerStartedAt ?? undefined),
+    timeline(
+      calendarConfigOf(playlist),
+      releaseSlots(playlist, sub.trackCount),
+      now,
+      sub.listenerStartedAt ?? undefined,
+    ),
   );
 }
 
@@ -57,9 +62,13 @@ export async function notifyReleases(now: Date, send?: PushSender): Promise<Noti
   const deliver = async ({ sub, released }: (typeof due)[number]) => {
     const { playlist } = sub;
     const t = createT(localeOf(sub.locale));
+    // A liberação N+1 é o epílogo (T77): o texto diz que chegou um último bilhete, nada dele.
+    const epilogue = released > sub.trackCount;
     const result = await sender(sub, {
-      title: t("push.title"),
-      body: t("push.body", { n: released, title: playlist.title }),
+      title: epilogue ? t("push.epilogueTitle") : t("push.title"),
+      body: epilogue
+        ? t("push.epilogueBody", { title: playlist.title })
+        : t("push.body", { n: released, title: playlist.title }),
       url: `${publicUrl}/p/${playlist.slug}`,
       tag: playlist.slug,
     });

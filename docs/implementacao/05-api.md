@@ -295,6 +295,7 @@ Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só
   - `description`: "Uma nova música chegou." mais a URL.
 - Cabeçalhos: `Content-Type: text/calendar; charset=utf-8` e `Content-Disposition: attachment; filename="sereno-<slug>.ics"`.
 - No modo presente, só funciona com o cookie (sem ele, devolve o calendário vazio com o nome).
+- Com epílogo ainda por chegar (T77), um evento a mais no instante N+1: UID `<slug>-epilogo@sereno`, `summary` `t("ics.epilogueSummary", { title })`, sem o texto do epílogo.
 
 ### `GET /p/:slug/feed.xml`
 

@@ -63,6 +63,35 @@ function sub(overrides: Partial<PendingSubscription> = {}, playlist: Partial<Pla
   } satisfies PendingSubscription;
 }
 
+describe("planWake: epílogo (T77)", () => {
+  it("o despertar seguinte ao da última faixa é o do epílogo, no instante N+1", () => {
+    const last = sub({ lastNotifiedPosition: 3 }, { epilogue: "Fim" });
+    // A faixa 3 chegou em 3/12 às 8h; o epílogo chega em 4/12 às 8h.
+    expect(planWake([last], at("2026-12-03T09:00:00Z"))).toEqual({
+      at: at("2026-12-04T08:00:00Z"),
+      kind: "release",
+    });
+  });
+
+  it("sem epílogo nada muda: depois da última faixa não há o que esperar", () => {
+    expect(planWake([sub({ lastNotifiedPosition: 3 })], at("2026-12-03T09:00:00Z"))).toBeNull();
+  });
+
+  it("antes do instante do epílogo não há aviso devido; depois, há", () => {
+    const last = sub({ lastNotifiedPosition: 3 }, { epilogue: "Fim" });
+    expect(planWake([last], at("2026-12-04T07:59:59.999Z"))?.kind).toBe("release");
+    expect(planWake([last], at("2026-12-04T08:00:00Z"))?.kind).toBe("retry");
+  });
+
+  it("modo presente: o epílogo conta do início do ouvinte", () => {
+    const mine = sub(
+      { lastNotifiedPosition: 3, listenerStartedAt: at("2026-12-10T15:00:00Z") },
+      { calendarMode: "per_listener", epilogue: "Fim" },
+    );
+    expect(planWake([mine], at("2026-12-12T16:00:00Z"))?.at).toEqual(at("2026-12-13T15:00:00Z"));
+  });
+});
+
 describe("planWake", () => {
   it("é o instante exato da próxima faixa a chegar", () => {
     const plan = planWake([sub()], at("2026-11-30T12:00:00Z"));

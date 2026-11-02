@@ -69,7 +69,8 @@ export interface PendingSubscription {
 }
 
 /**
- * As assinaturas que ainda podem receber aviso: playlist publicada e menos avisos do que faixas.
+ * As assinaturas que ainda podem receber aviso: playlist publicada e menos avisos do que liberações
+ * (as faixas e o epílogo).
  * Quem já foi avisado de todas fica de fora; se há faixa nova de verdade, o serviço decide.
  */
 export async function listPending(db: Executor): Promise<PendingSubscription[]> {
@@ -92,7 +93,9 @@ export async function listPending(db: Executor): Promise<PendingSubscription[]> 
     .where(
       and(
         eq(playlists.status, "published"),
-        sql`${pushSubscriptions.lastNotifiedPosition} < ${trackCount}`,
+        // O epílogo (T77) é mais uma liberação, na posição N+1: quem foi avisado da última faixa
+        // ainda espera por ele.
+        sql`${pushSubscriptions.lastNotifiedPosition} < ${trackCount} + (case when ${playlists.epilogue} is not null and ${trackCount} > 0 then 1 else 0 end)`,
       ),
     );
 }

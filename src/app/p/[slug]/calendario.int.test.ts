@@ -186,6 +186,39 @@ describe("GET /p/:slug/calendario.ics", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
   });
 
+  describe("epílogo (T77)", () => {
+    const EPILOGO = "SEGREDO_EPILOGO obrigado por ouvir";
+    const EPILOGUE_AT = T0 + 5 * DAY; // 5 faixas: o epílogo é a posição 6
+
+    it("é mais um evento, no instante N+1, sem o texto dele", async () => {
+      const { slug } = await seedPlaylist({ epilogue: EPILOGO });
+      const text = await (await calendar(slug, { now: at(T0 + 3 * DAY + 5) })).text();
+      const events = eventsOf(text);
+      expect(events.map((e) => e.UID)).toEqual([`${slug}-5@sereno`, `${slug}-epilogo@sereno`]);
+      expect(events[1]).toMatchObject({
+        DTSTART: utc(EPILOGUE_AT),
+        SUMMARY: "Sereno · epílogo de “Doze canções”",
+        DESCRIPTION: `Um último bilhete chegou.\\nhttps://sereno.example/p/${slug}`,
+      });
+      expect(text).not.toContain("SEGREDO_EPILOGO");
+    });
+
+    it("depois que chegou, sai do calendário; sem epílogo, nada muda", async () => {
+      const { slug } = await seedPlaylist({ epilogue: EPILOGO });
+      expect(
+        eventsOf(await (await calendar(slug, { now: at(EPILOGUE_AT - 1) })).text()),
+      ).toHaveLength(1);
+      expect(eventsOf(await (await calendar(slug, { now: at(EPILOGUE_AT) })).text())).toHaveLength(
+        0,
+      );
+      const plain = await seedPlaylist();
+      const events = eventsOf(
+        await (await calendar(plain.slug, { now: at(T0 + 3 * DAY + 5) })).text(),
+      );
+      expect(events.map((e) => e.UID)).toEqual([`${plain.slug}-5@sereno`]);
+    });
+  });
+
   describe("modo presente", () => {
     const present = { calendarMode: "per_listener", dayLengthSeconds: 86_400 } as const;
     const startedAt = at(T0 + 10 * DAY + 5 * 3_600_000);

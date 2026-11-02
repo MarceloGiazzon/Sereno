@@ -3,7 +3,7 @@ import { db } from "../db/client";
 import { env } from "../env";
 import * as pushRepo from "../repos/push";
 import type { PushSender } from "../services/push";
-import { calendarConfigOf } from "../views/listener";
+import { calendarConfigOf, releaseSlots } from "../views/listener";
 import { recordNextWake, recordRun } from "./health";
 import { notifyReleases, type NotifyResult } from "./notify-releases";
 
@@ -45,9 +45,10 @@ export function planWake(
   for (const sub of subs) {
     // Modo presente sem ouvinte não tem calendário (nada a avisar).
     if (sub.playlist.calendarMode === "per_listener" && !sub.listenerStartedAt) continue;
+    // O epílogo entra como a liberação N+1 (T77).
     const entries = timeline(
       calendarConfigOf(sub.playlist),
-      sub.trackCount,
+      releaseSlots(sub.playlist, sub.trackCount),
       now,
       sub.listenerStartedAt ?? undefined,
     );

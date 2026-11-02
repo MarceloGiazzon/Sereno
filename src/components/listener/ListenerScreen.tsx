@@ -91,7 +91,12 @@ export function ListenerScreen({
         <PlaylistHero
           playlist={playlist}
           t={t}
-          reminders={!preview && playlist.releasedCount < playlist.trackCount}
+          reminders={
+            !preview &&
+            // O epílogo que ainda não chegou também é aviso e alarme (T77).
+            (playlist.releasedCount < playlist.trackCount ||
+              (epilogue !== undefined && !("body" in epilogue)))
+          }
         />
 
         {playlist.finished ? (

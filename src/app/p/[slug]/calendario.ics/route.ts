@@ -51,6 +51,16 @@ export const GET = handle(async (request: Request, { params }: Context) => {
               ],
         )
       : [];
+  // O epílogo (T77) é mais um alarme, enquanto não chega. O texto é o da playlist, nunca o dele.
+  if (result.kind === "ready" && result.epilogue && !("body" in result.epilogue)) {
+    events.push({
+      uid: `${playlist.slug}-epilogo@sereno`,
+      start: new Date(result.epilogue.releaseAt),
+      summary: t("ics.epilogueSummary", { title: playlist.title }),
+      description: `${t("ics.epilogueDescription")}\n${url}`,
+      url,
+    });
+  }
 
   return new Response(buildIcs(playlist.title, events, new Date(result.serverNow)), {
     headers: {
