@@ -104,6 +104,10 @@ export function ReplyForm({
           rows={3}
           maxLength={MAX_REPLY}
           value={body}
+          // Durante o envio o texto não muda: apagar tudo tornaria o botão focado `disabled` de
+          // verdade (o foco cairia no <body>), e o que fosse digitado seria apagado quando a
+          // resposta chegasse. `readOnly` (e não `disabled`) mantém o campo no foco e legível.
+          readOnly={status === "sending"}
           onChange={(event) => setBody(event.target.value)}
           aria-describedby={`${id}-lead`}
         />
