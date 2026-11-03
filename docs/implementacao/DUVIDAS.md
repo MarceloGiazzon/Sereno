@@ -27,6 +27,22 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-022 · O que a revisão do M8 achou e ainda não foi corrigido
+
+- **Tarefa:** M8 (T94 a T108), revisão de 2026-11-03 por dois agentes só de leitura; cada achado foi conferido no código.
+- **Contexto:** os dois defeitos de maior peso viraram a T109 (varredura de links que pulava faixas entre as páginas) e a T110 (erro de campo travado preso na tela). Ficam estes, todos pequenos:
+  1. **Espaçamento dos avisos só na Vercel.** `planWake` espaça as tentativas (1, 2, 4… 60 min), mas o agendador do Docker (`scheduler.ts`, a cada 5 min) roda `notifyReleases` e tenta de novo toda assinatura devida, então no Docker a espera real é de 5 min. A remoção continua só depois de 7 dias falhando. Na Vercel, cada nova tentativa usa a chave `wake-<instante>`, e várias mudanças durante uma falha abrem várias cadeias. Nada se perde nem é removido antes da hora.
+  2. **A reserva do aviso (`claim`) usa o `now` do início da execução.** Com envios lentos e mais de 100 avisos devidos, a reserva pode nascer já vencida e outra execução envia de novo (aviso em dobro). Correção possível: o relógio na hora do `claim`, ou `now()` do Postgres.
+  3. **Hora repetida no horário de verão** (`core/calendar/calendar.ts`): o Luxon escolhe a ocorrência pela hora atual, não por um dado da playlist. Só afeta quem começa exatamente no dia da virada, com o horário dentro da hora repetida.
+  4. **"Sobre" não reabre** se um erro novo chega quando já havia outro ativo na seção (`hasError` é um booleano), e a faixa recolhida de "Sobre" não tem selo.
+  5. **`ReportLink`** (`src/components/listener/ReportLink.tsx`): o diálogo não bloqueia o Esc durante o envio, como a T103 fez em publicar e apagar; o "Cancelar" usa `disabled` de verdade.
+  6. **Dois Esc seguidos** num diálogo ocupado (`ActionBar`, `DeletePlaylist`): o `showModal()` que reabre põe o foco no primeiro campo, e não no botão ocupado; e o "Cancelar" com `aria-disabled` não tem aparência de desabilitado (só `.btn[aria-busy]` tem estilo).
+  7. **`ReplyForm`:** o campo continua editável durante o envio; apagar tudo nesse intervalo faz o botão focado virar `disabled` de verdade (o foco se perde), e o 201 apaga o que foi digitado depois.
+  8. **Leitor de tela:** `aria-busy` num botão costuma ser ignorado e a troca do nome do botão focado para "Enviando…" costuma não ser falada. Só um teste com leitor de tela real confirma.
+- **Dúvida:** quais destes vale corrigir agora e quais só registrar.
+- **Minha sugestão:** corrigir o 2 e o 7 (pequenos, com teste), documentar o 1 (feito na R-24) e deixar o resto para quando alguém usar o editor num celular de verdade.
+- **Status:** aberta.
+
 ### D-020 · Aviso no instante exato na Vercel grátis (sem depender do cron diário)
 
 - **Tarefa:** T62 (nasce de um pedido da pessoa: "Vercel e free, mas a exatidão é crucial")
