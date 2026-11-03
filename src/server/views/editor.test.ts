@@ -160,12 +160,15 @@ describe("toEditorView · a playlist", () => {
     expect(toEditorView(input(0, { allowShortDays: true })).allowShortDays).toBe(true);
   });
 
-  it("calendarEditable: rascunho sempre; publicada só até a primeira liberação", () => {
+  it("calendarEditable: rascunho sempre; publicada só até a revelação da faixa 1", () => {
     const draft = playlist({ status: "draft" });
     expect(
       toEditorView(input(3, { playlist: draft, now: at(T0 + 9 * DAY) })).playlist.calendarEditable,
     ).toBe(true);
-    expect(toEditorView(input(3, { now: at(T0 - 1) })).playlist.calendarEditable).toBe(true);
+    expect(toEditorView(input(3, { now: at(T0 - 2 * DAY) })).playlist.calendarEditable).toBe(true);
+    // A revelação da faixa 1 começa 24 h antes: daí o calendário já trava (T100).
+    expect(toEditorView(input(3, { now: at(T0 - DAY - 1) })).playlist.calendarEditable).toBe(true);
+    expect(toEditorView(input(3, { now: at(T0 - DAY) })).playlist.calendarEditable).toBe(false);
     expect(toEditorView(input(3, { now: at(T0) })).playlist.calendarEditable).toBe(false);
   });
 
@@ -335,12 +338,13 @@ describe("editable e lockedUpTo", () => {
   it("o bilhete trava antes: já na revelação, não só na liberação (D-021)", () => {
     const now = at(T0 + DAY + 3_600_000);
     const view = toEditorView(input(5, { now }));
-    expect(view.tracks.map((t) => [t.phase, t.editable, t.noteEditable])).toEqual([
-      ["released", false, false],
-      ["released", false, false],
-      ["revealing", true, false],
-      ["locked", true, true],
-      ["locked", true, true],
+    expect(view.tracks.map((t) => [t.phase, t.editable, t.noteEditable, t.movable])).toEqual([
+      ["released", false, false, false],
+      ["released", false, false, false],
+      // em revelação: título e link ainda mudam, o bilhete e o lugar da faixa não (T100)
+      ["revealing", true, false, false],
+      ["locked", true, true, true],
+      ["locked", true, true, true],
     ]);
     expect(noteLockedUpTo(playlist(), 5, [], now)).toBe(3);
     // Rascunho: só o criador vê a prévia, nada trava. Removida: tudo.

@@ -153,19 +153,19 @@ export function reducer(state: EditorState, action: EditorAction): EditorState {
 }
 
 /**
- * Leva a faixa `id` para o índice `to`, empurrando as que estão no caminho. As travadas ficam onde
- * estão, e a editável nunca passa por cima delas: se há uma no caminho, a faixa para antes dela.
+ * Leva a faixa `id` para o índice `to`, empurrando as que estão no caminho. As travadas (liberadas ou
+ * com o bilhete em revelação) ficam onde estão, e a outra nunca passa por cima delas: se há uma no caminho, a faixa para antes dela.
  * Cada posição guarda a data e a fase dela (quem se muda é a música, não o dia). `null` se a faixa
  * não sai do lugar.
  */
 export function moveTrackTo(tracks: EditorTrack[], id: string, to: number): EditorTrack[] | null {
   const from = tracks.findIndex((t) => t.id === id);
   const moving = tracks[from];
-  if (!moving || !moving.editable) return null;
+  if (!moving || !moving.movable) return null;
   const step = to < from ? -1 : 1;
   let end = from;
   while (end !== to && end + step >= 0 && end + step < tracks.length) {
-    if (!tracks[end + step]!.editable) break;
+    if (!tracks[end + step]!.movable) break;
     end += step;
   }
   if (end === from) return null;
@@ -195,9 +195,9 @@ export function moveTrack(
 export const dropIndex = (middles: readonly number[], pointerY: number): number =>
   middles.filter((middle) => middle < pointerY).length;
 
-/** O corpo de `PUT /tracks/order`: só as faixas editáveis, na ordem em que estão. */
-export const editableIds = (tracks: EditorTrack[]): string[] =>
-  tracks.filter((t) => t.editable).map((t) => t.id);
+/** O corpo de `PUT /tracks/order`: só as faixas que ainda se movem, na ordem em que estão. */
+export const movableIds = (tracks: EditorTrack[]): string[] =>
+  tracks.filter((t) => t.movable).map((t) => t.id);
 
 export function canMove(tracks: EditorTrack[], id: string, direction: -1 | 1): boolean {
   return moveTrack(tracks, id, direction) !== null;

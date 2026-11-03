@@ -20,7 +20,7 @@ Todas as rotas ficam em `src/app/api/**/route.ts` (Route Handlers), com `export 
 | `INVITE_REQUIRED` | 403 | A instância exige código de convite e ele faltou ou está errado |
 | `NOT_FOUND` | 404 | Token, slug ou faixa inexistente (inclusive token de edição errado; **não** diferencie) |
 | `GONE` | 410 | Playlist removida pela moderação |
-| `LOCKED` | 409 | Regra de edição violada (faixa liberada, calendário travado) |
+| `LOCKED` | 409 | Regra de edição violada (faixa liberada ou com o bilhete em revelação, calendário travado) |
 | `LIMIT` | 409 | Limite atingido (60 faixas, etc.) |
 | `LINK_UNSUPPORTED` | 422 | O link não é de faixa do YouTube nem do Spotify |
 | `LINK_UNREACHABLE` | 502 | O oEmbed não respondeu ou respondeu com erro (vídeo privado ou removido) |
@@ -174,7 +174,7 @@ z.object({
 }).partial().strict()
 ```
 
-- Campos de calendário com `calendarEditable === false` → **409 `LOCKED`**.
+- Campos de calendário com `calendarEditable === false` → **409 `LOCKED`**: `error.calendarStarted` (modo presente com ouvinte), `error.calendarReleased` (a faixa 1 já foi liberada) ou `error.calendarRevealing` (o bilhete da faixa 1 já começou a se revelar, T100).
 - `epilogue` depois que o epílogo chegou para algum ouvinte (`epilogueEditable === false`) → **409 `LOCKED`**.
 - Saída: `EditorView`.
 
@@ -217,14 +217,14 @@ Saída: `EditorView`.
 
 ### `DELETE /api/edit/:token/tracks/:trackId`
 
-- Só para faixas editáveis; renumera as posições. Saída: `EditorView`.
+- Só para faixas que ainda se movem (`movable === true`); renumera as posições. Faixa liberada → 409 `LOCKED` (`error.removeReleased`); faixa com o bilhete em revelação → 409 `LOCKED` (`error.removeRevealing`, T100: apagar e pôr de novo daria um segundo sorteio). Saída: `EditorView`.
 
 ### `PUT /api/edit/:token/tracks/order`
 
-Entrada: `{ "trackIds": string[] }`, com **somente as faixas editáveis**, na nova ordem.
+Entrada: `{ "trackIds": string[] }`, com **somente as faixas que se movem** (`movable`), na nova ordem.
 
-- As faixas não editáveis ficam onde estão (sempre as primeiras posições). As editáveis ocupam as seguintes, na ordem enviada.
-- Os IDs precisam ser exatamente o conjunto das editáveis, senão 400.
+- As faixas liberadas e as que têm o bilhete em revelação ficam onde estão (sempre as primeiras posições). As outras ocupam as seguintes, na ordem enviada.
+- Os IDs precisam ser exatamente o conjunto das que se movem, senão 400. Se a lista inclui uma faixa em revelação (a lista de antes da T100, com as "editáveis"), 409 `LOCKED` (`error.moveRevealing`).
 - Use a transação em duas fases de [03](03-modelo-de-dados.md#regras-de-integridade-que-o-código-precisa-garantir).
 
 Saída: `EditorView`.

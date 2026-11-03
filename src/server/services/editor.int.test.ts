@@ -79,6 +79,16 @@ async function fails(promise: Promise<unknown>, status: number, code: string) {
   expect(error).toMatchObject({ status, code });
 }
 
+/** Como `fails`, e confere também qual mensagem o 409 leva (a chave de `error.*`). */
+async function failsWith(promise: Promise<unknown>, status: number, code: string, key: string) {
+  const error = await promise.then(
+    () => null,
+    (caught: unknown) => caught,
+  );
+  expect(error, `esperava ${status} ${code} ${key}`).toBeInstanceOf(HttpError);
+  expect(error).toMatchObject({ status, code, key });
+}
+
 const idsOf = async (token: string, now = BEFORE) =>
   (await getEditor(token, now)).tracks.map((track) => track.id);
 const titlesOf = async (token: string, now = BEFORE) =>
@@ -617,28 +627,48 @@ describe("reorderTracks", () => {
     ]);
   });
 
-  it("publicada: as liberadas ficam no topo e só as editáveis são embaralhadas", async () => {
+  it("publicada: as liberadas e a que se revela ficam no topo e só as outras são embaralhadas", async () => {
     const token = await published();
     const [one, two, three, four, five] = await idsOf(token, DAY_TWO);
-    const view = await reorderTracks(token, [five!, three!, four!], DAY_TWO);
-    expect(view.tracks.map((track) => track.id)).toEqual([one, two, five, three, four]);
+    const view = await reorderTracks(token, [five!, four!], DAY_TWO);
+    expect(view.tracks.map((track) => track.id)).toEqual([one, two, three, five, four]);
     expect(view.tracks.map((track) => track.position)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("a faixa em revelação não muda de lugar: 409 moveRevealing, mesmo com a lista que o cliente antigo mandava (T100)", async () => {
+    const token = await published();
+    const [, , three, four, five] = await idsOf(token, DAY_TWO);
+    const before = await idsOf(token, DAY_TWO);
+    // mover a 3 para depois (a brecha b), com ou sem as outras
+    await failsWith(
+      reorderTracks(token, [five!, three!, four!], DAY_TWO),
+      409,
+      "LOCKED",
+      "error.moveRevealing",
+    );
+    await failsWith(
+      reorderTracks(token, [three!, four!, five!], DAY_TWO),
+      409,
+      "LOCKED",
+      "error.moveRevealing",
+    );
+    expect(await idsOf(token, DAY_TWO)).toEqual(before);
   });
 
   it("IDs faltando, sobrando, repetidos ou de uma faixa liberada: 400, e a ordem não muda", async () => {
     const token = await published();
-    const [one, , three, four, five] = await idsOf(token, DAY_TWO);
+    const [one, , , four, five] = await idsOf(token, DAY_TWO);
     const before = await idsOf(token, DAY_TWO);
     const alien = (await getEditor(await draft(1), BEFORE)).tracks[0]!.id;
 
     for (const ids of [
-      [three!, four!], // falta a quinta
-      [three!, four!, five!, five!], // repetida
-      [three!, four!, four!], // repetida e falta uma
-      [one!, three!, four!, five!], // a liberada não entra
-      [one!, three!, four!], // a liberada no lugar de uma editável
-      [three!, four!, alien], // de outra playlist
-      [three!, four!, "lixo"],
+      [four!], // falta a quinta
+      [four!, five!, five!], // repetida
+      [four!, four!], // repetida e falta uma
+      [one!, four!, five!], // a liberada não entra
+      [one!, four!], // a liberada no lugar de uma editável
+      [four!, alien], // de outra playlist
+      [four!, "lixo"],
       [],
     ]) {
       await fails(reorderTracks(token, ids, DAY_TWO), 400, "VALIDATION");
@@ -692,20 +722,38 @@ describe("deleteTrack", () => {
     expect(await textsRepo.getMany(db, [track!.id])).toHaveLength(0);
   });
 
-  it("faixa liberada: 409 LOCKED, e a lista fica igual", async () => {
+  it("faixa liberada ou em revelação: 409 LOCKED, e a lista fica igual", async () => {
     const token = await published();
     const before = await idsOf(token, DAY_TWO);
-    await fails(deleteTrack(token, before[0]!, DAY_TWO), 409, "LOCKED");
-    await fails(deleteTrack(token, before[1]!, DAY_TWO), 409, "LOCKED");
+    await failsWith(deleteTrack(token, before[0]!, DAY_TWO), 409, "LOCKED", "error.removeReleased");
+    await failsWith(deleteTrack(token, before[1]!, DAY_TWO), 409, "LOCKED", "error.removeReleased");
+    // A que está em revelação também não sai: apagar e pôr de novo daria um segundo sorteio (T100).
+    await failsWith(
+      deleteTrack(token, before[2]!, DAY_TWO),
+      409,
+      "LOCKED",
+      "error.removeRevealing",
+    );
     expect(await idsOf(token, DAY_TWO)).toEqual(before);
-    // A que ainda está em revelação pode sair, e as de baixo sobem.
-    const view = await deleteTrack(token, before[2]!, DAY_TWO);
+    // A fechada pode sair, e a de baixo sobe.
+    const view = await deleteTrack(token, before[3]!, DAY_TWO);
     expect(view.tracks.map((track) => track.id)).toEqual([
       before[0],
       before[1],
-      before[3],
+      before[2],
       before[4],
     ]);
+  });
+
+  it("apagar e readicionar a faixa em revelação (o atacante da D-021) é recusado pela API", async () => {
+    const token = await published();
+    const [, , three] = (await getEditor(token, DAY_TWO)).tracks;
+    await updateTrack(token, three!.id, { note: "um dois três quatro cinco seis" }, BEFORE);
+    const seen = (await getEditor(token, DAY_TWO)).tracks[2]!;
+    expect(seen.phase).toBe("revealing");
+    await failsWith(deleteTrack(token, seen.id, DAY_TWO), 409, "LOCKED", "error.removeRevealing");
+    expect((await getEditor(token, DAY_TWO)).tracks[2]!.id).toBe(seen.id);
+    expect((await getEditor(token, DAY_TWO)).tracks[2]!.note).toBe(seen.note);
   });
 });
 
@@ -840,11 +888,63 @@ describe("updatePlaylist", () => {
     });
   });
 
+  it("calendário fixo: trava quando a revelação da faixa 1 começa, 24 h antes da liberação (T100)", async () => {
+    const token = await published();
+    const windowOpens = T0 - DAY; // a janela da faixa 1 abre 24 h antes das 00:00 de 12-01
+    // Uma hora antes da janela: tudo passa.
+    await updatePlaylist(
+      token,
+      { releaseTime: "00:00", startDate: "2026-12-01" },
+      at(windowOpens - 3_600_000),
+    );
+    // Na janela, ainda sem faixa liberada: 409 com a mensagem do calendário em revelação.
+    for (const patch of [
+      { startDate: "2026-12-10" },
+      { releaseTime: "09:00" },
+      { timezone: "America/Sao_Paulo" },
+      { dayLengthSeconds: 86_400 },
+      { calendarMode: "per_listener" as const },
+    ]) {
+      await failsWith(
+        updatePlaylist(token, patch, at(windowOpens)),
+        409,
+        "LOCKED",
+        "error.calendarRevealing",
+      );
+    }
+    expect((await getEditor(token, at(windowOpens))).playlist.calendarEditable).toBe(false);
+    // Depois da liberação, a mensagem é a de antes.
+    await failsWith(
+      updatePlaylist(token, { startDate: "2026-12-10" }, at(T0 + 1)),
+      409,
+      "LOCKED",
+      "error.calendarReleased",
+    );
+  });
+
   it("publicada: o título não pode ficar vazio", async () => {
     const token = await published();
     await fails(updatePlaylist(token, { title: " " }, BEFORE), 400, "VALIDATION");
     await fails(updatePlaylist(token, { title: "" }, BEFORE), 400, "VALIDATION");
     expect((await getEditor(token, BEFORE)).playlist.title).toBe("Doze canções");
+  });
+
+  it("modo presente: com um ouvinte na janela da faixa 2, apagar ou mover a 2 é 409 (T100)", async () => {
+    const token = await draft(3);
+    await updatePlaylist(token, { title: "Presente", calendarMode: "per_listener" }, BEFORE);
+    const { playlist } = await publish(token, BEFORE);
+    await startListener(playlist.slug, at(T0));
+    const now = at(T0 + 1); // a faixa 1 liberada e a 2 em revelação para esse ouvinte
+    const [one, two, three] = await idsOf(token, now);
+    await failsWith(deleteTrack(token, two!, now), 409, "LOCKED", "error.removeRevealing");
+    await failsWith(
+      reorderTracks(token, [two!, three!], now),
+      409,
+      "LOCKED",
+      "error.moveRevealing",
+    );
+    // a faixa 3 ainda não apareceu para ninguém
+    expect((await deleteTrack(token, three!, now)).tracks.map((t) => t.id)).toEqual([one, two]);
   });
 
   it("modo presente: o primeiro ouvinte trava o calendário", async () => {

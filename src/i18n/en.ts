@@ -304,6 +304,7 @@ export const messages: Dictionary = {
   "editor.released": "Released",
   "editor.trackLocked":
     "This track has already reached the listener: the link, title, artist and note no longer change. The lyrics and translation still can.",
+  "editor.revealingLocked": "The note is already unscrambling: the track can’t move or be removed.",
   "editor.platform.youtube": "YouTube",
   "editor.platform.ytMusic": "YouTube Music",
   "editor.platform.spotify": "Spotify",
@@ -461,6 +462,9 @@ export const messages: Dictionary = {
     "This track has already been released: only the lyrics, the translation and the chords can still change.",
   "error.lastLink": "The track needs at least one link: you can’t remove the only one.",
   "error.removeReleased": "This track has already been released and can’t be removed.",
+  "error.calendarRevealing": "The calendar locks once the first note starts to unscramble.",
+  "error.removeRevealing": "This track’s note is already unscrambling: it can’t be removed.",
+  "error.moveRevealing": "This track’s note is already unscrambling: it can’t be moved.",
   "error.reorderSet": "Send exactly the tracks that can still move, once each.",
   "error.fixedCalendar": "This playlist releases tracks on fixed dates: there’s nothing to start.",
   "error.startFirst": "Start the playlist before turning on notifications.",

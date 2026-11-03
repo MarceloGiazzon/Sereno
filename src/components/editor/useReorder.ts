@@ -1,5 +1,5 @@
 import { useEditor } from "./EditorContext";
-import { editableIds, moveTrackTo, trackScope } from "./editor-state";
+import { movableIds, moveTrackTo, trackScope } from "./editor-state";
 import { errorMessage } from "./errors";
 import { fieldKey } from "./save-queue";
 
@@ -15,7 +15,7 @@ export function useReorder(): (id: string, to: number) => Promise<void> {
     const key = fieldKey(trackScope(id), "move");
     dispatch({ type: "clearError", key });
     dispatch({ type: "moveTo", id, to });
-    const result = await queue.exec(() => api.reorder(editableIds(order)));
+    const result = await queue.exec(() => api.reorder(movableIds(order)));
     if (result.ok) return;
     dispatch({ type: "rejected", keys: [key], message: errorMessage(result, t) });
     void queue.exec(() => api.get());

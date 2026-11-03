@@ -340,14 +340,18 @@ export function maxReachedPosition(cfg: CalendarConfig, trackCount: number, now:
   return max;
 }
 
-/** Os campos do calendário podem mudar? (Ver regras em 01-escopo.) */
+/**
+ * Os campos do calendário podem mudar? (Ver regras em 01-escopo.) No calendário fixo, só enquanto
+ * nenhuma revelação começou (T100): o bilhete da faixa 1 começa a se revelar uma janela antes da
+ * liberação, e adiar a data com ele em revelação destravaria o bilhete (D-021).
+ */
 export function calendarEditable(
   status: "draft" | "published" | "removed",
   cfg: CalendarConfig, trackCount: number, now: Date, listenerCount: number,
 ): boolean {
   if (status === "draft") return true;
   if (cfg.mode === "per_listener") return listenerCount === 0;
-  return trackCount === 0 || releasedCount(timeline(cfg, trackCount, now)) === 0;
+  return trackCount === 0 || maxRevealStartedPosition(cfg, trackCount, now, []) === 0;
 }
 
 export function isValidTimezone(tz: string): boolean {

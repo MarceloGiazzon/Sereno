@@ -213,7 +213,7 @@ describe("timeline, releasedCount e maxReachedPosition", () => {
 });
 
 describe("calendarEditable", () => {
-  const before = new Date("2026-11-30T12:00:00.000Z");
+  const before = new Date("2026-11-29T12:00:00.000Z"); // antes da janela da faixa 1 abrir
   const after = new Date("2026-12-01T12:00:00.000Z"); // depois das 11:00Z da faixa 1
 
   it("rascunho: sempre", () => {
@@ -221,9 +221,20 @@ describe("calendarEditable", () => {
     expect(calendarEditable("draft", perListener(), 5, after, 3)).toBe(true);
   });
 
-  it("publicada, fixa: só enquanto nenhuma faixa foi liberada", () => {
+  it("publicada, fixa: só enquanto nenhuma revelação começou, e não só a liberação (T100)", () => {
     expect(calendarEditable("published", fixed(), 5, before, 0)).toBe(true);
     expect(calendarEditable("published", fixed(), 5, after, 0)).toBe(false);
+    // A janela da faixa 1 abre 24 h antes das 11:00Z de 12-01: um instante antes ainda dá, no instante não.
+    expect(calendarEditable("published", fixed(), 5, new Date("2026-11-30T10:59:59.999Z"), 0)).toBe(
+      true,
+    );
+    expect(calendarEditable("published", fixed(), 5, new Date("2026-11-30T11:00:00.000Z"), 0)).toBe(
+      false,
+    );
+    // Com a faixa 1 se revelando e nada liberado ainda: o bilhete já foi visto embaralhado.
+    expect(calendarEditable("published", fixed(), 5, new Date("2026-12-01T09:00:00.000Z"), 0)).toBe(
+      false,
+    );
   });
 
   it("publicada, fixa, sem faixas: editável", () => {

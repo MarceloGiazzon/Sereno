@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { calendarEditable, isValidTimezone } from "../../core/calendar";
+import { calendarEditable, isValidTimezone, releasedCount, timeline } from "../../core/calendar";
 import { MAX_TRACKS } from "../../core/limits";
 import { parseMusicLink } from "../../core/links";
 import { cryptoRandom } from "../../core/random";
@@ -122,6 +122,15 @@ async function lockedPrefix(x: Executor, playlist: Playlist, now: Date): Promise
   return lockedUpTo(playlist, count, starts, now);
 }
 
+/** A última posição cujo bilhete já começou a se revelar (ver `noteLockedUpTo`): não move nem sai. */
+async function revealPrefix(x: Executor, playlist: Playlist, now: Date): Promise<number> {
+  const [count, starts] = await Promise.all([
+    tracksRepo.countByPlaylist(x, playlist.id),
+    listenersRepo.listStarts(x, playlist.id),
+  ]);
+  return noteLockedUpTo(playlist, count, starts, now);
+}
+
 /** Um id que não é UUID nem chega ao banco (o Postgres responderia com erro, não com "não achei"). */
 async function findTrack(x: Executor, playlist: Playlist, trackId: string): Promise<Track> {
   const track = UUID.test(trackId)
@@ -186,11 +195,10 @@ export async function updatePlaylist(
         starts.length,
       );
       if (!open) {
-        throw locked(
-          playlist.calendarMode === "per_listener"
-            ? "error.calendarStarted"
-            : "error.calendarReleased",
-        );
+        if (playlist.calendarMode === "per_listener") throw locked("error.calendarStarted");
+        // Antes da liberação da faixa 1 só a revelação do bilhete dela já começou.
+        const released = releasedCount(timeline(calendarConfigOf(playlist), count, now)) > 0;
+        throw locked(released ? "error.calendarReleased" : "error.calendarRevealing");
       }
     }
     if (playlist.status === "published" && patch.title !== undefined && blank(patch.title)) {
@@ -571,6 +579,10 @@ export async function deleteTrack(token: string, trackId: string, now: Date): Pr
     if (track.position <= (await lockedPrefix(tx, playlist, now))) {
       throw locked("error.removeReleased");
     }
+    // Apagar a faixa em revelação e pô-la de novo com o mesmo texto daria um segundo sorteio (D-021).
+    if (track.position <= (await revealPrefix(tx, playlist, now))) {
+      throw locked("error.removeRevealing");
+    }
     await tracksRepo.remove(tx, track.id);
     await tracksRepo.renumber(tx, playlist.id);
     return readView(tx, playlist, now);
@@ -578,8 +590,10 @@ export async function deleteTrack(token: string, trackId: string, now: Date): Pr
 }
 
 /**
- * `ids` são só as faixas editáveis, na nova ordem. As travadas (sempre as primeiras posições)
- * ficam onde estão e as editáveis ocupam as seguintes.
+ * `ids` são só as faixas que ainda se movem (as que a `EditorView` marca `movable`), na nova ordem. As
+ * travadas, liberadas ou com o bilhete em revelação (sempre as primeiras posições), ficam onde estão e
+ * as outras ocupam as seguintes. Incluir uma faixa em revelação é 409: mudá-la de lugar destravaria o
+ * bilhete dela (D-021).
  */
 export async function reorderTracks(token: string, ids: string[], now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
@@ -587,7 +601,14 @@ export async function reorderTracks(token: string, ids: string[], now: Date): Pr
     assertNotRemoved(playlist);
     const tracks = await tracksRepo.listByPlaylist(tx, playlist.id);
     const starts = await listenersRepo.listStarts(tx, playlist.id);
-    const fixed = lockedUpTo(playlist, tracks.length, starts, now);
+    const released = lockedUpTo(playlist, tracks.length, starts, now);
+    const fixed = noteLockedUpTo(playlist, tracks.length, starts, now);
+    const revealing = new Set(
+      tracks
+        .filter((track) => track.position > released && track.position <= fixed)
+        .map((track) => track.id),
+    );
+    if (ids.some((id) => revealing.has(id))) throw locked("error.moveRevealing");
 
     const stay = tracks.filter((track) => track.position <= fixed);
     const movable = new Set(

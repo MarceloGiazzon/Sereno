@@ -31,9 +31,14 @@ export interface EditorTrack {
   chords: { body: string } | null;
   releaseAt: string; // ISO; no modo presente, como se o ouvinte começasse "agora"
   phase: "locked" | "revealing" | "released"; // para um ouvinte hipotético que começou no primeiro dia
-  editable: boolean; // link, bilhete, título, artista, mover e remover
+  editable: boolean; // link, título e artista: trava quando a faixa é liberada
   /** O bilhete ainda pode mudar: falso desde que a revelação começou para alguém (D-021). */
   noteEditable: boolean;
+  /**
+   * A faixa ainda pode mudar de lugar ou sair: falso desde que a revelação começou para alguém. Mudar a
+   * ordem ou apagar e pôr de novo daria ao ouvinte um segundo sorteio do mesmo bilhete (D-021, T100).
+   */
+  movable: boolean;
 }
 
 /** Uma resposta de quem ouve (T78). Sem nada de quem escreveu: o servidor também não sabe. */
@@ -102,9 +107,10 @@ export interface EditorInput {
 export const MAX_EDITOR_REPLIES = 200;
 
 /**
- * As faixas até esta posição (inclusive) não podem mais ser editadas, nem movidas, nem removidas.
+ * As faixas até esta posição (inclusive) não podem mais ter título, artista ou link editados.
  * Rascunho: nenhuma. Publicada: as que algum ouvinte já recebeu. Removida pela moderação: todas.
- * É a regra única: a `EditorView` mostra `editable` por ela e o serviço a usa para recusar.
+ * Mover e remover travam antes, com o bilhete (`noteLockedUpTo`). A `EditorView` mostra `editable`
+ * por esta regra e o serviço a usa para recusar.
  */
 export function lockedUpTo(
   playlist: Playlist,
@@ -118,8 +124,9 @@ export function lockedUpTo(
 }
 
 /**
- * Os bilhetes até esta posição (inclusive) não podem mais mudar: alguém já os viu embaralhados, e um
- * sorteio novo do mesmo texto, comparado com o anterior, ajuda a deduzir a ordem (D-021, A2).
+ * Os bilhetes até esta posição (inclusive) não podem mais mudar, nem a faixa ser movida ou removida:
+ * alguém já os viu embaralhados, e um sorteio novo do mesmo texto, comparado com o anterior, ajuda a
+ * deduzir a ordem (D-021, A2). Apagar e acrescentar de novo, ou mover para depois, seriam o mesmo.
  * Rascunho: nenhum (só o criador vê a prévia). Removida: todos.
  */
 export function noteLockedUpTo(
@@ -197,6 +204,7 @@ export function toEditorView(input: EditorInput): EditorView {
       phase: entry.phase,
       editable: track.position > locked,
       noteEditable: track.position > noteLocked,
+      movable: track.position > noteLocked,
     };
   });
 

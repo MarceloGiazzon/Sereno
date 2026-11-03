@@ -3,7 +3,7 @@ import { TOKEN, makeTrack, makeView } from "./fixtures";
 import {
   PLAYLIST,
   canMove,
-  editableIds,
+  movableIds,
   initialState,
   isNewDraft,
   isSendable,
@@ -376,8 +376,25 @@ describe("mover faixas", () => {
     expect(tracks.map((t) => t.id)).toEqual([T1.id, T2.id]);
   });
 
-  it("editableIds: só as editáveis, na ordem atual", () => {
-    expect(editableIds([makeTrack(1, { editable: false }), T3, T2])).toEqual([T3.id, T2.id]);
+  it("movableIds: só as que se movem, na ordem atual", () => {
+    expect(movableIds([makeTrack(1, { editable: false }), T3, T2])).toEqual([T3.id, T2.id]);
+  });
+
+  it("faixa em revelação não se move e as outras não passam por cima dela (T100)", () => {
+    const released = makeTrack(1, { editable: false, noteEditable: false });
+    const revealing = makeTrack(2, { noteEditable: false }); // título editável, lugar não
+    const a = makeTrack(3);
+    const b = makeTrack(4);
+    const tracks = [released, revealing, a, b];
+    expect(moveTrackTo(tracks, revealing.id, 3)).toBeNull();
+    expect(moveTrackTo(tracks, a.id, 0)).toBeNull(); // a barreira é a faixa em revelação
+    expect(moveTrackTo(tracks, a.id, 3)!.map((t) => t.id)).toEqual([
+      released.id,
+      revealing.id,
+      b.id,
+      a.id,
+    ]);
+    expect(movableIds(tracks)).toEqual([a.id, b.id]);
   });
 });
 

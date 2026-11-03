@@ -308,6 +308,8 @@ export const messages: Dictionary = {
   "editor.released": "Liberada",
   "editor.trackLocked":
     "Esta canción ya llegó a quien escucha: el enlace, el título, el artista y la nota ya no cambian. La letra y la traducción todavía pueden cambiar.",
+  "editor.revealingLocked":
+    "La nota ya se está revelando: la canción no cambia de lugar ni se quita.",
   "editor.platform.youtube": "YouTube",
   "editor.platform.ytMusic": "YouTube Music",
   "editor.platform.spotify": "Spotify",
@@ -467,6 +469,9 @@ export const messages: Dictionary = {
     "Esta canción ya se liberó: solo la letra, la traducción y los acordes pueden cambiar.",
   "error.lastLink": "La canción necesita al menos un enlace: no se puede quitar el único.",
   "error.removeReleased": "Esta canción ya se liberó y no se puede quitar.",
+  "error.calendarRevealing": "El calendario se bloquea cuando la primera nota empieza a revelarse.",
+  "error.removeRevealing": "La nota de esta canción ya se está revelando: no se puede quitar.",
+  "error.moveRevealing": "La nota de esta canción ya se está revelando: no puede cambiar de lugar.",
   "error.reorderSet":
     "Envía exactamente las canciones que todavía pueden cambiar de lugar, una vez cada una.",
   "error.fixedCalendar":

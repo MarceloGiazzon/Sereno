@@ -25,6 +25,7 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
   const { view } = state;
   const scope = trackScope(track.id);
   const editable = track.editable && !readOnly;
+  const movable = track.movable && !readOnly;
   const linkBroken = track.linkStatus === "broken" && editable;
   const moveKey = fieldKey(scope, "move");
   const removeKey = fieldKey(scope, "remove");
@@ -81,7 +82,7 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
           <Icon name="chevron" className="icon--flip" />
           <span className="visually-hidden">{t("editor.collapse", { n: track.position })}</span>
         </button>
-        {editable ? (
+        {movable ? (
           <div className="track-editor__actions">
             <button
               className="icon-btn"
@@ -144,6 +145,12 @@ export function TrackEditor({ track }: { track: EditorTrack }) {
           <div className="callout" role="note">
             <Icon name="lock" />
             <span>{t("editor.trackLocked")}</span>
+          </div>
+        ) : null}
+        {editable && !movable ? (
+          <div className="callout" role="note">
+            <Icon name="lock" />
+            <span>{t("editor.revealingLocked")}</span>
           </div>
         ) : null}
 

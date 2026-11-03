@@ -28,6 +28,8 @@ export function makeTrack(n: number, over: Partial<EditorTrack> = {}): EditorTra
     editable: true,
     noteEditable: true,
     ...over,
+    // Como no servidor, quem já foi liberada ou já tem o bilhete em revelação não se move.
+    movable: over.movable ?? ((over.editable ?? true) && (over.noteEditable ?? true)),
   };
 }
 

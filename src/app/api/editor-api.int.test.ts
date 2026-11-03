@@ -377,6 +377,7 @@ describe("GET /api/edit/:token", () => {
         "coverUrl",
         "editable",
         "noteEditable",
+        "movable",
         "id",
         "linkStatus",
         "lyrics",
@@ -560,7 +561,7 @@ describe("o relógio de teste chega a cada rota que usa a hora", () => {
     expect(row!.publishedAt).toEqual(DAY_TWO);
   });
 
-  it("reordenar: com faixas liberadas no instante enviado, só as editáveis entram na lista", async () => {
+  it("reordenar: com faixas liberadas ou em revelação no instante enviado, só as que se movem entram na lista", async () => {
     const token = await draft(5);
     await api.patch(token, { title: "T" }, { now: BEFORE });
     await api.publish(token, { now: BEFORE });
@@ -568,20 +569,22 @@ describe("o relógio de teste chega a cada rota que usa a hora", () => {
       (t: { id: string }) => t.id,
     );
 
-    // Em DAY_TWO as duas primeiras travaram: a lista com as cinco é recusada...
-    expect((await api.order(token, { trackIds: ids }, { now: DAY_TWO })).status).toBe(400);
-    // ...e a das três editáveis, aceita, deixando as liberadas no topo.
-    const reordered = await api.order(
-      token,
-      { trackIds: [ids[4], ids[2], ids[3]] },
-      { now: DAY_TWO },
-    );
+    // Em DAY_TWO as duas primeiras estão liberadas e a 3ª se revela: uma lista que inclui a 3ª (como a
+    // das cinco, que o cliente antigo mandava) é 409, porque o lugar dela não muda; uma que falta
+    // faixa é 400...
+    expect((await api.order(token, { trackIds: ids }, { now: DAY_TWO })).status).toBe(409);
+    expect(
+      (await api.order(token, { trackIds: [ids[4], ids[2], ids[3]] }, { now: DAY_TWO })).status,
+    ).toBe(409);
+    expect((await api.order(token, { trackIds: [ids[4]] }, { now: DAY_TWO })).status).toBe(400);
+    // ...e a das duas fechadas, aceita, deixando as outras no topo.
+    const reordered = await api.order(token, { trackIds: [ids[4], ids[3]] }, { now: DAY_TWO });
     expect(reordered.status).toBe(200);
     expect((await data(reordered)).tracks.map((t: { id: string }) => t.id)).toEqual([
       ids[0],
       ids[1],
-      ids[4],
       ids[2],
+      ids[4],
       ids[3],
     ]);
   });

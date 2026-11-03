@@ -214,6 +214,29 @@ describe("faixa aberta e editável", () => {
     );
   });
 
+  it("faixa em revelação: sem alça de arrastar, sem ↑ ↓ nem remover, e a dica diz por quê (T100)", () => {
+    const released = makeTrack(1, { editable: false, noteEditable: false });
+    const revealing = makeTrack(2, { noteEditable: false });
+    const closed = makeTrack(3);
+    const closedToo = makeTrack(4);
+    const view = makeView([released, revealing, closed, closedToo]);
+    expect(revealing.movable).toBe(false);
+
+    const html = renderTrack(view, revealing);
+    expect(html).not.toContain("data-drag-handle");
+    expect(html).not.toContain('aria-label="Remover faixa"');
+    expect(html).not.toContain("track-editor__actions");
+    expect(html).toContain("O bilhete já está se revelando: a faixa não muda de lugar nem sai.");
+    // título e link seguem editáveis: só o lugar e a saída travam
+    expect(html).not.toMatch(/<input[^>]*id="t-[^"]*-title"[^>]*disabled=""/);
+
+    // uma faixa fechada, ao lado, continua com tudo
+    const open = renderTrack(view, closed);
+    expect(open).toContain("data-drag-handle");
+    expect(open).toContain('aria-label="Remover faixa"');
+    expect(open).not.toContain("O bilhete já está se revelando");
+  });
+
   it("o aviso olha o que está sendo digitado, não só o que o servidor guardou", () => {
     const saved = makeTrack(2, { note: "Um bilhete com várias palavras." });
     const key = fieldKey(trackScope(saved.id), "note");

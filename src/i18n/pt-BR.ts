@@ -305,6 +305,7 @@ export const messages = {
   "editor.released": "Liberada",
   "editor.trackLocked":
     "Esta faixa já chegou a quem ouve: o link, o título, o artista e o bilhete não mudam mais. A letra e a tradução ainda podem mudar.",
+  "editor.revealingLocked": "O bilhete já está se revelando: a faixa não muda de lugar nem sai.",
   "editor.platform.youtube": "YouTube",
   "editor.platform.ytMusic": "YouTube Music",
   "editor.platform.spotify": "Spotify",
@@ -462,6 +463,9 @@ export const messages = {
     "Esta faixa já foi liberada: só a letra, a tradução e as cifras ainda podem mudar.",
   "error.lastLink": "A faixa precisa de pelo menos um link: não dá para tirar o único.",
   "error.removeReleased": "Esta faixa já foi liberada e não pode ser removida.",
+  "error.calendarRevealing": "O calendário trava quando o primeiro bilhete começa a se revelar.",
+  "error.removeRevealing": "O bilhete desta faixa já está se revelando: ela não pode ser removida.",
+  "error.moveRevealing": "O bilhete desta faixa já está se revelando: ela não pode mudar de lugar.",
   "error.reorderSet": "Mande exatamente as faixas que ainda podem mudar de lugar, uma vez cada.",
   "error.fixedCalendar": "Esta playlist libera as faixas em datas fixas: não há o que começar.",
   "error.startFirst": "Comece a playlist antes de ativar os avisos.",
