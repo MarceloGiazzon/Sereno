@@ -10,6 +10,7 @@ const chordsView = {
   reset: "Tom original",
   original: "Tom original",
   shifted: "{n} semitons",
+  shiftedOne: "{n} semitom",
 };
 const labels = {
   list: "Letra da música",

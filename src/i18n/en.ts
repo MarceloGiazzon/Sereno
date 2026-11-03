@@ -131,6 +131,9 @@ export const messages: Dictionary = {
   "listener.install.title": "Get reminders on your iPhone",
   "listener.install.lead":
     "On iPhone, reminders only work with Sereno on your Home Screen. The calendar works without it.",
+  "listener.install.titleIpad": "Get reminders on your iPad",
+  "listener.install.leadIpad":
+    "On iPad, reminders only work with Sereno on your Home Screen. The calendar works without it.",
   "listener.install.step1": "Tap Share (if you don’t see it, tap ⋯ first).",
   "listener.install.step2": "Choose Add to Home Screen.",
   "listener.install.step3": "Open Sereno from the new icon and tap {action}.",
@@ -236,6 +239,7 @@ export const messages: Dictionary = {
   "chords.reset": "Original key",
   "chords.original": "Original key",
   "chords.shifted": "{n} semitones",
+  "chords.shiftedOne": "{n} semitone",
   "editor.create": "Create playlist",
   "editor.saved": "Draft saved",
   "editor.saving": "Saving…",

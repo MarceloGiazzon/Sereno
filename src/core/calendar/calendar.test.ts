@@ -322,7 +322,7 @@ describe("propriedade: intervalo entre faixas consecutivas", () => {
       }),
       { numRuns: 200 },
     );
-  });
+  }, 20_000); // 2,9 s sozinho; passou dos 5 s com a máquina carregada (T104)
 });
 
 describe("previewAt (prévia do criador)", () => {

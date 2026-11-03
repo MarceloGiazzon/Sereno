@@ -96,6 +96,16 @@ describe("contraste dos tokens (WCAG AA, 4,5:1 para texto)", () => {
       expect(contrast(t["c-accent-ink"]!, t["c-accent"]!)).toBeGreaterThanOrEqual(4.5);
     });
 
+    // A cor de destaque também é texto: o selo "Liberada às…" (`.badge--accent`, sobre `c-accent-soft`),
+    // links e rótulos sobre o fundo e os cartões (M8, T104).
+    it("c-accent lê-se como texto sobre todas as superfícies", () => {
+      const failing = surfaces
+        .map((surface) => [surface, contrast(t["c-accent"]!, t[surface]!)] as const)
+        .filter(([, ratio]) => ratio < 4.5)
+        .map(([surface, ratio]) => `${surface} ${ratio.toFixed(2)}:1`);
+      expect(failing, `c-accent ${t["c-accent"]} sobre`).toEqual([]);
+    });
+
     // O selo de aviso, o erro do campo e o "não salvou" usam `--c-warn` como cor de texto.
     it("c-warn lê-se sobre o fundo, as superfícies e o próprio fundo de aviso", () => {
       for (const surface of [...surfaces, "c-warn-soft"])

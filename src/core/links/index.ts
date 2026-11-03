@@ -13,6 +13,7 @@ export {
   type GuessedMeta,
 } from "./metadata";
 export {
+  appleDevice,
   detectOS,
   isInAppBrowser,
   openTargets,

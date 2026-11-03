@@ -263,12 +263,12 @@
     --c-ink-2: #5a3f27;
     --c-ink-3: #684a30;
     --c-line: #e0cc9f;
-    --c-accent: #b1460f;
+    --c-accent: #a6420e;
     --c-accent-ink: #ffffff;
     --c-accent-soft: #f4dcc4;
     --c-warn: #7a5c00;
     --c-warn-soft: #f2e6bf;
-    --c-focus: #b1460f;
+    --c-focus: #a6420e;
     --shadow-1: 0 1px 2px rgb(20 20 30 / 0.05), 0 1px 1px rgb(20 20 30 / 0.03);
     --shadow-2: 0 10px 30px rgb(20 20 30 / 0.08);
     color-scheme: light;

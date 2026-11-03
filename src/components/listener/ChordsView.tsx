@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { stackGap } from "../shared/css";
-import { clampSemitones, MAX_SEMITONES, MIN_SEMITONES, signedSemitones } from "./transpose";
+import { clampSemitones, MAX_SEMITONES, MIN_SEMITONES, shiftLabel } from "./transpose";
 
 export interface ChordsLabels {
   transpose: string;
@@ -13,6 +13,8 @@ export interface ChordsLabels {
   original: string;
   /** Com `{n}` no lugar do número com sinal ("{n} semitons"); texto, porque o servidor não manda função. */
   shifted: string;
+  /** O singular ("+1 semitom"): usado quando o deslocamento é de um só semitom. */
+  shiftedOne: string;
 }
 
 /**
@@ -67,7 +69,7 @@ export function ChordsView({ body, labels }: { body: string; labels: ChordsLabel
           −
         </button>
         <output className="transpose__value" aria-live="polite">
-          {shift === 0 ? labels.original : labels.shifted.replace("{n}", signedSemitones(shift))}
+          {shiftLabel(shift, labels)}
         </output>
         <button
           type="button"

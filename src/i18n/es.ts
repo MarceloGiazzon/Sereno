@@ -132,6 +132,9 @@ export const messages: Dictionary = {
   "listener.install.title": "Recibe los avisos en el iPhone",
   "listener.install.lead":
     "En el iPhone, los avisos solo funcionan con Sereno en la pantalla de inicio. El calendario funciona sin eso.",
+  "listener.install.titleIpad": "Recibe los avisos en el iPad",
+  "listener.install.leadIpad":
+    "En el iPad, los avisos solo funcionan con Sereno en la pantalla de inicio. El calendario funciona sin eso.",
   "listener.install.step1": "Toca Compartir (si no aparece, toca antes ⋯).",
   "listener.install.step2": "Elige Añadir a pantalla de inicio.",
   "listener.install.step3": "Abre Sereno desde el icono nuevo y toca {action}.",
@@ -237,6 +240,7 @@ export const messages: Dictionary = {
   "chords.reset": "Tono original",
   "chords.original": "Tono original",
   "chords.shifted": "{n} semitonos",
+  "chords.shiftedOne": "{n} semitono",
   "editor.create": "Crear playlist",
   "editor.saved": "Borrador guardado",
   "editor.saving": "Guardando…",

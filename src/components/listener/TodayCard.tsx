@@ -100,6 +100,7 @@ export function TodayCard({
             reset: t("chords.reset"),
             original: t("chords.original"),
             shifted: t("chords.shifted", { n: "{n}" }),
+            shiftedOne: t("chords.shiftedOne", { n: "{n}" }),
           },
         }}
       />

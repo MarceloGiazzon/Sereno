@@ -143,6 +143,7 @@ describe("o que a tela entrega aos componentes cliente", () => {
         reset: "Tom original",
         original: "Tom original",
         shifted: "{n} semitons",
+        shiftedOne: "{n} semitom",
       },
     });
   });
@@ -175,6 +176,9 @@ describe("o que a tela entrega aos componentes cliente", () => {
       install: {
         title: "Receba os avisos no iPhone",
         lead: "No iPhone, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
+        titleIpad: "Receba os avisos no iPad",
+        leadIpad:
+          "No iPad, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
         steps: [
           "Toque em Compartilhar (se não aparecer, toque antes em ⋯).",
           "Escolha Adicionar à Tela de Início.",

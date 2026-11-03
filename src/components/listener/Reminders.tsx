@@ -40,6 +40,8 @@ export function Reminders({ slug, t }: { slug: string; t: TFunction }) {
               install: {
                 title: t("listener.install.title"),
                 lead: t("listener.install.lead"),
+                titleIpad: t("listener.install.titleIpad"),
+                leadIpad: t("listener.install.leadIpad"),
                 steps: [
                   t("listener.install.step1"),
                   t("listener.install.step2"),

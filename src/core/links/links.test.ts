@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MAX_START_SECONDS, parseMusicLink, parseStartTime, spotifyUrl, youtubeUrl } from "./parse";
-import { detectOS, isInAppBrowser, openTargets, type TrackLinks } from "./targets";
+import { appleDevice, detectOS, isInAppBrowser, openTargets, type TrackLinks } from "./targets";
 
 const YT = "dQw4w9WgXcQ";
 const SP = "4uLU6hMCjMI75M1A2tKUQC";
@@ -368,6 +368,21 @@ describe("detectOS e isInAppBrowser", () => {
 
   it("iPad que se apresenta como Mac (iPadOS 13+) é iOS", () => {
     expect(detectOS(MAC, 5, "MacIntel")).toBe("ios");
+  });
+
+  it("appleDevice separa iPhone e iPad só para o texto, e detectOS segue dizendo ios (T104)", () => {
+    const IPAD =
+      "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+    expect(appleDevice(IPHONE, 5, "iPhone")).toBe("iphone");
+    expect(appleDevice(IPAD, 5, "iPad")).toBe("ipad");
+    // iPadOS 13+ pede o site de Mac: só o toque o entrega
+    expect(appleDevice(MAC, 5, "MacIntel")).toBe("ipad");
+    expect(appleDevice(MAC, 0, "MacIntel")).toBeNull();
+    expect(appleDevice(MAC, 1, "MacIntel")).toBeNull();
+    expect(appleDevice(ANDROID, 5, "Linux armv8l")).toBeNull();
+    expect(appleDevice(WINDOWS, 0, "Win32")).toBeNull();
+    expect(appleDevice("")).toBeNull();
+    expect(detectOS(IPAD, 5, "iPad")).toBe("ios");
   });
 
   it("sem informação nenhuma, é desktop", () => {

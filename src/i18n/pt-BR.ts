@@ -132,6 +132,9 @@ export const messages = {
   "listener.install.title": "Receba os avisos no iPhone",
   "listener.install.lead":
     "No iPhone, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
+  "listener.install.titleIpad": "Receba os avisos no iPad",
+  "listener.install.leadIpad":
+    "No iPad, os avisos só funcionam com o Sereno na tela de início. O calendário funciona sem isso.",
   "listener.install.step1": "Toque em Compartilhar (se não aparecer, toque antes em ⋯).",
   "listener.install.step2": "Escolha Adicionar à Tela de Início.",
   "listener.install.step3": "Abra o Sereno pelo ícone novo e toque em {action}.",
@@ -236,6 +239,7 @@ export const messages = {
   "chords.reset": "Tom original",
   "chords.original": "Tom original",
   "chords.shifted": "{n} semitons",
+  "chords.shiftedOne": "{n} semitom",
   "editor.create": "Criar playlist",
   "editor.saved": "Rascunho salvo",
   "editor.saving": "Salvando…",

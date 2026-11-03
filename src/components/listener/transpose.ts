@@ -11,3 +11,18 @@ export const clampSemitones = (n: number): number =>
 
 /** "+2", "−3" (sinal de menos de verdade, para não sumir ao lado do número) e "0". */
 export const signedSemitones = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
+
+/**
+ * O texto do deslocamento: "+1 semitom" no singular (de +1 ou de −1), "+2 semitons" no plural, e `original`
+ * sem deslocamento. `shifted` e `shiftedOne` levam `{n}` no lugar do número com sinal.
+ */
+export function shiftLabel(
+  shift: number,
+  labels: { original: string; shifted: string; shiftedOne: string },
+): string {
+  if (shift === 0) return labels.original;
+  return (Math.abs(shift) === 1 ? labels.shiftedOne : labels.shifted).replace(
+    "{n}",
+    signedSemitones(shift),
+  );
+}

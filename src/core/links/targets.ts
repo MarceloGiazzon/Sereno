@@ -99,6 +99,21 @@ export function detectOS(userAgent: string, maxTouchPoints = 0, platform = ""): 
   return "desktop";
 }
 
+/**
+ * Qual aparelho da Apple é, ou `null`. O iPad se apresenta como Mac desde o iPadOS 13 (`MacIntel` com
+ * toque). Serve só para o texto ("no iPhone", "no iPad"): `detectOS` continua tratando os dois como
+ * `ios`, que é o que importa para abrir os apps e para os avisos.
+ */
+export function appleDevice(
+  userAgent: string,
+  maxTouchPoints = 0,
+  platform = "",
+): "iphone" | "ipad" | null {
+  if (/android/i.test(userAgent)) return null;
+  if (/iPad/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1)) return "ipad";
+  return /iPhone|iPod/.test(userAgent) ? "iphone" : null;
+}
+
 export function isInAppBrowser(userAgent: string): boolean {
   return /Instagram|FBAN|FBAV|Line\/|TikTok|Snapchat/i.test(userAgent);
 }

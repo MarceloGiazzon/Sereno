@@ -81,6 +81,9 @@ export function installHint(env: {
 export interface InstallLabels {
   title: string;
   lead: string;
+  /** O mesmo cartão para quem está num iPad (T104). */
+  titleIpad: string;
+  leadIpad: string;
   steps: [string, string, string];
   dismiss: string;
 }
