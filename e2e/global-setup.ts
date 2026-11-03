@@ -4,8 +4,11 @@
 const ROUTES = [
   "/",
   "/nova",
+  "/privacidade",
   "/e/aquecimento",
+  "/e/aquecimento/previa",
   "/p/aquecimento-aaaaaaaa",
+  "/p/aquecimento-aaaaaaaa/encarte",
   "/p/aquecimento-aaaaaaaa/calendario.ics",
   "/p/aquecimento-aaaaaaaa/opengraph-image",
   "/api/p/aquecimento-aaaaaaaa",
