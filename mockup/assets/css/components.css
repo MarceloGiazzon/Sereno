@@ -783,3 +783,26 @@
     display: none;
   }
 }
+
+/* Seção do editor que abre e fecha (T91): o botão ocupa o título inteiro e tem a área de toque. */
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.section-toggle:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+.icon--flip { transform: rotate(180deg); }

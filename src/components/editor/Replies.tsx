@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { EditorReply, EditorView } from "@/server/views/editor";
 import { BusyButton } from "../shared/BusyButton";
 import { stackGap } from "../shared/css";
+import { EditorSection } from "./EditorSection";
 import { useEditor } from "./EditorContext";
 import { errorMessage } from "./errors";
 
@@ -50,15 +51,17 @@ export function Replies() {
   const groups = groupReplies(state.view);
 
   return (
-    <section className="card stack" style={stackGap(4)} aria-labelledby="replies-title">
-      <div className="section-head">
-        <h2 className="section-title" id="replies-title">
-          {t("editor.repliesSection")}
-        </h2>
-        {replies.total > 0 ? (
-          <span className="text-s subtle">{t("editor.repliesCount", { n: replies.total })}</span>
-        ) : null}
-      </div>
+    <EditorSection
+      id="replies"
+      title={t("editor.repliesSection")}
+      summary={[
+        t(playlist.repliesEnabled ? "editor.repliesOn" : "editor.repliesOff"),
+        ...(replies.total > 0 ? [t("editor.repliesCount", { n: replies.total })] : []),
+      ].join(" · ")}
+    >
+      {replies.total > 0 ? (
+        <p className="text-s subtle">{t("editor.repliesCount", { n: replies.total })}</p>
+      ) : null}
       <p className="muted text-s">{t("editor.repliesLead")}</p>
 
       <div className="segmented" role="radiogroup" aria-labelledby="replies-title">
@@ -179,6 +182,6 @@ export function Replies() {
           {error}
         </p>
       ) : null}
-    </section>
+    </EditorSection>
   );
 }

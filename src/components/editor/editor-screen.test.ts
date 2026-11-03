@@ -247,15 +247,10 @@ describe("publicada, com a primeira faixa já liberada", () => {
     expect(html).toContain("O calendário não muda depois que a primeira faixa chega a alguém.");
   });
 
-  it("a faixa liberada mostra o selo e não vem aberta; a primeira editável vem aberta", () => {
+  it("a faixa liberada mostra o selo; na publicada nenhuma faixa vem aberta (T91)", () => {
     const list = articles(html);
-    expect(list[0]).toContain("track-editor--collapsed");
     expect(list[0]).toContain("Liberada");
-    expect(list[1]).not.toContain("track-editor--collapsed");
-    // A de cima é travada: a aberta não sobe.
-    expect(list[1]).toMatch(
-      /aria-label="Mover para cima"[^>]*disabled=""|disabled=""[^>]*aria-label="Mover para cima"/,
-    );
+    for (const article of list) expect(article).toContain("track-editor--collapsed");
   });
 });
 
@@ -585,9 +580,14 @@ describe("tema (T79)", () => {
     const checked = radios.filter((radio) => radio.includes('checked=""'));
     expect(checked).toHaveLength(1);
     expect(checked[0]).toContain('value="halloween"');
+    const grid = html.slice(html.indexOf('class="theme-grid"'));
     expect(
-      html.match(/<span class="theme-preview" data-palette="[a-z]+" aria-hidden="true"/g),
+      grid.match(/<span class="theme-preview" data-palette="[a-z]+" aria-hidden="true"/g),
     ).toHaveLength(14);
+    // Fechada, a seção mostra o nome e uma amostra do tema escolhido.
+    const summary = html.slice(html.indexOf('id="theme-summary"'), html.indexOf('id="theme-body"'));
+    expect(summary).toContain('data-palette="halloween"');
+    expect(summary).toContain("Halloween");
     for (const name of ["Sereno", "Fazenda", "Retrô", "México", "EUA"])
       expect(html).toContain(name);
     // O editor fica nas cores de sempre: só as amostras levam o tema.
@@ -662,5 +662,78 @@ describe("cabeçalho conforme o estado (T87)", () => {
     const head = header(render(published(`"><img src=x onerror=alert(1)> & <b>`)));
     expect(head).not.toContain("<img");
     expect(head).toContain("&quot;&gt;&lt;img src=x onerror=alert(1)&gt; &amp; &lt;b&gt;");
+  });
+});
+
+describe("seções recolhíveis (T91)", () => {
+  const body = (html: string, id: string) =>
+    html.match(new RegExp(`<div class="stack" id="${id}-body"([^>]*)>`))?.[1] ?? "";
+  const toggle = (html: string, id: string) =>
+    html.match(
+      new RegExp(`<button class="section-toggle"[^>]*aria-controls="${id}-body"[^>]*>`),
+    )?.[0] ?? "";
+  const published = makeView([makeTrack(1), makeTrack(2), makeTrack(3)], {
+    title: "Dezembro",
+    status: "published",
+    slug: "dezembro-k7qx9m2p",
+    publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+  });
+
+  it("rascunho: Sobre vem aberta; Tema, Respostas e Mais opções, fechadas", () => {
+    const html = render(makeView([]));
+    expect(toggle(html, "about")).toContain('aria-expanded="true"');
+    expect(body(html, "about")).not.toContain("hidden");
+    for (const id of ["theme", "replies", "more"]) {
+      expect(toggle(html, id), id).toContain('aria-expanded="false"');
+      expect(body(html, id), id).toContain('hidden=""');
+    }
+  });
+
+  it("publicada: as quatro fechadas, as que têm resumo o ligam ao botão e o do calendário está à vista", () => {
+    const html = render(published);
+    for (const id of ["about", "theme", "replies", "more"]) {
+      expect(toggle(html, id), id).toContain('aria-expanded="false"');
+      expect(body(html, id), id).toContain('hidden=""');
+    }
+    for (const id of ["about", "theme", "replies"]) {
+      expect(toggle(html, id), id).toContain(`aria-describedby="${id}-summary"`);
+    }
+    const summary = html.slice(html.indexOf('id="about-summary"'), html.indexOf('id="about-body"'));
+    // A data da primeira música só entra depois da hidratação (`labels.test.ts` a confere).
+    expect(summary).toContain("Todos juntos");
+    const replies = html.slice(
+      html.indexOf('id="replies-summary"'),
+      html.indexOf('id="replies-body"'),
+    );
+    expect(replies).toContain("Desligadas");
+  });
+
+  it("o conteúdo fica montado dentro do corpo escondido (o estado não se perde ao fechar)", () => {
+    const html = render(published);
+    expect(html.indexOf('id="replies-body"')).toBeLessThan(html.indexOf('id="replies-off"'));
+    expect(html.indexOf('id="more-body"')).toBeLessThan(html.indexOf("Apagar playlist"));
+  });
+
+  it("Faixas e Compartilhar não têm botão: ficam sempre abertas", () => {
+    const html = render(published);
+    expect(html).not.toContain('aria-controls="tracks-body"');
+    expect(html).not.toContain('aria-controls="share-body"');
+  });
+
+  it("a ordem compartilhar → tema → respostas → mais opções (cópia e apagar dentro dela)", () => {
+    const html = render(published);
+    const at = (needle: string) => html.indexOf(needle);
+    expect(at('id="share-title"')).toBeLessThan(at('id="theme-title"'));
+    expect(at('id="theme-title"')).toBeLessThan(at('id="replies-title"'));
+    expect(at('id="replies-title"')).toBeLessThan(at('id="more-title"'));
+    expect(at('id="more-title"')).toBeLessThan(at("Baixar uma cópia"));
+    expect(at("Baixar uma cópia")).toBeLessThan(at('class="danger-zone"'));
+  });
+
+  it("os ids dos títulos não mudaram", () => {
+    const html = render(published);
+    for (const id of ["about-title", "theme-title", "replies-title"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
   });
 });

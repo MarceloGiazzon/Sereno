@@ -22,15 +22,16 @@ const titlesOnScreen = (page: Page) =>
   );
 
 /**
- * O `next dev` hidrata depois do `load`: antes disso o clique e o arrasto não fazem nada. `compact`
- * recolhe a faixa aberta, para as três caberem na tela (o arrasto só alcança o que está à vista).
+ * O `next dev` hidrata depois do `load`: antes disso o clique e o arrasto não fazem nada. Na publicada
+ * as faixas já começam recolhidas (T91), o que deixa as três na tela (o arrasto só alcança o que está
+ * à vista); `compact = false` abre a primeira, para os botões ↑ e ↓.
  */
 async function openEditor(page: Page, compact = true) {
   await page.goto(`/e/${playlist.editToken}`);
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await expect(slots(page)).toHaveCount(3);
-  if (compact) await page.locator("[data-track-id] button[aria-expanded=true]").first().click();
+  if (!compact) await page.locator("[data-track-id] .track-editor__open").first().click();
   await expect(page.locator("[data-drag-handle]")).toHaveCount(3);
 }
 

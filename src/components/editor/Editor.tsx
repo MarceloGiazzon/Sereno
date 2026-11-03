@@ -10,6 +10,7 @@ import { Icon } from "../icons/Icon";
 import { ActionBar } from "./ActionBar";
 import { AddTrack } from "./AddTrack";
 import { DeletePlaylist } from "./DeletePlaylist";
+import { EditorSection } from "./EditorSection";
 import { EpilogueField } from "./EpilogueField";
 import { EditorContext, type Bound, type EditorContextValue } from "./EditorContext";
 import {
@@ -196,9 +197,10 @@ export function Editor({
 
         <Replies />
 
-        <PlaylistFile />
-
-        {readOnly ? null : <DeletePlaylist />}
+        <EditorSection id="more" title={t("editor.more")}>
+          <PlaylistFile />
+          {readOnly ? null : <DeletePlaylist />}
+        </EditorSection>
       </main>
 
       {readOnly ? null : <ActionBar />}

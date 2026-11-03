@@ -84,6 +84,8 @@ test("o criador escreve a cifra no editor e ela é salva; apagar o texto apaga a
   request,
 }) => {
   await page.goto(`/e/${playlist.editToken}`);
+  // Na publicada as faixas começam recolhidas (T91): abre o dia 1.
+  await page.locator("[data-track-id] .track-editor__open").first().click();
   await page.getByText("Letra, tradução e cifra").first().click();
   const field = page.getByLabel("Cifra (ChordPro)");
   await field.fill("[Em]Hola [B7]mundo");

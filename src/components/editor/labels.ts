@@ -31,6 +31,16 @@ export function tracksSummary(view: EditorView, format: ListenerFormat | null, t
   return `${count} · ${t("editor.until", { date: format.date(last.releaseAt) })}`;
 }
 
+/** O resumo de "Sobre a playlist" fechada: o modo do calendário e quando a primeira música chega. */
+export function aboutSummary(view: EditorView, format: ListenerFormat | null, t: T): string {
+  const mode =
+    view.playlist.calendarMode === "per_listener"
+      ? t("editor.mode.perListener")
+      : t("editor.mode.fixed");
+  const first = firstReleaseText(view, format, t).replace(/\.$/, "");
+  return first ? `${mode} · ${first}` : mode;
+}
+
 /**
  * "Publicada · 6 faixas", "Rascunho · 3 faixas" ou "Removida" (sem contagem quando não há faixa),
  * a linha de estado do cabeçalho do editor fora do rascunho novo.

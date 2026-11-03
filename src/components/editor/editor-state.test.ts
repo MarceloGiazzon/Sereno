@@ -478,3 +478,13 @@ describe("isNewDraft (T87)", () => {
     expect(isNewDraft(makeView([], { status: "removed" }))).toBe(false);
   });
 });
+
+describe("initialState e as faixas abertas (T91)", () => {
+  it("rascunho: abre a primeira faixa editável", () => {
+    expect(initialState(makeView([T1, T2])).openTrackId).toBe(T1.id);
+  });
+
+  it("publicada: todas as faixas começam recolhidas", () => {
+    expect(initialState(makeView([T1, T2], { status: "published" })).openTrackId).toBeNull();
+  });
+});

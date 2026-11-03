@@ -275,6 +275,7 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 | `TrackRow` | Faixa recolhida (`.track-editor--collapsed`). Clicar abre o `TrackEditor`; **só uma aberta por vez**. |
 | `AddTrack` | Campo "Adicionar o dia N", reconhecimento instantâneo com `parseMusicLink` (sem rede) e botão "+". Ao enviar: `POST /tracks`. Mostra o erro do servidor abaixo do campo. |
 | `SharePanel` | Só aparece depois de publicar: link público e link de edição, com "Copiar" e "Enviar para mim" (`navigator.share`) |
+| `EditorSection` | Seção que abre e fecha (T91), padrão acordeão da WAI-ARIA: `section.card[aria-labelledby]`, `h2.section-title` com um `button.section-toggle` dentro (`aria-expanded`, `aria-controls`, chevron com `.icon--flip` quando aberta); fechada, um resumo ligado por `aria-describedby`. O corpo (`div#<id>-body[hidden]`) fica **sempre montado**, para não perder o estado de `Replies` e `DeletePlaylist`. Seções: **Sobre a playlist** (aberta só no rascunho; abre sozinha com erro em qualquer campo `playlist/*`; resumo `aboutSummary`), **Tema** (fechada, resumo com o nome e a amostra), **Respostas** (fechada, resumo com Ligadas/Desligadas e a contagem), **Mais opções** (fechada, com `PlaylistFile` e `DeletePlaylist`). **Faixas** e **Compartilhar** ficam sempre abertas, sem botão. Na publicada todas as faixas começam recolhidas; o rascunho abre a primeira editável. Nada é lembrado entre visitas (provisório, R-23). |
 | `ThemePicker` | Tema (T79, T90): grade de rádios (3 colunas a 390 px); cada opção é um mini cartão (`ThemePreview`, `span.theme-preview[data-palette][aria-hidden]` só com tokens, sem texto) e, embaixo, o rádio e o nome. Só a amostra leva `data-palette`; o quadro da opção fica nas cores do editor. A amostra segue o esquema de agora do editor (metades clara e escura ficam para depois da R-22). Sem `style=` inline. O protótipo não tem o seletor. |
 | `ActionBar` | "Pré-visualizar" (abre `/e/<token>/previa`) e "Publicar" (confirmação em `<dialog>` mostrando "A primeira música chega em <data e hora>"). **Com o dedo (`pointer: coarse`) a barra some enquanto um campo de texto editável tem foco** (T89, só CSS: `.page:has(:is(.input:not([readonly]), .textarea):focus) ~ .action-bar`): o teclado cobriria a barra ou a barra, o campo. Selects, rádios, botões e campos só de leitura não escondem; com o mouse a barra fica. Navegador sem `:has()` fica como antes. |
 | `MyPlaylistsStore` | Funções para ler e gravar `localStorage["sereno-mine"]`: `[{ title, slug, editUrl, updatedAt }]` |
@@ -295,7 +296,7 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
    - sem `CREATOR_INVITE_CODE`, um botão "Começar", que envia `POST /api/playlists { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }`;
    - com código, um campo para ele.
 3. Resposta → `router.replace(editUrl)`.
-4. No editor, a primeira coisa visível é a seção "Sobre a playlist", com o título em foco.
+4. No editor, a primeira coisa visível é a seção "Sobre a playlist", com o título em foco (o rascunho a abre; a publicada a mostra fechada, com o resumo do calendário).
 
 ---
 

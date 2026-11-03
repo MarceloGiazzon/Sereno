@@ -3,6 +3,7 @@ import { getDictionary } from "@/i18n";
 import { createListenerFormat } from "../listener/format";
 import { makeTrack, makeView } from "./fixtures";
 import {
+  aboutSummary,
   editorStatusLine,
   firstReleaseText,
   platformLabel,
@@ -112,5 +113,26 @@ describe("editorStatusLine (T87)", () => {
     expect(editorStatusLine(view("published", 1), t)).toBe("Publicada · 1 faixa");
     expect(editorStatusLine(view("draft", 0), t)).toBe("Rascunho");
     expect(editorStatusLine(view("removed", 0), t)).toBe("Removida");
+  });
+});
+
+describe("aboutSummary (T91)", () => {
+  const view = makeView([makeTrack(1, { releaseAt: "2026-12-01T11:00:00.000Z" })]);
+
+  it("o modo e, depois da hidratação, quando a primeira música chega", () => {
+    expect(aboutSummary(view, null, t)).toBe("Todos juntos");
+    expect(aboutSummary(view, format, t)).toBe(
+      "Todos juntos · A primeira música chega em ter., 1 de dez., 8:00",
+    );
+  });
+
+  it("no modo presente, chega quando cada pessoa abrir", () => {
+    const present = {
+      ...view,
+      playlist: { ...view.playlist, calendarMode: "per_listener" as const },
+    };
+    expect(aboutSummary(present, format, t)).toBe(
+      "No ritmo de cada um · A primeira música chega quando cada pessoa abrir a playlist",
+    );
   });
 });

@@ -43,7 +43,13 @@
 
     <!-- 1. Sobre a playlist -->
     <section class="card stack" aria-labelledby="about-title">
-      <h2 class="section-title" id="about-title">Sobre a playlist</h2>
+      <!-- Seção que abre e fecha (T91): no app o botão é a regra, e só o rascunho começa aberto. -->
+      <h2 class="section-title" id="about-title">
+        <button class="section-toggle" type="button" aria-expanded="true" aria-controls="about-body">
+          <span>Sobre a playlist</span>
+          <svg class="icon icon--flip"><use href="#i-chevron"/></svg>
+        </button>
+      </h2>
 
       <div class="field">
         <label class="field__label" for="pl-title">Título</label>

@@ -54,9 +54,16 @@ test("a 390 px, Artista fica abaixo de Música e Horário abaixo de Primeira fai
     expect(Math.abs(b.x - a.x), `${below} alinhado com ${above}`).toBeLessThan(2);
   };
 
+  // Na publicada, "Sobre a playlist" e as faixas começam fechadas (T91): abre as duas.
+  const about = page.getByRole("button", { name: "Sobre a playlist", exact: true });
+  await expect(async () => {
+    if ((await about.getAttribute("aria-expanded")) !== "true")
+      await about.click({ timeout: 2_000 });
+    await expect(page.locator("#pl-start")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await stacked("Primeira faixa", "Horário");
 
-  // A primeira faixa editável abre sozinha; o idioma original e a tradução também empilham.
+  await page.locator("[data-track-id] .track-editor__open").first().click();
   await stacked("Música", "Artista");
 });
 
@@ -79,4 +86,60 @@ test("com o dedo, a barra de ações some enquanto um campo de texto tem foco (T
   // Um campo só de leitura (o do compartilhar) não abre teclado.
   await page.locator("#public-link").focus();
   await expect(bar).toBeVisible();
+});
+
+test("a publicada de 6 faixas cabe em 2 800 px de altura a 390 px (T91)", async ({ page }) => {
+  await page.goto(`/e/${playlist.editToken}`);
+  await expect(page.getByRole("button", { name: "Mais opções" })).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeLessThanOrEqual(2_800);
+});
+
+test("as seções abrem e fecham pelo teclado e o corpo continua montado (T91)", async ({ page }) => {
+  await page.goto(`/e/${playlist.editToken}`);
+  const toggle = page.getByRole("button", { name: "Tema", exact: true });
+  const body = page.locator("#theme-body");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(body).toBeHidden();
+
+  // O `next dev` hidrata tarde: repete até a seção abrir.
+  await expect(async () => {
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1_500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(body).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(body).toHaveCount(1);
+  await expect(body).toBeHidden();
+});
+
+test("um erro num campo da playlist mantém “Sobre a playlist” aberta (T91)", async ({ page }) => {
+  await page.goto(`/e/${playlist.editToken}`);
+  const about = page.getByRole("button", { name: "Sobre a playlist" });
+  await expect(about).toHaveAttribute("aria-expanded", "false");
+  // O servidor recusa o título (um 400 comum, que o editor mostra ao lado do campo).
+  await page.route("**/api/edit/*", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    await route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "VALIDATION", message: "Título inválido" } }),
+    });
+  });
+  // O `next dev` hidrata tarde: repete o clique até a seção abrir.
+  await expect(async () => {
+    if ((await about.getAttribute("aria-expanded")) !== "true")
+      await about.click({ timeout: 2_000 });
+    await expect(page.locator("#pl-title")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.locator("#pl-title").fill("Outro título");
+  await page.locator("#pl-title").blur();
+  await expect(page.getByText("Título inválido")).toBeVisible();
+
+  // Com o erro à vista, fechar a seção não a esconde.
+  await about.click();
+  await expect(about).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Título inválido")).toBeVisible();
 });

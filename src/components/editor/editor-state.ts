@@ -37,7 +37,9 @@ export const firstEditable = (view: EditorView): string | null =>
   view.tracks.find((track) => track.editable)?.id ?? null;
 
 export function initialState(view: EditorView): EditorState {
-  return { view, drafts: {}, focused: null, errors: {}, openTrackId: firstEditable(view) };
+  // Na playlist publicada as faixas começam recolhidas (a tela é longa); o rascunho abre a primeira.
+  const openTrackId = view.playlist.status === "draft" ? firstEditable(view) : null;
+  return { view, drafts: {}, focused: null, errors: {}, openTrackId };
 }
 
 /** O valor do campo `key` segundo o servidor ("" quando não há). */

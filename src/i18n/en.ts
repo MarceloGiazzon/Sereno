@@ -368,6 +368,7 @@ export const messages: Dictionary = {
   "editor.duplicating": "Duplicating…",
   "editor.duplicateHint":
     "Creates a new draft with the same tracks and notes, with its own edit link.",
+  "editor.more": "More options",
   "editor.theme": "Theme",
   "editor.themeLead":
     "The colors of the listener page. Each theme has a light and a dark version that follows the listener’s device; Light and Dark pin one of them.",

@@ -370,6 +370,7 @@ export const messages = {
   "editor.duplicating": "Duplicando…",
   "editor.duplicateHint":
     "Cria um rascunho novo com as mesmas faixas e bilhetes, num link de edição só dele.",
+  "editor.more": "Mais opções",
   "editor.theme": "Tema",
   "editor.themeLead":
     "As cores da página de quem ouve. Cada tema tem versão clara e escura, que segue o aparelho de quem ouve; Claro e Escuro fixam uma delas.",

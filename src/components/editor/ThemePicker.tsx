@@ -1,6 +1,7 @@
 "use client";
 
 import { THEMES, type Theme } from "@/core/themes";
+import { EditorSection } from "./EditorSection";
 import { useEditor } from "./EditorContext";
 import { PLAYLIST } from "./editor-state";
 
@@ -30,10 +31,16 @@ export function ThemePicker() {
   const theme = bind(PLAYLIST, "theme");
 
   return (
-    <section className="card stack" aria-labelledby="theme-title">
-      <h2 className="section-title" id="theme-title">
-        {t("editor.theme")}
-      </h2>
+    <EditorSection
+      id="theme"
+      title={t("editor.theme")}
+      summary={
+        <span className="theme-summary">
+          <ThemePreview theme={theme.value as Theme} />
+          {t(`theme.${theme.value as Theme}`)}
+        </span>
+      }
+    >
       <p className="muted text-s">{t("editor.themeLead")}</p>
       <div className="theme-grid" role="radiogroup" aria-labelledby="theme-title">
         {THEMES.map((id) => (
@@ -56,6 +63,6 @@ export function ThemePicker() {
           </label>
         ))}
       </div>
-    </section>
+    </EditorSection>
   );
 }

@@ -374,6 +374,7 @@ export const messages: Dictionary = {
   "editor.duplicating": "Duplicando…",
   "editor.duplicateHint":
     "Crea un borrador nuevo con las mismas canciones y notas, con su propio enlace de edición.",
+  "editor.more": "Más opciones",
   "editor.theme": "Tema",
   "editor.themeLead":
     "Los colores de la página de quien escucha. Cada tema tiene versión clara y oscura, que sigue el dispositivo de quien escucha; Claro y Oscuro fijan una de ellas.",
