@@ -63,7 +63,13 @@ export function DeletePlaylist() {
         ref={dialog}
         className="dialog"
         aria-labelledby="delete-title"
-        onClose={() => setOpen(false)}
+        onCancel={(event) => {
+          if (busy) event.preventDefault(); // Esc no meio do envio (T103)
+        }}
+        onClose={() => {
+          if (busy) dialog.current?.showModal();
+          else setOpen(false);
+        }}
       >
         <div className="stack" style={stackGap(3)}>
           <h2 className="section-title" id="delete-title">
@@ -83,7 +89,7 @@ export function DeletePlaylist() {
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                disabled={busy}
+                readOnly={busy}
                 onChange={(event) => setTyped(event.target.value)}
               />
             </div>
@@ -94,7 +100,14 @@ export function DeletePlaylist() {
             </p>
           ) : null}
           <div className="cluster">
-            <button className="btn" type="button" onClick={() => setOpen(false)} disabled={busy}>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                if (!busy) setOpen(false);
+              }}
+              aria-disabled={busy || undefined}
+            >
               {t("editor.cancel")}
             </button>
             <BusyButton

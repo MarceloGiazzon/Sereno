@@ -681,7 +681,7 @@ describe("toListenerView: propriedade com playlists e relógios aleatórios", ()
       }),
       { numRuns: 400 },
     );
-  });
+  }, 20_000); // 2,9 s sozinho; passou dos 5 s com a máquina carregada (T95/T103)
 });
 
 describe("toPublicPlaylist e calendarConfigOf", () => {

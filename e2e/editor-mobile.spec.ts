@@ -155,3 +155,82 @@ test("um erro abre “Sobre a playlist” uma vez; digitar não a fecha e o foco
   await expect(about).toHaveAttribute("aria-expanded", "true");
   expect(await page.evaluate(() => document.activeElement?.id)).toBe("pl-title");
 });
+
+// --- Botões que esperam o servidor sem perder o foco (T103) ---
+
+const draft = (title: string, count: number) => ({
+  ...fixedPlaylist(
+    title,
+    Array.from({ length: count }, (_, i) => ({
+      id: `Rascunho${String(i + 1).padStart(3, "0")}`,
+      title: `Faixa ${i + 1}`,
+      artist: `Artista ${i + 1}`,
+      note: `Um bilhete qualquer da faixa ${i + 1}, com algumas palavras.`,
+    })),
+  ),
+  publish: false,
+});
+
+test("adicionar faixas seguidas pelo Enter mantém o foco no campo de link (T103)", async ({
+  page,
+}) => {
+  const seeded = await seedPlaylist(draft("Adicionar em sequência", 1));
+  try {
+    await page.goto(`/e/${seeded.editToken}`);
+    const field = page.locator("#new-link");
+    // O `next dev` hidrata tarde: o primeiro Enter pode cair antes e é repetido até valer.
+    await expect(async () => {
+      if (!(await page.getByText("Adicionar o dia 3").isVisible())) {
+        await field.fill("https://www.youtube.com/watch?v=Primeira001");
+        await page.keyboard.press("Enter");
+      }
+      await expect(page.getByText("Adicionar o dia 3")).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
+    // O campo não foi desabilitado durante o envio: o foco (e o teclado do celular) ficou nele.
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("new-link");
+
+    await field.fill("https://www.youtube.com/watch?v=Segunda0002");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Adicionar o dia 4")).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("new-link");
+  } finally {
+    await removePlaylist(seeded);
+  }
+});
+
+test("Esc não fecha o diálogo de publicar enquanto o envio espera (T103)", async ({ page }) => {
+  const seeded = await seedPlaylist(draft("Publicar devagar", 2));
+  try {
+    await page.goto(`/e/${seeded.editToken}`);
+    // Segura o POST de publicar por 1,5 s.
+    await page.route("**/api/edit/*/publish", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    const dialog = page.getByRole("dialog");
+    await expect(async () => {
+      await page.getByRole("button", { name: "Publicar", exact: true }).first().click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+
+    const confirm = dialog.getByRole("button", { name: /Publicar|Publicando/ });
+    await confirm.click();
+    await expect(confirm).toHaveAttribute("aria-busy", "true");
+    // O botão continua com o foco (aria-disabled, não disabled) e o Esc não fecha o diálogo.
+    await expect(confirm).toBeFocused();
+    // Conta os fechamentos: o diálogo nem chega a fechar (o evento `cancel` é cancelado).
+    await page.evaluate(() => {
+      const element = document.querySelector("dialog[open]");
+      (window as unknown as { closes: number }).closes = 0;
+      element?.addEventListener("close", () => (window as unknown as { closes: number }).closes++);
+    });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { closes: number }).closes)).toBe(0);
+    // O envio termina e o diálogo fecha sozinho.
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+    await expect(page.locator("#share-title")).toBeVisible();
+  } finally {
+    await removePlaylist(seeded);
+  }
+});

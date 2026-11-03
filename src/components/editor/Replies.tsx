@@ -121,7 +121,7 @@ export function Replies() {
                       <BusyButton
                         className="btn btn--ghost btn--sm"
                         type="button"
-                        disabled={busy !== null}
+                        disabled={busy !== null && busy !== reply.id}
                         busy={busy === reply.id}
                         busyLabel={t("editor.deleting")}
                         aria-label={t("editor.replyDeleteLabel", { when: when(reply.createdAt) })}
@@ -150,7 +150,7 @@ export function Replies() {
                 <BusyButton
                   className="btn btn--danger btn--sm"
                   type="button"
-                  disabled={busy !== null}
+                  disabled={busy !== null && busy !== "all"}
                   busy={busy === "all"}
                   busyLabel={t("editor.deleting")}
                   onClick={() =>

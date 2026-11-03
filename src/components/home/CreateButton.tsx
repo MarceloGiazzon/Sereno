@@ -124,7 +124,7 @@ export function CreateButton({
       <BusyButton
         className="btn btn--primary btn--block"
         type="submit"
-        disabled={busy !== null}
+        disabled={busy === "import"}
         busy={busy === "create"}
         busyLabel={labels.starting}
       >

@@ -963,10 +963,9 @@
 /* Modo letras é sempre um bilhete curto, de uma linha: sem a reserva de três linhas do modo palavras. */
 .scramble--letters { min-height: 0; }
 
-/* Botão que espera o servidor (BusyButton): o rótulo já diz o que está acontecendo, então o
-   desabilitado não precisa de cara de morto. */
-.btn[aria-busy="true"] { cursor: progress; }
-.btn[aria-busy="true"]:disabled { opacity: 0.8; }
+/* Botão que espera o servidor (BusyButton): fica `aria-disabled`, não `disabled`, para não perder o
+   foco (T103). O rótulo já diz o que está acontecendo, então não precisa de cara de morto. */
+.btn[aria-busy="true"] { cursor: progress; opacity: 0.8; }
 
 /* Seletor de tema do editor (T79, T90): cada opção é um mini cartão com as cores do tema. O quadro
    da opção e o nome ficam nas cores do editor; só `.theme-preview` leva `data-palette`. */

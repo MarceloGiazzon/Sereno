@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_REPLY } from "@/core/limits";
 import { stackGap } from "../shared/css";
 import { replyFailure, replyUrl, type ReplyLabels } from "./reply-state";
@@ -26,6 +26,11 @@ export function ReplyForm({
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const id = `reply-${position}`;
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  // O botão de enviar some quando a resposta chega: o foco vai para a mensagem, e não para o <body>.
+  useEffect(() => {
+    if (status === "done") doneRef.current?.focus();
+  }, [status]);
   const blank = body.trim() === "";
 
   async function submit(event: FormEvent) {
@@ -66,7 +71,7 @@ export function ReplyForm({
   if (status === "done") {
     return (
       <div className="stack" style={stackGap(2)}>
-        <p className="text-s" role="status">
+        <p className="text-s" role="status" tabIndex={-1} ref={doneRef}>
           {labels.done}
         </p>
         <div className="cluster">

@@ -65,7 +65,7 @@ export function PlaylistFile() {
           className="btn btn--sm"
           type="button"
           onClick={() => void download()}
-          disabled={busy !== null}
+          disabled={busy !== null && busy !== "export"}
           busy={busy === "export"}
           busyLabel={t("editor.exporting")}
         >
@@ -79,7 +79,7 @@ export function PlaylistFile() {
             className="btn btn--sm"
             type="button"
             onClick={() => void duplicate()}
-            disabled={busy !== null}
+            disabled={busy !== null && busy !== "duplicate"}
             busy={busy === "duplicate"}
             busyLabel={t("editor.duplicating")}
           >

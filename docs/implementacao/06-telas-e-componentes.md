@@ -315,6 +315,7 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 - Um `<h1>` por página; seções com `aria-labelledby`.
 - Botões têm texto; botões só com ícone têm `aria-label`.
 - Foco visível (já está em `base.css`). Ordem de tabulação natural.
+- Botão ocupado não perde o foco (`aria-disabled`, não `disabled`; `BusyButton`, T103): o clique é ignorado, o leitor de tela anuncia `aria-busy` e o teclado do celular não fecha. O campo de link do editor fica `readOnly`, não `disabled`, durante o envio. Os diálogos de publicar e de apagar não fecham com Esc no meio do envio, e `AdminButton` só volta depois de a lista atualizar. Ao enviar uma resposta ao bilhete, o foco vai para a mensagem "Resposta enviada".
 - Contraste: use apenas os tokens (já calibrados).
 - `prefers-reduced-motion`: o FLIP e a deriva já se desligam pelo CSS e pelo teste no `useLayoutEffect`.
 - O bilhete embaralhado é `aria-hidden`; leitores de tela recebem o texto de progresso.

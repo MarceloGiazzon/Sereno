@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BusyButton } from "./BusyButton";
 
 const render = (props: { busy: boolean; disabled?: boolean }) =>
@@ -18,12 +18,33 @@ describe("BusyButton", () => {
     expect(html).toBe('<button class="btn" type="button">Enviar</button>');
   });
 
-  it("ocupado: o rótulo de espera, aria-busy e desabilitado", () => {
+  it("ocupado: o rótulo de espera, aria-busy e aria-disabled, e nunca `disabled` (o foco fica no botão)", () => {
     const html = render({ busy: true });
     expect(html).toContain("Enviando…");
     expect(html).not.toContain("Enviar<");
     expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it("parado, o clique chega ao onClick; ocupado, é ignorado e o envio do formulário é cancelado", () => {
+    const click = vi.fn();
+    const press = (busy: boolean) => {
+      const element = BusyButton({ busy, busyLabel: "…", onClick: click, children: "Ok" });
+      const preventDefault = vi.fn();
+      element.props.onClick({ preventDefault });
+      return preventDefault;
+    };
+    expect(press(false)).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalledOnce();
+    expect(press(true)).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("o disabled da prop continua `disabled` de verdade, mesmo ocupado", () => {
+    const html = render({ busy: true, disabled: true });
     expect(html).toContain('disabled=""');
+    expect(html).toContain('aria-disabled="true"');
   });
 
   it("o disabled da prop vale parado, sem aria-busy", () => {

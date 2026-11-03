@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { BusyButton } from "../shared/BusyButton";
 
 export type AdminActionName = "remove" | "restore" | "resolve-report";
@@ -38,6 +38,8 @@ export function AdminButton({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  // O botão só volta quando a lista já foi atualizada: senão dá para remover ou restaurar duas vezes.
+  const [refreshing, startRefresh] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   async function run() {
@@ -50,7 +52,7 @@ export function AdminButton({
         body: JSON.stringify(reportId ? { action, reportId } : { action }),
       });
       if (response.ok) {
-        router.refresh();
+        startRefresh(() => router.refresh());
         return;
       }
       setError(response.status === 401 ? labels.auth : labels.error);
@@ -66,7 +68,7 @@ export function AdminButton({
       <BusyButton
         className={`btn btn--sm${primary ? " btn--primary" : ""}`}
         type="button"
-        busy={busy}
+        busy={busy || refreshing}
         busyLabel={labels.working}
         onClick={() => void run()}
       >

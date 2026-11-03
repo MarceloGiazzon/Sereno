@@ -52,7 +52,10 @@ export function AddTrack() {
             autoComplete="off"
             placeholder={t("editor.pastePlaceholder")}
             value={text}
-            disabled={full || busy}
+            disabled={full}
+            // Só leitura (não `disabled`) durante o envio: o campo mantém o foco e o teclado do celular
+            // não fecha a cada faixa adicionada (T103).
+            readOnly={busy}
             aria-describedby="new-link-result new-link-hint"
             onChange={(event) => {
               setText(event.target.value);
@@ -64,7 +67,8 @@ export function AddTrack() {
             type="submit"
             aria-label={t("editor.add")}
             aria-busy={busy || undefined}
-            disabled={full || busy || recognized.state !== "ok"}
+            aria-disabled={busy || undefined}
+            disabled={full || recognized.state !== "ok"}
           >
             <Icon name="plus" />
           </button>

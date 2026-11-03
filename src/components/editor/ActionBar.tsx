@@ -122,7 +122,15 @@ export function ActionBar() {
           ref={dialog}
           className="dialog"
           aria-labelledby="publish-title"
-          onClose={() => setOpen(false)}
+          // Esc ou o "voltar" do Android no meio do envio fecharia o diálogo e o erro iria para um
+          // diálogo fechado (T103). Se o navegador fechar mesmo assim, o diálogo volta.
+          onCancel={(event) => {
+            if (busy) event.preventDefault();
+          }}
+          onClose={() => {
+            if (busy) dialog.current?.showModal();
+            else setOpen(false);
+          }}
         >
           <div className="stack" style={stackGap(3)}>
             <h2 className="section-title" id="publish-title">
@@ -136,7 +144,14 @@ export function ActionBar() {
               </p>
             ) : null}
             <div className="cluster">
-              <button className="btn" type="button" onClick={() => setOpen(false)} disabled={busy}>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  if (!busy) setOpen(false);
+                }}
+                aria-disabled={busy || undefined}
+              >
                 {t("editor.cancel")}
               </button>
               <BusyButton
