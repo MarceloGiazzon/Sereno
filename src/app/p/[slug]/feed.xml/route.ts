@@ -26,7 +26,13 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
 
-  const t = createT(getLocale(request.headers));
+  // O leitor de feed não manda cookie, e o `Vary` só cobre o `Accept-Language`: com o cookie
+  // `sereno_locale` lido, um navegador em espanhol poria no cache público um feed em espanhol que depois
+  // seria servido a quem pede português. O leitor de cabeçalhos esconde o cookie (M8, T105).
+  const withoutCookie = {
+    get: (name: string) => (name.toLowerCase() === "cookie" ? null : request.headers.get(name)),
+  };
+  const t = createT(getLocale(withoutCookie));
   const now = new Date(result.serverNow);
   // Modo presente sem cookie (`needs-start`): sem faixa e sem epílogo.
   const view =

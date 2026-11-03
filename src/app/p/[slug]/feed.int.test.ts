@@ -109,6 +109,28 @@ describe("GET /p/:slug/feed.xml", () => {
     expect(xml).toContain("<title>Track 01 · SEGREDO_TITULO_1 — SEGREDO_ARTISTA_1</title>");
   });
 
+  it("a língua vem só do Accept-Language: o cookie sereno_locale não entra, para o cache não misturar (T105)", async () => {
+    const { slug } = await seedPlaylist();
+    const text = async (headers: Record<string, string>) =>
+      (await (await feed(slug, { now: at(T0 + 5), headers })).text()).match(
+        /<title>Faixa 01[^<]*|<title>Track 01[^<]*|<title>Pista 01[^<]*/,
+      )?.[0];
+    const pt = "<title>Faixa 01 · SEGREDO_TITULO_1 — SEGREDO_ARTISTA_1";
+    // o cookie diz espanhol, o cabeçalho português: vale o cabeçalho
+    expect(await text({ cookie: "sereno_locale=es", "accept-language": "pt-BR" })).toBe(pt);
+    // sem cabeçalho, o cookie não decide: cai no padrão
+    expect(await text({ cookie: "sereno_locale=en" })).toBe(pt);
+    // só o cabeçalho em inglês: inglês
+    expect(await text({ "accept-language": "en" })).toBe(
+      "<title>Track 01 · SEGREDO_TITULO_1 — SEGREDO_ARTISTA_1",
+    );
+    const response = await feed(slug, {
+      now: at(T0 + 5),
+      headers: { cookie: "sereno_locale=es", "accept-language": "pt-BR" },
+    });
+    expect(response.headers.get("vary")).toBe("Accept-Language");
+  });
+
   it("título com marcação e caracteres de controle continua XML válido", async () => {
     const { slug } = await seedPlaylist({ title: "A <b>&amp;</b> ]]> \u0001", description: null });
     const xml = await (await feed(slug, { now: at(T0 + 5) })).text();
