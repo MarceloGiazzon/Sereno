@@ -21,6 +21,12 @@ export const CLAIM_MS = 2 * 60_000;
 /** Envios ao mesmo tempo: o suficiente para não levar minutos com muita gente, sem abrir mil conexões. */
 const CONCURRENCY = 10;
 
+/** Quanto tempo se passou desde que a execução começou: soma-se ao `now` injetado, que não anda. */
+function stopwatch(): () => number {
+  const start = performance.now();
+  return () => performance.now() - start;
+}
+
 /**
  * Quantas faixas já chegaram para esta assinatura: no calendário fixo vale o da playlist, no modo
  * presente o do ouvinte que assinou. Modo presente sem ouvinte não tem calendário (nada a avisar).
@@ -63,7 +69,11 @@ export interface NotifyResult {
  * `failedCount` e marca `failingSince` (sem anotar o aviso, então a próxima execução tenta de novo, com
  * as tentativas espaçadas por `planWake`) e só remove com 5 falhas seguidas **e** 7 dias falhando.
  */
-export async function notifyReleases(now: Date, send?: PushSender): Promise<NotifyResult> {
+export async function notifyReleases(
+  now: Date,
+  send?: PushSender,
+  elapsedMs: () => number = stopwatch(),
+): Promise<NotifyResult> {
   const due = (await pushRepo.listPending(db)).flatMap((sub) => {
     const released = releasedFor(sub, now);
     return released > sub.lastNotifiedPosition ? [{ sub, released }] : [];
@@ -78,7 +88,10 @@ export async function notifyReleases(now: Date, send?: PushSender): Promise<Noti
     sub,
     released,
   }: (typeof due)[number]): Promise<SendResult | "skipped"> => {
-    if (!(await pushRepo.claim(db, sub.id, released, now, CLAIM_MS))) return "skipped";
+    // `now` é o instante em que a execução começou; os lotes anteriores podem ter levado minutos, e a
+    // reserva tem de contar de agora, senão já nasce vencida e outra execução envia de novo.
+    const claimAt = new Date(now.getTime() + elapsedMs());
+    if (!(await pushRepo.claim(db, sub.id, released, claimAt, CLAIM_MS))) return "skipped";
     try {
       return await deliverClaimed(sub, released);
     } catch (err) {

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../db/client";
 import { instanceSettings, listeners, pushSubscriptions } from "../db/schema";
-import { notifyReleases } from "../jobs/notify-releases";
+import { CLAIM_MS, notifyReleases } from "../jobs/notify-releases";
 import * as listenersRepo from "../repos/listeners";
 import * as pushRepo from "../repos/push";
 import { hashToken } from "../security/tokens";
@@ -710,6 +710,25 @@ describe("notifyReleases", () => {
         lastNotifiedPosition: 2,
         claimedUntil: null,
       });
+    });
+
+    it("a reserva conta do instante em que foi tomada, não do começo da execução (T111)", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const now = at(T0 + DAY + HOUR);
+      let reservedUntil: Date | null | undefined;
+      const spy = fakeSender(async (): Promise<SendResult> => {
+        reservedUntil = (await rowOf(target.endpoint))!.claimedUntil;
+        return "sent";
+      });
+
+      // Os lotes anteriores levaram 130 s: a reserva de 2 min tomada agora não pode nascer vencida
+      // (começo da execução + 2 min), senão outra execução acha que ninguém cuida da assinatura.
+      const elapsed = 130_000;
+      await notifyReleases(now, spy.send, () => elapsed);
+
+      expect(reservedUntil).toEqual(at(now.getTime() + elapsed + CLAIM_MS));
     });
 
     it("o remetente que lança solta a reserva: a execução seguinte tenta já", async () => {
