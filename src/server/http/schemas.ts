@@ -169,9 +169,18 @@ const CALENDAR_FIELDS = [
   "dayLengthSeconds",
 ] as const satisfies readonly (keyof PlaylistPatch)[];
 
+/**
+ * Os campos que mexem nos instantes de liberação: os do calendário e o epílogo, que é a liberação N+1
+ * (T77). Pôr, mudar ou apagar o epílogo cria ou tira um instante de aviso.
+ */
+const RELEASE_FIELDS = [
+  ...CALENDAR_FIELDS,
+  "epilogue",
+] as const satisfies readonly (keyof PlaylistPatch)[];
+
 /** A mudança mexe nos instantes de liberação? (Título e textos não: não há por que replanejar avisos.) */
-export const touchesCalendar = (patch: PlaylistPatch): boolean =>
-  CALENDAR_FIELDS.some((field) => patch[field] !== undefined);
+export const touchesReleases = (patch: PlaylistPatch): boolean =>
+  RELEASE_FIELDS.some((field) => patch[field] !== undefined);
 export type AddTrackInput = z.infer<typeof addTrackBody>;
 export type TrackPatch = z.infer<typeof trackPatch>;
 export type ReportInput = z.infer<typeof reportBody>;

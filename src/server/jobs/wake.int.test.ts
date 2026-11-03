@@ -8,6 +8,9 @@ import { calendarConfigOf } from "../views/listener";
 import { notifyReleases } from "./notify-releases";
 import { db } from "../db/client";
 import { listeners } from "../db/schema";
+import { PATCH as patchEdit } from "../../app/api/edit/[token]/route";
+import { hashToken, newToken } from "../security/tokens";
+import { readNoticeHealth } from "./health";
 import { enableTimerWake, ensureWake, runWake, timerBackend, type WakeBackend } from "./wake";
 
 // O planejamento a partir de linhas de verdade (a playlist, as assinaturas, os ouvintes), com um
@@ -134,6 +137,43 @@ describe("ensureWake com o banco", () => {
       lastNotifiedPosition: 1,
       claimedUntil: null,
     });
+  });
+
+  it("pôr o epílogo pelo PATCH agenda o instante N+1, quando todos já foram avisados da última faixa (T99)", async () => {
+    // Faixas 1 a 3 já chegaram (UTC 00:00); o epílogo chegaria amanhã.
+    const startDate = new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);
+    const editToken = newToken();
+    const playlist = await seed({ startDate, editTokenHash: hashToken(editToken) }, 3);
+    await subscribe(playlist.slug, target(), new Date());
+    const cfg = calendarConfigOf(playlist);
+    const off = enableTimerWake(sender);
+    try {
+      const patch = (body: unknown) =>
+        patchEdit(
+          new Request(`http://127.0.0.1:3000/api/edit/${editToken}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json", "x-forwarded-for": "10.9.0.1" },
+            body: JSON.stringify(body),
+          }),
+          { params: Promise.resolve({ token: editToken }) },
+        );
+
+      // Só o título: nada é replanejado.
+      expect((await patch({ title: "Outro título" })).status).toBe(200);
+      expect((await readNoticeHealth()).nextWake).toBeNull();
+
+      expect((await patch({ epilogue: "Até a próxima" })).status).toBe(200);
+      expect((await readNoticeHealth()).nextWake).toMatchObject({
+        backend: "timer",
+        at: releaseAt(cfg, 4).toISOString(),
+      });
+
+      // Apagar o epílogo tira o instante.
+      expect((await patch({ epilogue: null })).status).toBe(200);
+      expect((await readNoticeHealth()).nextWake).toMatchObject({ at: null });
+    } finally {
+      off();
+    }
   });
 
   it("modo presente: usa o início do ouvinte que assinou, não o da playlist", async () => {
