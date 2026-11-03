@@ -13,7 +13,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 | M5 · O presente que fica | ✅ 2026-11-02 |
 | M6 · Temas | ✅ 2026-11-02 |
 | M7 · Celular, usabilidade e acabamento | ✅ 2026-11-02 |
-| M8 · Correções da revisão de 2026-11-02 | ⬜ |
+| M8 · Correções da revisão de 2026-11-02 | ✅ 2026-11-03 |
 
 ## M0 · Fundação
 - [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas: parte 🤖 feita (`spikes/links.html` criado em 2026-10-28); passos 🧑 pendentes, ver D-001
