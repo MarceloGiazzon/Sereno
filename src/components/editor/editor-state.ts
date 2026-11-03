@@ -126,7 +126,13 @@ export function reducer(state: EditorState, action: EditorAction): EditorState {
       const open = action.view.tracks.some((t) => t.id === state.openTrackId)
         ? state.openTrackId
         : null;
-      return { ...state, view: action.view, drafts, openTrackId: open };
+      return {
+        ...state,
+        view: action.view,
+        drafts,
+        errors: withoutLockedErrors(state.errors, action.view),
+        openTrackId: open,
+      };
     }
     case "rejected": {
       const drafts = { ...state.drafts };
@@ -135,7 +141,8 @@ export function reducer(state: EditorState, action: EditorAction): EditorState {
         delete drafts[key];
         errors[key] = action.message;
       }
-      return { ...state, drafts, errors };
+      // Se a `view` já mostra o campo travado (a resposta da busca chegou antes), o erro não fica.
+      return { ...state, drafts, errors: withoutLockedErrors(errors, state.view) };
     }
     case "clearError": {
       if (!(action.key in state.errors)) return state;
@@ -208,6 +215,34 @@ export function trackErrors(state: Pick<EditorState, "errors">, trackId: string)
   return Object.entries(state.errors)
     .filter(([key]) => key.startsWith(prefix) && key !== `${prefix}move`)
     .map(([, message]) => message);
+}
+
+/**
+ * Tira os erros de um campo que a `view` nova mostra travado (T110). Depois de um 409 a tela busca a
+ * faixa de novo, o campo vira `disabled` e a pessoa não tem mais como corrigi-lo: o erro nunca sairia
+ * e o selo "Não salvou" ficaria no lugar de "Liberada" até recarregar. O cartão da faixa já diz que
+ * ela está travada. Letra, tradução e cifras seguem editáveis e guardam o erro.
+ */
+function withoutLockedErrors(
+  errors: Record<string, string>,
+  view: EditorView,
+): Record<string, string> {
+  const locked = new Set<string>();
+  for (const track of view.tracks) {
+    const key = (field: string) => fieldKey(trackScope(track.id), field);
+    if (!track.editable) {
+      for (const field of ["title", "artist", "youtubeUrl", "spotifyUrl", "note"]) {
+        locked.add(key(field));
+      }
+    }
+    if (!track.noteEditable) locked.add(key("note"));
+    if (!track.movable) {
+      locked.add(key("move"));
+      locked.add(key("remove"));
+    }
+  }
+  const kept = Object.entries(errors).filter(([key]) => !locked.has(key));
+  return kept.length === Object.keys(errors).length ? errors : Object.fromEntries(kept);
 }
 
 export function canMove(tracks: EditorTrack[], id: string, direction: -1 | 1): boolean {

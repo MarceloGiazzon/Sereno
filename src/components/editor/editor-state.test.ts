@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { EditorTrack } from "@/server/views/editor";
 import { TOKEN, makeTrack, makeView } from "./fixtures";
 import {
   PLAYLIST,
@@ -251,6 +252,55 @@ describe("chegada de uma view nova", () => {
     expect(reducer(withError, { type: "view", view: fresh, pending: none }).errors[noteKey()]).toBe(
       "x",
     );
+  });
+});
+
+describe("erros de campos que a view nova mostra travados (T110)", () => {
+  const keyOf = (track: EditorTrack, field: string) => fieldKey(trackScope(track.id), field);
+  const rejected = (keys: string[]) =>
+    reducer(initialState(makeView([T1, T2])), { type: "rejected", keys, message: "recusado" });
+
+  it("a faixa que foi liberada perde os erros dos campos que não se editam mais", () => {
+    const released = makeTrack(1, { editable: false, noteEditable: false, phase: "released" });
+    const withErrors = rejected([
+      keyOf(T1, "title"),
+      keyOf(T1, "note"),
+      keyOf(T1, "youtubeUrl"),
+      keyOf(T1, "remove"),
+      keyOf(T2, "title"),
+    ]);
+    const s = reducer(withErrors, { type: "view", view: makeView([released, T2]), pending: none });
+    // sobra só o da faixa 2, que continua editável; o cartão da 1 já diz que está travada
+    expect(Object.keys(s.errors)).toEqual([keyOf(T2, "title")]);
+  });
+
+  it("o bilhete em revelação perde o erro do bilhete, do mover e do remover, e mantém o do título", () => {
+    const revealing = makeTrack(1, { noteEditable: false, phase: "revealing" });
+    const withErrors = rejected([
+      keyOf(T1, "note"),
+      keyOf(T1, "move"),
+      keyOf(T1, "remove"),
+      keyOf(T1, "title"),
+    ]);
+    const s = reducer(withErrors, { type: "view", view: makeView([revealing, T2]), pending: none });
+    expect(Object.keys(s.errors)).toEqual([keyOf(T1, "title")]);
+  });
+
+  it("a recusa que chega depois de a view já mostrar o campo travado também não fica", () => {
+    const released = makeTrack(1, { editable: false, noteEditable: false, phase: "released" });
+    const s = reducer(initialState(makeView([released, T2])), {
+      type: "rejected",
+      keys: [keyOf(T1, "note")],
+      message: "recusado",
+    });
+    expect(s.errors).toEqual({});
+  });
+
+  it("a letra, a tradução e as cifras seguem editáveis e guardam o erro", () => {
+    const released = makeTrack(1, { editable: false, noteEditable: false, phase: "released" });
+    const withErrors = rejected([keyOf(T1, "lyrics"), keyOf(T1, "chords")]);
+    const s = reducer(withErrors, { type: "view", view: makeView([released, T2]), pending: none });
+    expect(Object.keys(s.errors).sort()).toEqual([keyOf(T1, "chords"), keyOf(T1, "lyrics")]);
   });
 });
 
