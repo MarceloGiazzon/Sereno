@@ -32,7 +32,7 @@
             "resource-summary:script:size": [
               "error",
               {
-                "maxNumericValue": 160000
+                "maxNumericValue": 200000
               }
             ]
           },
@@ -45,12 +45,6 @@
               "warn",
               {
                 "minScore": 0.9
-              }
-            ],
-            "resource-summary:script:size": [
-              "warn",
-              {
-                "maxNumericValue": 120000
               }
             ]
           },

@@ -84,6 +84,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) manter o plano como meta (aviso) e travar a CI num piso um pouco abaixo do que medi; (b) pôr o plano como erro e deixar a CI vermelha até alguém reduzir o framework (não há como sem trocar de pilha: Pages Router, Preact ou sem hidratação, o que a arquitetura de 02 não prevê); (c) trocar a meta de JS para ~160 kB e a de desempenho para ~75 e tratar como definitivas.
 - **Minha sugestão:** (a), que é o que está feito. Em `lighthouserc.json`: **erro** se acessibilidade < 0,95, boas práticas < 0,95, desempenho < 0,70 ou JS > 160 kB (pega regressão e é o que faz a CI falhar); **aviso** se desempenho < 0,90 ou JS > 120 kB (a meta do plano continua à vista em todo log). Depois da primeira rodada na CI, subir o piso de desempenho para perto do que o runner entregar.
 - **Status:** decidida em 2026-10-31 **pela pessoa**: confirmada a opção (a), como está aplicada em `lighthouserc.json`. Depois da primeira rodada na CI, subir o piso de desempenho.
+- **Atualização 2026-11-03 (pela pessoa):** o teto de JS sobe para **200 kB** e passa a ser o único limite, como erro. O aviso de 120 kB saiu de `lighthouserc.json`, porque a pilha atual mede ~152 kB e o aviso aparecia em toda execução. A meta de 120 kB do plano deixa de ser vigiada.
 
 ### D-015 · O aviso de push sai sempre em português
 
