@@ -332,7 +332,7 @@ describe("GET /api/cron/notify", () => {
     });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await data(response)).toEqual({ due: 1, sent: 1, failed: 0, gone: 0 });
+    expect(await data(response)).toEqual({ due: 1, sent: 1, failed: 0, gone: 0, skipped: 0 });
     // Fica no banco para o /admin (T65): os logs da Vercel duram 1 h.
     expect((await readNoticeHealth()).runs.cron).toEqual({
       at: at(T0 + DAY + HOUR).toISOString(),
@@ -358,7 +358,7 @@ describe("GET /api/cron/notify", () => {
       now: at(T0 + DAY + 2 * HOUR),
       headers: { authorization: `Bearer ${SECRET}` },
     });
-    expect(await data(again)).toEqual({ due: 0, sent: 0, failed: 0, gone: 0 });
+    expect(await data(again)).toEqual({ due: 0, sent: 0, failed: 0, gone: 0, skipped: 0 });
     expect((await readNoticeHealth()).runs.cron?.at).toBe(at(T0 + DAY + 2 * HOUR).toISOString());
     expect(sendNotification).toHaveBeenCalledOnce();
   });
@@ -373,7 +373,7 @@ describe("GET /api/cron/notify", () => {
       now: at(T0 + DAY + HOUR),
       headers: { authorization: `Bearer ${SECRET}` },
     });
-    expect(await data(response)).toEqual({ due: 1, sent: 0, failed: 0, gone: 1 });
+    expect(await data(response)).toEqual({ due: 1, sent: 0, failed: 0, gone: 1, skipped: 0 });
     expect(await rowOf(payload.endpoint)).toBeUndefined();
   });
 });

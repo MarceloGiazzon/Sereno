@@ -50,6 +50,13 @@
       "when": 1793669212897,
       "tag": "0006_nasty_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793669748528,
+      "tag": "0007_famous_toad",
+      "breakpoints": true
     }
   ]
 }

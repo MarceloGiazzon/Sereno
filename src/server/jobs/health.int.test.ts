@@ -11,7 +11,9 @@ const HOUR = 3_600_000;
 
 // O registro dos avisos para o `/admin` (T65), com o banco de verdade.
 
-const result = { due: 3, sent: 2, failed: 1, gone: 0 };
+const result = { due: 3, sent: 2, failed: 1, gone: 0, skipped: 0 };
+/** O que fica gravado: `skipped` não entra no registro do /admin. */
+const stored = { due: 3, sent: 2, failed: 1, gone: 0 };
 let n = 0;
 const subscription = () => {
   n += 1;
@@ -39,8 +41,8 @@ describe("saúde dos avisos", () => {
 
     expect(await readNoticeHealth()).toMatchObject({
       runs: {
-        cron: { at: at(T0 + HOUR).toISOString(), ...result, sent: 3 },
-        wake: { at: at(T0 + 2 * HOUR).toISOString(), ...result },
+        cron: { at: at(T0 + HOUR).toISOString(), ...stored, sent: 3 },
+        wake: { at: at(T0 + 2 * HOUR).toISOString(), ...stored },
       },
       nextWake: { plannedAt: at(T0 + 3 * HOUR).toISOString(), at: null, backend: "queue" },
     });
@@ -54,7 +56,7 @@ describe("saúde dos avisos", () => {
     await settingsRepo.put(db, "notices.next-wake", 42);
     await recordRun("interval", at(T0), result);
     const health = await readNoticeHealth();
-    expect(health.runs).toEqual({ interval: { at: at(T0).toISOString(), ...result } });
+    expect(health.runs).toEqual({ interval: { at: at(T0).toISOString(), ...stored } });
     expect(health.nextWake).toBeNull();
   });
 

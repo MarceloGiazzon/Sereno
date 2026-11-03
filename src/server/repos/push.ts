@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { listeners, playlists, pushSubscriptions, tracks, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -104,11 +104,53 @@ export async function listPending(db: Executor): Promise<PendingSubscription[]> 
     );
 }
 
-/** O aviso saiu: guarda até onde foi e zera a sequência de falhas. */
+/**
+ * Reserva a assinatura para um envio: só pega se ainda há aviso devido (`released` passa do que foi
+ * anotado) e ninguém a reservou, ou a reserva venceu. Dois envios ao mesmo tempo (o temporizador e o
+ * intervalo, ou a fila entregando a mesma mensagem duas vezes) não avisam a mesma pessoa duas vezes.
+ * Devolve se pegou.
+ */
+export async function claim(
+  db: Executor,
+  id: string,
+  released: number,
+  now: Date,
+  leaseMs: number,
+): Promise<boolean> {
+  const rows = await db
+    .update(pushSubscriptions)
+    .set({ claimedUntil: new Date(now.getTime() + leaseMs) })
+    .where(
+      and(
+        eq(pushSubscriptions.id, id),
+        lt(pushSubscriptions.lastNotifiedPosition, released),
+        or(isNull(pushSubscriptions.claimedUntil), lte(pushSubscriptions.claimedUntil, now)),
+      ),
+    )
+    .returning({ id: pushSubscriptions.id });
+  return rows.length > 0;
+}
+
+/** Solta a reserva sem anotar nada (o envio não chegou a acontecer): a próxima execução tenta. */
+export async function release(db: Executor, id: string): Promise<void> {
+  await db
+    .update(pushSubscriptions)
+    .set({ claimedUntil: null })
+    .where(eq(pushSubscriptions.id, id));
+}
+
+/**
+ * O aviso saiu: guarda até onde foi (nunca para trás), zera a sequência de falhas e solta a reserva.
+ */
 export async function markNotified(db: Executor, id: string, position: number): Promise<void> {
   await db
     .update(pushSubscriptions)
-    .set({ lastNotifiedPosition: position, failedCount: 0, failingSince: null })
+    .set({
+      lastNotifiedPosition: sql`greatest(${pushSubscriptions.lastNotifiedPosition}, ${position})`,
+      failedCount: 0,
+      failingSince: null,
+      claimedUntil: null,
+    })
     .where(eq(pushSubscriptions.id, id));
 }
 
@@ -121,6 +163,7 @@ export interface FailureStreak {
 /**
  * Soma uma falha e devolve a sequência (`null` se a assinatura já não existe). A primeira falha da
  * sequência marca `failingSince`; as seguintes o preservam, para medir há quanto tempo nada chega.
+ * Também solta a reserva do envio (T97).
  */
 export async function bumpFailed(
   db: Executor,
@@ -132,6 +175,7 @@ export async function bumpFailed(
     .set({
       failedCount: sql`${pushSubscriptions.failedCount} + 1`,
       failingSince: sql`coalesce(${pushSubscriptions.failingSince}, ${now.toISOString()}::timestamptz)`,
+      claimedUntil: null,
     })
     .where(eq(pushSubscriptions.id, id))
     .returning({

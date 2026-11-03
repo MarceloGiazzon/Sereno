@@ -4,6 +4,7 @@ import { db } from "../db/client";
 import { instanceSettings, listeners, pushSubscriptions } from "../db/schema";
 import { notifyReleases } from "../jobs/notify-releases";
 import * as listenersRepo from "../repos/listeners";
+import * as pushRepo from "../repos/push";
 import { hashToken } from "../security/tokens";
 import { DAY, T0, at, noteBody, secrets, seedPlaylist as seed } from "../test/fixtures";
 import { startListener } from "./listener";
@@ -513,6 +514,7 @@ describe("notifyReleases", () => {
         sent: 0,
         failed: 0,
         gone: 0,
+        skipped: 0,
       });
     }
     expect(calls).toHaveLength(0);
@@ -534,6 +536,7 @@ describe("notifyReleases", () => {
         sent: 1,
         failed: 0,
         gone: 1,
+        skipped: 0,
       });
       expect(await rowOf(gone.endpoint)).toBeUndefined();
       expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
@@ -551,6 +554,7 @@ describe("notifyReleases", () => {
         sent: 0,
         failed: 1,
         gone: 0,
+        skipped: 0,
       });
       expect(await rowOf(target.endpoint)).toMatchObject({
         failedCount: 1,
@@ -647,11 +651,112 @@ describe("notifyReleases", () => {
         sent: 1,
         failed: 1,
         gone: 0,
+        skipped: 0,
       });
       expect((await rowOf(fine.endpoint))!.lastNotifiedPosition).toBe(2);
       expect((await rowOf(broken.endpoint))!.lastNotifiedPosition).toBe(1);
       expect(error).toHaveBeenCalled();
       error.mockRestore();
+    });
+  });
+
+  describe("um aviso sai uma vez só (T97)", () => {
+    it("dois envios ao mesmo tempo chamam o remetente uma vez por assinatura", async () => {
+      const playlist = await seed();
+      const targets = [device(), device()];
+      for (const target of targets) await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const slow = fakeSender(async (): Promise<SendResult> => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return "sent";
+      });
+
+      const now = at(T0 + DAY + HOUR);
+      const [one, two] = await Promise.all([
+        notifyReleases(now, slow.send),
+        notifyReleases(now, slow.send),
+      ]);
+
+      expect(slow.calls).toHaveLength(2);
+      expect(new Set(slow.calls.map((c) => c.target.endpoint)).size).toBe(2);
+      expect(one.sent + two.sent).toBe(2);
+      expect(one.skipped + two.skipped).toBe(2);
+      expect(one.failed + two.failed).toBe(0);
+      for (const target of targets) {
+        expect(await rowOf(target.endpoint)).toMatchObject({
+          lastNotifiedPosition: 2,
+          claimedUntil: null,
+        });
+      }
+    });
+
+    it("uma reserva ainda válida bloqueia; vencida, a execução seguinte a toma e o aviso sai", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const now = at(T0 + DAY + HOUR);
+      const row = (await rowOf(target.endpoint))!;
+      // um processo reservou e caiu antes de enviar
+      expect(await pushRepo.claim(db, row.id, 2, now, 2 * 60_000)).toBe(true);
+      const { send, calls } = fakeSender();
+
+      const during = await notifyReleases(at(now.getTime() + 60_000), send);
+      expect(during).toMatchObject({ due: 1, sent: 0, skipped: 1, failed: 0 });
+      expect(calls).toHaveLength(0);
+
+      const after = await notifyReleases(at(now.getTime() + 3 * 60_000), send);
+      expect(after).toMatchObject({ due: 1, sent: 1, skipped: 0 });
+      expect(calls).toHaveLength(1);
+      expect(await rowOf(target.endpoint)).toMatchObject({
+        lastNotifiedPosition: 2,
+        claimedUntil: null,
+      });
+    });
+
+    it("o remetente que lança solta a reserva: a execução seguinte tenta já", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const now = at(T0 + DAY + HOUR);
+      const boom = fakeSender(() => {
+        throw new Error("rede caiu");
+      });
+      expect(await notifyReleases(now, boom.send)).toMatchObject({ failed: 1, skipped: 0 });
+      expect((await rowOf(target.endpoint))!.claimedUntil).toBeNull();
+      const ok = fakeSender();
+      expect(await notifyReleases(now, ok.send)).toMatchObject({ sent: 1 });
+      error.mockRestore();
+    });
+
+    it("falha e gone também soltam a reserva (a assinatura segue tentável)", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const now = at(T0 + DAY + HOUR);
+      await notifyReleases(now, fakeSender(() => "failed").send);
+      expect((await rowOf(target.endpoint))!.claimedUntil).toBeNull();
+      expect(await notifyReleases(now, fakeSender().send)).toMatchObject({ sent: 1 });
+    });
+
+    it("não há reserva sem aviso devido (a posição já anotada alcança o que chegou)", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const row = (await rowOf(target.endpoint))!;
+      expect(await pushRepo.claim(db, row.id, row.lastNotifiedPosition, at(T0), 60_000)).toBe(
+        false,
+      );
+    });
+
+    it("markNotified com uma posição menor que a gravada não volta atrás", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + 3 * DAY + HOUR)); // já partia de 4
+      const row = (await rowOf(target.endpoint))!;
+      await pushRepo.markNotified(db, row.id, 2);
+      expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(4);
+      await pushRepo.markNotified(db, row.id, 5);
+      expect((await rowOf(target.endpoint))!.lastNotifiedPosition).toBe(5);
     });
   });
 

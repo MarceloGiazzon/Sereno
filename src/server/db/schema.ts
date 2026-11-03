@@ -149,6 +149,8 @@ export const pushSubscriptions = pgTable(
     failedCount: integer("failed_count").notNull().default(0),
     /** O instante da primeira falha da sequência atual (nulo se o último envio deu certo). */
     failingSince: ts("failing_since"),
+    /** Um envio em andamento reservou a linha até este instante; vence sozinho se o processo cair (T97). */
+    claimedUntil: ts("claimed_until"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [

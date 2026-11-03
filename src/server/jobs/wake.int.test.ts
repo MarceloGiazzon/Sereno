@@ -8,7 +8,7 @@ import { calendarConfigOf } from "../views/listener";
 import { notifyReleases } from "./notify-releases";
 import { db } from "../db/client";
 import { listeners } from "../db/schema";
-import { enableTimerWake, ensureWake, timerBackend, type WakeBackend } from "./wake";
+import { enableTimerWake, ensureWake, runWake, timerBackend, type WakeBackend } from "./wake";
 
 // O planejamento a partir de linhas de verdade (a playlist, as assinaturas, os ouvintes), com um
 // despertador de mentira que só anota o instante pedido.
@@ -103,6 +103,37 @@ describe("ensureWake com o banco", () => {
       [1, 0, null],
       [1, 0, null],
     ]);
+  });
+
+  it("um despertar e o intervalo no mesmo instante de liberação mandam um aviso só (T97)", async () => {
+    const playlist = await seed();
+    const first = releaseAt(calendarConfigOf(playlist), 1);
+    await subscribe(playlist.slug, target(), at(first.getTime() - DAY));
+    let calls = 0;
+    const slow: PushSender = async () => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return "sent";
+    };
+    const { backend } = fake();
+
+    const [woke, interval] = await Promise.all([
+      runWake(
+        () => first,
+        backend,
+        async () => {},
+        slow,
+      ),
+      notifyReleases(first, slow),
+    ]);
+
+    expect(calls).toBe(1);
+    expect(woke.sent + interval.sent).toBe(1);
+    expect(woke.skipped + interval.skipped).toBe(1);
+    expect((await db.select().from(pushSubscriptions))[0]).toMatchObject({
+      lastNotifiedPosition: 1,
+      claimedUntil: null,
+    });
   });
 
   it("modo presente: usa o início do ouvinte que assinou, não o da playlist", async () => {

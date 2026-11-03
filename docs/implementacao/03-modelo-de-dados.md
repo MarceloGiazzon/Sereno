@@ -129,6 +129,9 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   failedCount: integer("failed_count").notNull().default(0),
   // O instante da primeira falha da sequência atual; nulo se o último envio deu certo (T96).
   failingSince: ts("failing_since"),
+  // Um envio em andamento reservou a linha até este instante (2 min); dois envios ao mesmo tempo não
+  // avisam a mesma pessoa duas vezes. Vence sozinha se o processo cair (T97).
+  claimedUntil: ts("claimed_until"),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [
   index("push_playlist_idx").on(t.playlistId),
