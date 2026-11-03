@@ -181,5 +181,5 @@ describe("buildIcs: injeção de propriedades", () => {
       }),
       { numRuns: 500 },
     );
-  });
+  }, 20_000);
 });

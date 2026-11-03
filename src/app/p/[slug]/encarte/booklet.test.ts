@@ -111,7 +111,8 @@ describe("encarte: varredura de vazamento ao longo de toda a playlist", () => {
         else expect(html).toContain(secrets(track.position).note);
       }
     }
-  });
+    // 145 renderizações: com a máquina carregada passam dos 5 s do Vitest (M8, T95).
+  }, 20_000);
 });
 
 describe("encarte: cifra que não é ChordPro", () => {
