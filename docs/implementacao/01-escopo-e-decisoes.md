@@ -94,7 +94,7 @@ A análise completa e o raciocínio por trás de cada decisão estão em [Analis
 | Rascunho (`draft`) | Tudo |
 | Publicada, campos do calendário (data, horário, fuso, modo, duração do dia) | Só enquanto **nenhuma faixa foi liberada** e (no modo presente) **nenhum ouvinte começou** |
 | Publicada, faixa **liberada** | Não pode editar link, bilhete, título nem artista, e não pode mover nem remover. **Pode** editar letra, tradução e cifras. |
-| Publicada, faixa **em revelação** | Pode editar. Se o bilhete mudar, a permutação é recalculada e quem estiver olhando verá as palavras se reembaralharem; a interface avisa o criador. |
+| Publicada, faixa **em revelação** | Pode editar título, artista, link, letra, tradução e cifras. **O bilhete não muda nem sai** desde que a revelação começou para alguém (D-021); só espaços a mais ou a menos passam, e o sorteio fica. |
 | Publicada, faixa **fechada** | Tudo |
 | Adicionar faixas no fim | Sempre (até 60), **menos** depois que o epílogo chegou para algum ouvinte: a faixa nova o empurraria para o dia seguinte (R-21) |
 | Epílogo (T76) | Até chegar ao primeiro ouvinte; depois, trava como uma faixa liberada |

@@ -23,4 +23,4 @@ O valor do produto depende de ninguém descobrir a música nem ler o bilhete ant
 ## Consequências
 
 - O cliente precisa buscar o próximo estado (`nextChangeAt`) para animar.
-- Editar um bilhete durante a revelação reembaralha as palavras para quem está olhando. É aceito e o editor avisa.
+- Desde a T68 (D-021), o bilhete trava quando a revelação começa para alguém: um sorteio novo do mesmo texto, comparado com o anterior, ajudaria a deduzir a ordem. Nenhum dado da música vazava pelo caminho antigo.

@@ -13,6 +13,7 @@ Quem cria cola links do YouTube ou do Spotify e escreve um bilhete para cada fai
 - **Sem spoiler por construção.** Uma faixa fechada não chega ao navegador de ninguém: nem título, nem artista, nem capa, nem link, nem o texto do bilhete. O tempo é decidido no servidor.
 - **Só links.** O Sereno não hospeda áudio nem coloca player na página; ele abre a música no app do YouTube ou do Spotify do próprio ouvinte.
 - Letra e tradução, calendário (`.ics`), aviso por push, modo presente (cada ouvinte começa no seu dia 1), idiomas pt-BR, español e English.
+- Exportar, duplicar e importar; encarte para ler e imprimir; feed Atom; epílogo; responder ao bilhete; temas por playlist.
 
 ## Suba a sua instância
 
@@ -59,10 +60,10 @@ Quem escreve código aqui (pessoa ou agente) deve ler o [AGENTS.md](AGENTS.md). 
 
 ## Arquitetura em 10 linhas
 
-1. Um único app **Next.js 16** (App Router, React 19, TypeScript) e um **PostgreSQL** com Drizzle. Sem monorepo, sem fila, sem serviços externos.
+1. Um único app **Next.js 16** (App Router, React 19, TypeScript) e um **PostgreSQL** com Drizzle. Sem monorepo e sem serviços externos; na Vercel, o aviso exato usa a Vercel Queues (beta) da própria plataforma.
 2. `src/core/` é **puro**: calendário de liberação, motor do bilhete embaralhado, leitura de links. Não importa `next`, `react`, banco nem relógio; recebe `now` como parâmetro.
 3. `src/server/` tem o acesso ao banco, os serviços (criar, editar, ouvir), as rotas de API e os jobs (aviso push, checagem de links).
-4. Os dados do ouvinte saem **somente** de `toListenerView()`, que decide o que já pode ser mostrado. Páginas, JSON, imagem de compartilhamento, `.ics` e push passam por ela.
+4. Os dados do ouvinte saem **somente** de `toListenerView()`, que decide o que já pode ser mostrado. Páginas, JSON, feed, encarte, imagem de compartilhamento, `.ics` e push passam por ela.
 5. O bilhete em revelação é calculado no servidor a cada consulta; o cliente só anima o que recebeu.
 6. Quem cria é identificado por um token longo no link; o banco guarda só o hash. Quem ouve no modo presente tem um cookie anônimo.
 7. `src/components/` e `src/styles/` implementam o protótipo de `mockup/`, em CSS próprio, sem Tailwind nem biblioteca de componentes.

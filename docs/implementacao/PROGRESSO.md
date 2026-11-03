@@ -4,12 +4,16 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 
 | Marco | Status |
 |---|---|
-| M0 · Fundação | ⬜ |
-| M1-advento | ⬜ |
-| M1 · MVP | ⬜ |
-| M2 · Retenção e conteúdo | ⬜ |
-| M3 · Qualidade e lançamento | ⬜ |
-| M4 · Extras | ⬜ |
+| M0 · Fundação | 🟡 só falta a T00 (🧑, D-001) |
+| M1-advento | ✅ 2026-10-28 |
+| M1 · MVP | ✅ 2026-10-29 |
+| M2 · Retenção e conteúdo | ✅ 2026-10-30 |
+| M3 · Qualidade e lançamento | ✅ 2026-10-31 |
+| M4 · Extras | ✅ 2026-11-01 |
+| M5 · O presente que fica | ✅ 2026-11-02 |
+| M6 · Temas | ✅ 2026-11-02 |
+| M7 · Celular, usabilidade e acabamento | ✅ 2026-11-02 |
+| M8 · Correções da revisão de 2026-11-02 | ⬜ |
 
 ## M0 · Fundação
 - [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas: parte 🤖 feita (`spikes/links.html` criado em 2026-10-28); passos 🧑 pendentes, ver D-001
@@ -114,7 +118,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 - [x] T93 Guarda do celular: rolagem lateral, fonte dos campos e alvos de toque — data: 2026-11-02 · commit: `T93: guarda do celular` · notas: `e2e/mobile-audit.ts` tem `audit` (roda na página), os pisos (44 px de alvo, 16 px de fonte) e `ALLOW`, que **ficou vazia**. `e2e/mobile.spec.ts` mede 12 telas a 390×844 com `isMobile`, `hasTouch` e `reducedMotion: reduce`, depois de conferir `pointer: coarse` e `innerWidth === 390` (a mensagem diz que mede o ponteiro errado): `/` com Minhas playlists, `/nova`, `/privacidade`, ouvinte fixo antes da primeira faixa, no dia 2, com a resposta aberta, com o diálogo Denunciar e com UA de iPhone (o cartão de instalar), ouvinte presente sem cookie e começado, encarte no dia 2, editor com todas as seções, a faixa 1 e "Letra, tradução e cifra" abertas, e a prévia. Cada uma no claro e no escuro; `/`, `/nova`, dia 2, encarte e editor também em es e en (claro). Alvo de rádio, caixa e arquivo vale pela união com os rótulos; a exceção automática é só link em linha com texto solto no mesmo pai (endureci: o link "Privacidade" ao lado de um `<span>` não conta como frase). Capturas `fullPage` anexadas ao relatório, sem comparação. Um teste final falha se uma entrada de `ALLOW` ficou sem uso ou se passam de 3. Seed com tema `synthwave`, letra, tradução, cifra e respostas ligadas. `global-setup` aquece `/privacidade`, o encarte e a prévia; 08 e 06 atualizados. **Mutações pegas, cada uma desfeita:** `.input--mono` a `var(--text-s)` (campo de 14 px no editor), `.btn--sm` fora do bloco `coarse` (`/nova` e editor), `width: 420px` num `.card` (`/` e dia 2), "Privacidade" sem `app-footer__link` (21,7 px), e `hasTouch: false` (primeira asserção, com a mensagem do ponteiro). A guarda passou de primeira com `ALLOW` vazia: as tarefas T80 a T92 já tinham deixado tudo nos pisos. Custo: a spec inteira leva ~145 s (2,4 min, com a subida do `next dev` e o aquecimento), acima da meta de 90 s; passou duas vezes seguidas. `pnpm verify` verde (2026). Não verificado: a CI (nada foi enviado ainda), as capturas à vista (🧑 recomendado: olhar no relatório), aparelhos reais.
 
 ## M8 · Correções da revisão de 2026-11-02 (pedido da pessoa)
-- [ ] T94 Documentação em dia — data: · commit: · notas:
+- [x] T94 Documentação em dia — data: 2026-11-02 · commit: `T94: documentação em dia` · notas: marcos de M0 a M8 (as datas vêm do maior `data` de cada seção); R-01 na T93 (`f2de0b0`); a regra de edição de 01 e o ADR 0002 contam a trava do bilhete da T68 (01 ainda não traz a regra da T100); README com os recursos do M2 ao M7, a fila da Vercel e feed/encarte na `toListenerView`; a D-021 foi para o topo de "Decididas" com o texto intacto (a linha de status dela ainda diz "aberta, para a pessoa": é a história, não mexi). Só texto, sem Prettier em `docs/`.
 - [ ] T95 O teste de varredura do encarte com folga — data: · commit: · notas:
 - [ ] T96 Uma queda passageira não apaga a assinatura de aviso — data: · commit: · notas:
 - [ ] T97 Um aviso sai uma vez só, mesmo com dois envios ao mesmo tempo — data: · commit: · notas:
