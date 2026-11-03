@@ -829,3 +829,278 @@ Ordem: correções pequenas (T80 a T82) → página do ouvinte (T83 a T86) → e
 - **Estimativa:** 5 a 6 h.
 
 **🎯 M7 concluído: o Sereno é confortável no celular.** Total estimado: ~45 h de 🤖 e ~3 h de 🧑 (iPhone, Android, WhatsApp e leitor de tela).
+
+## M8 · Correções da revisão de 2026-11-02 (pedido da pessoa)
+
+Escrito a partir da verificação completa de 2026-11-02, feita depois do M7: `pnpm verify`, `pnpm test:int` (485 de 485, com o build de produção), Prettier, a CI de `f2de0b0` (verde), `pnpm audit` e três revisores só-leitura (anti-spoiler, servidor, interface), com **cada achado conferido no código** antes de entrar aqui. A promessa anti-spoiler segue de pé: nenhum dado de faixa fechada chega ao navegador. As tarefas abaixo corrigem os **bugs confirmados** e a **documentação desatualizada**. Ficam de fora (podem virar tarefas depois, se a pessoa pedir): os avisos de ferramenta (ESLint em `errors.test.ts`, `vitest.config.ts` como ESM, ações do GitHub em Node 20), as dependências (`@vercel/queue` 0.11, `next` 16.4.4, `react` 19.3.1), a multiplicação de cadeias de despertar na fila (`wake-${at}` muda a cada nova tentativa) e o teto de respostas por playlist (decidido pela pessoa na R-20).
+
+| ID da revisão | O que é | Tarefa |
+|---|---|---|
+| Docs | `PROGRESSO.md` (marcos), R-01, 01, ADR 0002, README, D-021 em "Abertas" | T94 |
+| T1 | O teste de varredura do encarte estoura os 5 s com a máquina carregada | T95 |
+| B1 | Uma queda de uns 5 minutos apaga as assinaturas de aviso | T96 |
+| B4 | Um aviso pode sair duas vezes | T97 |
+| B5 | No Docker, as rotas têm a sua cópia do módulo `wake.ts` e não agendam nada | T98 |
+| B6 | Pôr ou mudar o epílogo não replaneja o aviso | T99 |
+| B7 | A trava do bilhete (D-021) tem brechas: apagar, mover, calendário e duplicar | T100, T101 |
+| B2, B3, B11 | "Sobre" fecha enquanto se digita; erro do tema invisível; erro de faixa recolhida invisível | T102 |
+| B11 | Foco perdido e erro sumido nos botões que esperam o servidor; o botão do admin volta antes da hora | T103 |
+| B11 | Contraste do Retro claro, "+1 semitons", iPad tratado como iPhone | T104 |
+| B11 | Cache do feed pela língua errada | T105 |
+| B10 | Importar com ano 0000 dá 500 | T106 |
+| B8 | A checagem de links para de checar depois de ~5000 faixas liberadas | T107 |
+| B9 | Dia de início na lacuna do horário de verão desloca todos os dias em 1 h | T108 |
+
+**Ordem e calendário:** documentação e o teste instável primeiro (deixam a CI confiável para o resto) → avisos (T96 a T99, os de maior risco para quem ouve) → trava do bilhete (T100, T101) → interface (T102 a T104) → os pequenos do servidor (T105 a T107) → o horário de verão por último (T108). **T100 e T108 mexem nas regras do calendário e a T108 nos instantes de liberação: só antes de 1/12 ou depois de 25/12**, nunca durante o advento. As outras podem entrar a qualquer momento. T96 e T97 geram migrations (0006 e 0007): **uma depois da outra, nunca em paralelo**, porque o drizzle numera pela ordem (lição da T78). `services/editor.ts`, `views/editor.ts` e os três dicionários são tocados por várias tarefas: uma por vez.
+
+**Regras que valem para todas as tarefas do M8:**
+- Cada correção começa por um teste que **falha antes** do conserto (o cenário do achado, como está escrito na tarefa) e passa depois. Depois, a mutação que desfaz o conserto tem de derrubar o teste (o hábito das tarefas críticas; ver a nota do PROGRESSO da T68).
+- As decisões provisórias estão na **R-24** de [REVISOES.md](REVISOES.md) e não bloqueiam o trabalho.
+- Mexeu na forma da `EditorView`, da `ListenerView` ou de uma tabela: rodar o `pnpm test:int` inteiro antes do commit (lição da T66).
+- Antes do commit: `pnpm verify`, `pnpm prettier --check src e2e` e, se a tarefa tocou no servidor, `pnpm test:int` (com o `next dev` parado: o `headers.int.test.ts` roda um `next build`). Nunca rodar o Prettier em `docs/`.
+- Texto novo passa por `t()` nos três dicionários; o `i18n.test.ts` recusa texto em es/en igual ao pt-BR (ver a regra do M7).
+
+### T94 🤖 Documentação em dia
+- **Depende de:** T93
+- **Ler antes:** `PROGRESSO.md` (a tabela de marcos no topo), `REVISOES.md` (R-01), `01-escopo-e-decisoes.md` ("Regras de edição depois de publicar"), `docs/adr/0002-anti-spoiler.md` ("Consequências"), `README.md` (lista de recursos e "Arquitetura em 10 linhas"), `DUVIDAS.md` (D-021).
+- **Arquivos:** `docs/implementacao/PROGRESSO.md`, `docs/implementacao/REVISOES.md`, `docs/implementacao/01-escopo-e-decisoes.md`, `docs/adr/0002-anti-spoiler.md`, `README.md`, `docs/implementacao/DUVIDAS.md`.
+- **O que está velho (levantado em 2026-11-02):**
+  1. `PROGRESSO.md`, tabela de marcos: M0 a M4 estão ⬜ e não há linhas para M5, M6, M7 nem M8, embora tudo até a T93 esteja feito. Só a T00 (🧑, D-001) segue aberta.
+  2. `REVISOES.md`, R-01: diz "`main` enviada até a T71 (`ba661b4`)"; o GitHub está em `f2de0b0` (T93), com a CI verde.
+  3. `01-escopo-e-decisoes.md`, linha "Publicada, faixa **em revelação**": diz que o bilhete pode mudar e se reembaralha para quem olha. Desde a T68 (D-021) o bilhete **trava** quando a revelação começa para alguém; só mudanças de espaço passam e mantêm o sorteio.
+  4. `docs/adr/0002-anti-spoiler.md`, "Consequências": "Editar um bilhete durante a revelação reembaralha as palavras para quem está olhando. É aceito e o editor avisa." Mesma coisa: deixou de valer na T68.
+  5. `README.md`: a lista de recursos para no M2 (falta exportar, duplicar e importar, encarte, feed Atom, epílogo, responder ao bilhete e temas); a linha 1 da "Arquitetura em 10 linhas" diz "sem fila", mas desde a T62 a Vercel usa a Vercel Queues (beta) para o aviso exato; a linha 4 não cita o feed nem o encarte entre as saídas que passam pela `toListenerView`.
+  6. `DUVIDAS.md`: a D-021 está em "Abertas", mas a pessoa decidiu em 2026-10-31 (T68 na `main`); passa para "Decididas", com o texto intacto.
+- **Passos:**
+  1. Marcos: uma linha por marco, de M0 a M8. M0 fica "🟡 só falta a T00 (🧑, D-001)"; M1-advento a M7 ficam ✅ com a data do último commit de cada um (tirar do `git log`); M8 fica ⬜. Não mexer nas linhas das tarefas.
+  2. R-01: "`main` enviada até a T93 (`f2de0b0`, 2026-11-02). CI verde: `verify` e `e2e`." A coluna de estado continua ✅.
+  3. 01: trocar a célula por "Pode editar título, artista, link, letra, tradução e cifras. **O bilhete não muda nem sai** desde que a revelação começou para alguém (D-021); só espaços a mais ou a menos passam, e o sorteio fica." Não antecipar a regra da T100 (ela atualiza a tabela de novo).
+  4. ADR 0002: trocar a frase por "Desde a T68 (D-021), o bilhete trava quando a revelação começa para alguém: um sorteio novo do mesmo texto, comparado com o anterior, ajudaria a deduzir a ordem." Acrescentar, numa linha, que nenhum dado da música vazava pelo caminho antigo.
+  5. README: um item a mais na lista, "Exportar, duplicar e importar; encarte para ler e imprimir; feed Atom; epílogo; responder ao bilhete; temas por playlist."; linha 1: "Sem monorepo e sem serviços externos; na Vercel, o aviso exato usa a Vercel Queues (beta) da própria plataforma."; linha 4: acrescentar "feed, encarte".
+  6. D-021: mover a seção inteira para o topo de "Decididas", sem reescrever o texto.
+- **Aceite:** `grep -n "reembaralh" docs/implementacao/01-escopo-e-decisoes.md docs/adr/0002-anti-spoiler.md` só acha o texto novo, que diz que **não** reembaralha; `grep -n "T71" docs/implementacao/REVISOES.md` não acha a R-01 velha; a tabela de marcos tem 10 linhas (M0, M1-advento, M1 a M8); a D-021 está abaixo de "## Decididas"; `git diff --stat` só mostra os 6 arquivos. Sem Prettier em `docs/`.
+- **Estimativa:** 1 h.
+
+### T95 🤖 O teste de varredura do encarte com folga
+- **Depende de:** T94
+- **Ler antes:** `src/app/p/[slug]/encarte/booklet.test.ts` (~103-115).
+- **Arquivos:** `src/app/p/[slug]/encarte/booklet.test.ts`.
+- **Hoje:** "de hora em hora, por 6 dias, só as faixas liberadas aparecem" renderiza o encarte 145 vezes. Sozinho leva ~3,3 s com a máquina já carregada; com três processos pesados ao lado levou 5,2 s e derrubou o `pnpm verify` (limite padrão de 5 s do Vitest).
+- **Passos:**
+  1. Dar a este teste um tempo próprio: `it("…", () => { … }, 20_000)`. Não mudar o `testTimeout` global (esconderia outro teste lento).
+  2. Não reduzir a varredura (de hora em hora é o que pega uma virada de fase errada).
+  3. Procurar outros testes unitários que já passem de 2,5 s sozinhos (`pnpm exec vitest run --reporter=verbose | grep -E "[0-9]{4}ms"`) e anotá-los no `PROGRESSO.md`. Dar tempo próprio só aos que passarem de 3 s, na mesma linha.
+- **Aceite:** o teste passa 5 vezes seguidas com a máquina carregada (rodar `pnpm verify` com um `pnpm test:int` ao lado); a lista dos testes lentos (com os tempos) fica no `PROGRESSO.md`.
+- **Estimativa:** 30 min.
+
+### T96 🤖 Uma queda passageira não apaga a assinatura de aviso (B1)
+- **Depende de:** T95, T62
+- **Ler antes:** [02](02-arquitetura.md) ("Aviso no instante exato"), [03](03-modelo-de-dados.md) (`push_subscriptions`), `src/server/jobs/notify-releases.ts` (`MAX_FAILURES` em ~10, a remoção em ~77-81), `src/server/jobs/wake.ts` (`WAKE_RETRY_MS` em ~22, `planWake` em ~38-63), `src/server/repos/push.ts` (`listPending`, `markNotified` e `bumpFailed` em ~80-120), `src/server/services/push.ts` (como o remetente classifica `sent`, `gone` e `failed`), `src/server/views/admin.ts` (o selo "com falhas" da R-14).
+- **Arquivos:** `src/server/db/schema.ts`, `drizzle/0006_*.sql` e `drizzle/meta/` (gerados por `pnpm db:generate`), `src/server/repos/push.ts`, `src/server/jobs/notify-releases.ts`, `src/server/jobs/wake.ts`, `src/server/jobs/wake.test.ts`, `src/server/jobs/wake.int.test.ts`, `src/server/services/push.int.test.ts`, `03-modelo-de-dados.md`, `02-arquitetura.md`.
+- **Hoje:** qualquer falha que não seja 404 ou 410 (rede fora, DNS, tempo esgotado, 5xx do FCM) soma em `failedCount`; com aviso devido, `planWake` tenta de novo a cada 60 s e, na 5ª falha seguida, a assinatura é **removida**. Uma queda de uns 5 minutos perto da hora apaga todos que esperavam aquele aviso, e a página deles continua dizendo "Avisos ativados". Aparelho que sumiu de verdade já responde 404 ou 410, então o limite de 5 só pega problema passageiro.
+- **Passos:**
+  1. Coluna `failing_since timestamptz` (nula) em `push_subscriptions`: o instante da primeira falha da sequência atual. `pnpm db:generate` → `0006_*.sql`; conferir o SQL gerado (só um `ALTER TABLE … ADD COLUMN`) e aplicar com `pnpm db:migrate`.
+  2. `bumpFailed(db, id, now)` grava `failing_since = coalesce(failing_since, now)` e devolve `{ failedCount, failingSince }`; `markNotified` zera `failed_count` **e** `failing_since`.
+  3. `notify-releases.ts`: 404 e 410 continuam removendo na hora. Outra falha só remove se `failedCount >= MAX_FAILURES` **e** `now - failingSince >= MAX_FAILING_MS`. **Provisório (R-24):** `MAX_FAILING_MS` = 7 dias; `MAX_FAILURES` fica 5. Atualizar o comentário do topo de `notifyReleases`.
+  4. `PendingSubscription` passa a trazer `failedCount` (se ainda não traz). `planWake`: a nova tentativa espera `min(WAKE_RETRY_MS × 2^(f − 1), 60 min)`, onde `f` é o **menor** `failedCount` entre as assinaturas com aviso devido (com `f = 0`, 60 s, como hoje). **Provisório (R-24):** 1, 2, 4, 8, 16, 32 e depois 60 min. Uma faixa nova chegando antes continua ganhando (`consider` pega o menor instante).
+  5. O selo "com falhas" do `/admin` (R-14) segue olhando `failed_count > 0`: não muda.
+  6. 03: a coluna nova e a regra de remoção. 02: a frase do encadeamento ganha "tentativas espaçadas, e a assinatura só sai por 404 ou 410, ou depois de 7 dias falhando".
+- **Aceite:**
+  - `push.int.test.ts` (com relógio injetado): um remetente que responde `failed` 20 vezes seguidas ao longo de 1 h **não** remove a assinatura; com 5 falhas ou mais e `failing_since` há 7 dias, remove; `gone` remove na primeira; um `sent` depois de 3 falhas zera as duas colunas.
+  - `wake.test.ts`: `planWake` com `failedCount` 0, 1, 3 e 10 dá 60 s, 60 s, 240 s e 60 min; com uma faixa chegando antes da nova tentativa, vale a faixa.
+  - `wake.int.test.ts`: o cenário do achado, uma queda de 6 min com o remetente falso respondendo `failed`, termina com as assinaturas ainda no banco e o aviso entregue quando o remetente volta.
+  - Mutações pegas: tirar a condição de tempo (volta a remover com 5); `failing_since` sobrescrito a cada falha (a sequência nunca chega a 7 dias); a espera sem o teto de 60 min.
+- **Estimativa:** 3 a 4 h.
+
+### T97 🤖 Um aviso sai uma vez só, mesmo com dois envios ao mesmo tempo (B4)
+- **Depende de:** T96
+- **Ler antes:** D-020 em [DUVIDAS.md](DUVIDAS.md) (risco 4: "um aviso pode sair duas vezes"), `src/server/jobs/notify-releases.ts` (`deliver`), `src/server/repos/push.ts` (`markNotified` em ~104), `src/server/jobs/scheduler.ts` (`singleFlight`, só no intervalo), `src/server/jobs/wake.ts` (`timerBackend`, que chama `runWake` fora do `singleFlight`), `src/server/jobs/health.ts` (`recordRun` e o formato do resultado).
+- **Arquivos:** `src/server/db/schema.ts`, `drizzle/0007_*.sql` e `drizzle/meta/`, `src/server/repos/push.ts`, `src/server/jobs/notify-releases.ts`, `src/server/jobs/health.ts` (se o formato guardado validar as chaves do resultado), `src/server/views/admin.ts` (idem), `src/server/services/push.int.test.ts`, `src/server/jobs/wake.int.test.ts`, `03-modelo-de-dados.md`, `DUVIDAS.md` (nota na D-020).
+- **Hoje:** o envio lê os pendentes, envia e só depois grava `last_notified_position`, sem condição e sem reservar a linha. Dois envios ao mesmo tempo avisam as mesmas pessoas. Isso acontece de três jeitos: o temporizador do Docker e o intervalo de 5 min, a fila da Vercel entregando a mesma mensagem duas vezes, ou o cron diário caindo junto de um despertar. O `tag` faz o aparelho trocar um aviso pelo outro, mas o segundo ainda pode tocar.
+- **Passos:**
+  1. Coluna `claimed_until timestamptz` (nula). `pnpm db:generate` → `0007_*.sql`.
+  2. `claim(db, id, released, now, leaseMs)`: `UPDATE … SET claimed_until = now + lease WHERE id = $1 AND last_notified_position < $released AND (claimed_until IS NULL OR claimed_until <= now) RETURNING id`. Devolve se pegou. **Provisório (R-24):** reserva de 2 min (os envios saem em lotes de 10, e a rota da fila tem 120 s).
+  3. `deliver`: reservar antes de enviar; sem a reserva, o resultado é `skipped`, que não conta como falha. Depois do envio: `sent` → `markNotified`, agora com `last_notified_position = greatest(last_notified_position, $released)` e `claimed_until = null`; `gone` → remove; `failed` → `bumpFailed` (T96), que também solta a reserva (`claimed_until = null`). Se o processo cair entre reservar e enviar, a reserva vence em 2 min e o próximo despertar ou o intervalo avisa: **nunca um aviso perdido**, que é a promessa da D-020.
+  4. `NotifyResult` ganha `skipped`. Conferir se `recordRun` e o `/admin` aceitam a chave nova (o esquema Zod de `health.ts`); o `/admin` não precisa mostrá-la.
+  5. Não mexer no `singleFlight`: a reserva no banco cobre o processo, as réplicas e a fila de uma vez.
+  6. D-020: na lista de riscos, o item 4 passa a dizer que a reserva evita a duplicação, salvo se o envio demorar mais de 2 min.
+- **Aceite:**
+  - `push.int.test.ts`: dois `notifyReleases` em paralelo com um remetente falso que demora 300 ms chamam o remetente **uma vez** por assinatura (`sent` 1 e `skipped` 1 no total).
+  - Uma reserva vencida (relógio 3 min adiante) é tomada pela execução seguinte e o aviso sai.
+  - `markNotified` com uma posição menor que a gravada não volta atrás.
+  - `wake.int.test.ts`: um `runWake` e um `notifyReleases` (o intervalo) no mesmo instante de liberação mandam um aviso só.
+  - Mutações pegas: sem `last_notified_position < $released` no `claim`; sem o `claimed_until <= now`; `markNotified` sem o `greatest`.
+- **Estimativa:** 3 h.
+
+### T98 🤖 O despertar do Docker numa cópia só do módulo (B5)
+- **Depende de:** T97
+- **Ler antes:** `src/server/jobs/wake.ts` (o estado `timer`, `timerAt`, `timerOn` e `timerSend` em ~94-97, `defaultBackend` em ~140), `src/server/security/limiters.ts` (~22-28, o padrão com `globalThis`), `src/server/db/client.ts`, `src/instrumentation-node.ts`, `src/server/jobs/health.ts` (`notices.next-wake`).
+- **Arquivos:** `src/server/jobs/wake.ts`, `src/server/jobs/wake.test.ts`, e, só se o passo 3 confirmar o problema, `src/server/db/client.ts`.
+- **Hoje (conferido no build de produção):** o módulo `wake.ts` aparece em **duas** cópias no `.next/server/chunks`. Uma está embutida no pedaço do `instrumentation`, que liga o temporizador. A outra (`src_server_jobs_wake_ts_*.js`) é a das rotas, onde `timerOn` nunca é ligado. Por isso, no Docker, `wakeAfterChange()` das rotas cai em `defaultBackend() === null` e não agenda nada. Depois de uma assinatura nova, de uma faixa nova ou de uma mudança de calendário, o aviso pode atrasar até 5 min (o intervalo de segurança cobre).
+- **Passos:**
+  1. Juntar o estado num objeto em `globalThis`, como em `limiters.ts`: `const shared = globalThis as unknown as { serenoWake?: { timer, timerAt, on, send } }` e `const state = (shared.serenoWake ??= { … })`. Comentário dizendo **por quê** (as duas cópias, com o nome do achado).
+  2. `enableTimerWake`, `timerBackend.schedule` e `defaultBackend` passam a ler e escrever `state`.
+  3. Investigar o `db/client.ts`: em produção ele **não** guarda o cliente em `globalThis` (`if (env().NODE_ENV !== "production")`). Com duas cópias do módulo podem existir dois pools de até 10 conexões cada. Medir no standalone: subir `.next/standalone/server.js` com o banco de dev, fazer uma requisição a uma rota e contar com `select count(*) from pg_stat_activity where datname = 'sereno'` (pelo `docker compose exec -T db psql`). Se houver mais de um pool, guardar o cliente sempre em `globalThis` e dizer no commit (arquivo fora da lista principal). Se não houver, anotar a medida no `PROGRESSO.md` e não mexer.
+- **Aceite:**
+  - `wake.test.ts`: com `vi.resetModules()`, importar o módulo duas vezes; ligar o temporizador na cópia A e conferir que `defaultBackend()` da cópia B é o `timerBackend`; desligar pela A e conferir `null` na B.
+  - No standalone com `INTERNAL_SCHEDULER=1` e uma playlist publicada: um `POST /api/p/<slug>/push` (endpoint com a forma do FCM; nada é enviado antes da hora) atualiza `notices.next-wake` em `instance_settings` com `backend: "timer"` logo depois da resposta, sem esperar o intervalo de 5 min.
+  - Mutação pega: voltar às variáveis do módulo derruba o teste das duas cópias.
+- **Estimativa:** 2 a 3 h.
+
+### T99 🤖 Pôr ou mudar o epílogo replaneja o aviso (B6)
+- **Depende de:** T98, T77
+- **Ler antes:** `src/server/http/schemas.ts` (`CALENDAR_FIELDS` em ~164 e `touchesCalendar` em ~173), `src/app/api/edit/[token]/route.ts` (~18-26), `src/server/jobs/wake.ts` (`ensureWake`).
+- **Arquivos:** `src/server/http/schemas.ts`, `src/app/api/edit/[token]/route.ts`, `src/server/http/schemas.test.ts`, `src/server/jobs/wake.int.test.ts`.
+- **Hoje:** o PATCH da playlist só acorda a fila quando muda um campo de calendário; o `epilogue` não está na lista, mas pôr um epílogo cria uma liberação nova no dia N+1. Na Vercel, se todos já foram avisados da última faixa, nada fica agendado, e o aviso do epílogo só sai no cron diário (11:05 UTC), com atraso que pode chegar a quase 24 h.
+- **Passos:**
+  1. Trocar `touchesCalendar` por `touchesReleases`, com a lista `RELEASE_FIELDS` = os campos do calendário + `epilogue`. O comentário diz que o epílogo é a liberação N+1 (T77). Os nomes em `services/editor.ts` que usam `CALENDAR_FIELDS` para **travar** o calendário **não** mudam: o epílogo tem a sua própria trava.
+  2. A rota usa `touchesReleases`. Apagar o epílogo também replaneja (pode tirar o último despertar); é barato e idempotente.
+- **Aceite:** teste unitário com `touchesReleases({ epilogue: "x" })` e `({ epilogue: null })` verdadeiros, e `({ title: "x" })` falso. `wake.int.test.ts`, com um backend falso que anota os instantes: uma playlist publicada com todas as assinaturas avisadas da última faixa, um PATCH com `epilogue` agenda o instante N+1. Mutação pega: tirar `epilogue` da lista.
+- **Estimativa:** 1 h.
+
+### T100 🤖 A trava do bilhete também no apagar, no mover e no calendário (B7, parte 1)
+- **Depende de:** T99, T68
+- **Ler antes:** D-021 em [DUVIDAS.md](DUVIDAS.md) (A2), [01](01-escopo-e-decisoes.md) ("Regras de edição depois de publicar"), [04](04-nucleo-de-dominio.md) (`calendarEditable`, `maxRevealStartedPosition`), `src/server/views/editor.ts` (`lockedUpTo` em ~109, `noteLockedUpTo` em ~125), `src/server/services/editor.ts` (`lockedPrefix` em ~117, `updatePlaylist` em ~170-195, `deleteTrack` em ~566, `reorderTracks` em ~584), `src/core/calendar/calendar.ts` (`calendarEditable` em ~151), `src/components/editor/DragHandle.tsx`, `TrackEditor.tsx` (o botão de remover), `TrackList.tsx` (`moveTrackTo`).
+- **Arquivos:** `src/core/calendar/calendar.ts`, `src/core/calendar/calendar.test.ts`, `src/server/views/editor.ts`, `src/server/services/editor.ts`, `src/server/services/editor.int.test.ts`, `src/components/editor/DragHandle.tsx`, `TrackEditor.tsx`, `TrackList.tsx`, `src/components/editor/fixtures.ts`, `editor-screen.test.ts`, os três dicionários, `01-escopo-e-decisoes.md`, `04-nucleo-de-dominio.md`, `05-api.md` (os códigos de 409).
+- **Hoje:** a T68 trava o **texto** do bilhete quando a revelação começa (`noteLockedUpTo`), mas apagar e mover usam `lockedUpTo`, que só conta faixas **liberadas**, e o calendário fixo fica editável enquanto nenhuma faixa foi liberada. Três caminhos dão ao ouvinte um segundo sorteio do mesmo bilhete, que é exatamente a dedução da D-021:
+  - (a) apagar a faixa em revelação e adicioná-la de novo com o mesmo texto;
+  - (b) mover a faixa em revelação para depois: a trava é por posição, então o bilhete dela volta a ser editável;
+  - (c) adiar a data de início enquanto a faixa 1 se revela: ela volta a "fechada", e o bilhete destrava.
+- **Passos:**
+  1. `views/editor.ts`: cada `EditorTrack` ganha `movable: boolean` = `position > noteLockedUpTo(…)`. O `editable` de hoje não muda (continua sendo "título, link, artista": só a liberação trava).
+  2. `services/editor.ts`: `deleteTrack` e `reorderTracks` usam `noteLockedUpTo` no lugar de `lockedUpTo` (função nova `revealPrefix`, ao lado de `lockedPrefix`). Erros novos: `error.removeRevealing` e `error.moveRevealing` (409 `LOCKED`). Em `reorderTracks`, as faixas que ficam no lugar passam a ser as até `noteLockedUpTo`.
+  3. `calendarEditable` (core) recebe quantas revelações já começaram: no calendário fixo, editável só se `maxRevealStartedPosition(…) === 0`. O modo presente não muda (já trava no primeiro ouvinte). Erro novo `error.calendarRevealing`, com o texto "O calendário trava quando o primeiro bilhete começa a se revelar." **Provisório (R-24):** o calendário trava uma janela de revelação antes da faixa 1 (24 h, ou o dia curto).
+  4. Interface: `DragHandle` e o botão de remover olham `movable`. A faixa em revelação mostra a dica "O bilhete já está se revelando: a faixa não muda de lugar nem sai." (`editor.revealingLocked`). `moveTrackTo` para antes da primeira faixa não `movable`, como já para antes das liberadas.
+  5. Docs: 01 (a linha "em revelação" ganha "não pode mover nem remover", e a linha do calendário ganha "nem começou a revelação da faixa 1"), 04 (`calendarEditable`), 05 (os três códigos novos).
+- **Aceite:**
+  - `editor.int.test.ts`, calendário fixo, `now` dentro da janela de revelação da faixa 1: `DELETE` da faixa 1 → 409 `error.removeRevealing`; `PUT /tracks/order` que move a faixa 1 → 409 `error.moveRevealing`; mover a faixa 3 (fechada) entre as fechadas → 200; `PATCH` de `startDate` → 409 `error.calendarRevealing`; uma hora antes da janela, os três passam.
+  - Modo presente com um ouvinte na janela da faixa 2: apagar a 2 → 409.
+  - O teste de atacante da T68: um cenário a mais, "apagar e readicionar", agora recusado pela API.
+  - `calendar.test.ts`: `calendarEditable` com a revelação começada → falso.
+  - `editor-screen.test.ts`: faixa em revelação sem alça de arrastar e sem botão de remover.
+  - Mutações pegas: `deleteTrack` com `lockedPrefix` de volta; `calendarEditable` sem a revelação; `movable` sempre verdadeiro.
+- **Estimativa:** 4 a 5 h.
+
+### T101 🤖 Duplicar mantém o sorteio do bilhete já visto (B7, parte 2)
+- **Depende de:** T100, T73
+- **Ler antes:** R-17 (item 2) e R-18 em [REVISOES.md](REVISOES.md), `src/server/services/import.ts` (`duplicatePlaylist` em ~116, `create` em ~87), `src/server/services/seed.ts` (`insertPlaylistFile`, o `prepareNote` em ~84), `src/server/repos/notes.ts`, `src/components/home/CreateButton.tsx` (importar).
+- **Arquivos:** `src/server/services/import.ts`, `src/server/services/seed.ts`, `src/server/repos/notes.ts` (se faltar uma leitura por playlist), `src/server/services/export.int.test.ts` (ou o teste de duplicar que já existe), `src/components/home/CreateButton.tsx`, `src/components/home/CreateButton.test.ts`, os três dicionários, `REVISOES.md` (nota na R-17).
+- **Hoje:** duplicar passa pelo arquivo exportado, que só tem o texto, e `insertPlaylistFile` sorteia cada bilhete de novo. Se a original está com a faixa k em revelação e a cópia é divulgada ao mesmo público, o mesmo bilhete aparece com um segundo sorteio independente. Importar o arquivo exportado faz o mesmo, e o arquivo não tem como levar o sorteio.
+- **Passos:**
+  1. `insertPlaylistFile(file, now, options?)` aceita `draws?: ReadonlyMap<number, StoredDraw>` (índice da faixa → `mode`, `tokens`, `initialOrder`, `settleOrder`, `tokenIds`, `groups`). Com um sorteio para o índice e o mesmo texto, grava-o em vez de chamar `prepareNote`.
+  2. `duplicatePlaylist`: lê os bilhetes da original e `noteLockedUpTo` (com os ouvintes dela) e passa os sorteios das faixas **até essa posição**; as outras sorteiam de novo, como a R-17 pede. **Provisório (R-24):** só o bilhete já visto mantém o sorteio.
+  3. Importar: dica curta embaixo do botão de importar, "Os bilhetes ganham um sorteio novo: não divulgue a cópia para quem já viu a original se revelando." (`home.importHint`). **Provisório (R-24).**
+  4. R-17: nota de uma linha no item 2 apontando para a R-24.
+- **Aceite:** teste de integração: uma playlist publicada com a faixa 1 em revelação e a faixa 2 fechada; a cópia tem `tokens`, `initialOrder`, `settleOrder` e `tokenIds` da faixa 1 **iguais** aos da original, e os da faixa 2 sorteados de novo (com `prepareNote` espionado: chamado só para a 2). Rascunho duplicado: tudo sorteado de novo. `CreateButton.test.ts` com a dica. Mutação pega: passar `draws` vazio.
+- **Estimativa:** 2 a 3 h.
+
+### T102 🤖 Seções do editor que não fecham sozinhas e erros que aparecem (B2, B3, B11)
+- **Depende de:** T101, T91
+- **Ler antes:** [06](06-telas-e-componentes.md) ("Editor", "Acessibilidade"), `src/components/editor/EditorSection.tsx` (todo, 57 linhas), `PlaylistForm.tsx` (`hasError` em ~19, os campos de "Sobre"), `ThemePicker.tsx`, `EpilogueField.tsx`, `TrackRow.tsx`, `TrackList.tsx` (a lista `failed` em ~115-117 e ~151-155), `editor-state.ts` (o caso `"edit"` em ~101-104).
+- **Arquivos:** `src/components/editor/EditorSection.tsx`, `section-open.ts` e `section-open.test.ts` (novos), `PlaylistForm.tsx`, `ThemePicker.tsx`, `TrackRow.tsx`, `TrackList.tsx`, `editor-state.ts` (um ajudante `trackErrors`), `editor-state.test.ts`, `editor-screen.test.ts`, os três dicionários, `e2e/editor-mobile.spec.ts`.
+- **Hoje:**
+  - (B2) `shown = open || forceOpen`, e `forceOpen` vale só enquanto há erro `playlist/*`. A primeira tecla apaga o erro, a seção ganha `hidden` com o campo focado dentro e o teclado do celular fecha. Enquanto `forceOpen` vale, o botão de recolher não faz nada.
+  - (B3) `hasError` pega **qualquer** chave `playlist/*`, inclusive `playlist/epilogue` (o campo fica em "Faixas") e `playlist/theme`. O `ThemePicker` não mostra o erro dele em lugar nenhum.
+  - (B11) Uma faixa recolhida não mostra que tem erro: uma gravação de bilhete que falha depois de a pessoa abrir outra faixa some sem aviso. Só os erros de `move` aparecem. Desde a T91 a playlist publicada abre com todas as faixas recolhidas.
+- **Passos:**
+  1. `section-open.ts`, puro: `nextOpen({ open, prevForce, force })` abre quando `force` passa de falso para verdadeiro e, fora isso, devolve `open`. `EditorSection` guarda `prevForce` em estado e aplica `nextOpen` **durante a renderização** (o padrão do React de ajustar estado ao mudar uma prop, sem `useEffect`). `shown = open`. Assim um erro novo abre a seção uma vez; depois, digitar não a fecha, e a pessoa pode recolhê-la. **Provisório (R-24).**
+  2. `PlaylistForm`: `hasError` só com os campos que ficam em "Sobre" (`ABOUT_FIELDS = ["title", "description", "creatorName", "startDate", "releaseTime", "timezone", "calendarMode", "dayLengthSeconds"]`).
+  3. `ThemePicker`: `forceOpen={Boolean(theme.error)}` na seção dele e um `<p className="field-result" data-state="error" role="alert">` com o erro, embaixo da grade.
+  4. `TrackRow`: se `trackErrors(state, track.id)` (qualquer chave `track:<id>/*` menos `move`) não está vazio, o selo vira `badge--warn` "Não salvou" (`editor.trackNotSaved`), com prioridade sobre os outros selos, e o texto escondido do botão ganha a mesma frase. `TrackList` acrescenta essas faixas à lista `failed`, com a mensagem de erro e o número da faixa. **Provisório (R-24):** o selo e a linha de alerta; a faixa não abre sozinha (roubaria o foco da que está aberta).
+- **Aceite:**
+  - `section-open.test.ts`: falso→verdadeiro abre; verdadeiro→falso mantém o que estava; sem mudança, mantém (inclusive fechado pela pessoa com o erro ainda ativo).
+  - `editor-screen.test.ts`: erro em `playlist/epilogue` **não** abre "Sobre"; erro em `playlist/theme` aparece no `ThemePicker` e abre a seção dele; uma faixa recolhida com erro em `track:<id>/note` mostra "Não salvou" e a linha de alerta.
+  - E2E (`editor-mobile.spec.ts`, com toque): numa playlist publicada, `page.route` responde 409 ao PATCH do título; a seção abre; depois de digitar 3 letras ela continua aberta e o campo continua com o foco (`document.activeElement.id === "pl-title"`).
+  - Mutações pegas: `shown = open || force` de volta; `hasError` com `startsWith("playlist/")` de volta.
+- **Estimativa:** 4 h.
+
+### T103 🤖 Botões que esperam o servidor sem perder o foco nem o erro (B11)
+- **Depende de:** T102, T82
+- **Ler antes:** `src/components/shared/BusyButton.tsx` (~15), `src/components/editor/AddTrack.tsx` (o `disabled={full || busy}` do campo em ~55), `ActionBar.tsx` (o `<dialog>` em ~121-125), `DeletePlaylist.tsx` (~66), `src/components/admin/AdminButton.tsx` (~45-60), `src/components/listener/StartButton.tsx` (o `useTransition` que serve de modelo), `src/components/listener/ReplyForm.tsx` (~124).
+- **Arquivos:** `src/components/shared/BusyButton.tsx`, `BusyButton.test.ts`, `src/components/editor/AddTrack.tsx`, `ActionBar.tsx`, `DeletePlaylist.tsx`, `src/components/admin/AdminButton.tsx`, `src/components/listener/ReplyForm.tsx`, `src/components/editor/editor-screen.test.ts`, `delete-playlist.test.ts`, `src/components/home/CreateButton.test.ts` e `ReportLink.test.ts` (se o HTML exato do botão ocupado mudar), `06-telas-e-componentes.md` ("Acessibilidade").
+- **Hoje:**
+  - O campo de link e os botões ganham `disabled` durante o envio. O foco cai no `<body>`, o leitor de tela se perde e, no `AddTrack`, o teclado do celular **fecha a cada faixa adicionada**.
+  - `AdminButton` chama `router.refresh()` fora de uma transição e solta o `busy` no `finally`: o botão volta antes de a lista atualizar, e dá para remover ou restaurar duas vezes.
+  - Os diálogos de publicar e de apagar fecham com Esc ou com o "voltar" do Android no meio do envio, e o erro vai para um diálogo fechado.
+  - `ReplyForm` desmonta o botão ao terminar, e o foco se perde.
+- **Passos:**
+  1. `BusyButton`: ocupado, usa `aria-disabled="true"` e ignora o clique (`onClick` só chama o original se não `busy`), em vez de `disabled`, para o foco ficar no botão. O `disabled` vindo da prop continua `disabled` de verdade. CSS: `.btn[aria-busy="true"]` já tem a opacidade da T81 sem depender de `:disabled` (ajustar o seletor). **Provisório (R-24).**
+  2. `AddTrack`: o campo fica `readOnly` (não `disabled`) durante o envio; o botão de ícone usa `aria-disabled` como o `BusyButton`.
+  3. Diálogos: `onCancel={(e) => { if (busy) e.preventDefault(); }}` no `<dialog>` de publicar e no de apagar; o botão "Cancelar" fica `aria-disabled` durante o envio.
+  4. `AdminButton`: `const [refreshing, startRefresh] = useTransition()`, com `startRefresh(() => router.refresh())`; o botão fica ocupado enquanto `busy || refreshing`, como o `StartButton`.
+  5. `ReplyForm`: ao terminar, o foco vai para a mensagem "Resposta enviada" (`tabIndex={-1}` e `ref.focus()` num efeito que roda quando `status` vira `done`).
+  6. 06: "botão ocupado não perde o foco (`aria-disabled`, não `disabled`)".
+- **Aceite:**
+  - `BusyButton.test.ts`: ocupado → `aria-disabled="true"`, `aria-busy="true"`, **sem** `disabled`; o clique ocupado não chama o `onClick`; `disabled` da prop continua `disabled`.
+  - E2E com toque (`editor-mobile.spec.ts`): adicionar duas faixas seguidas pelo Enter do campo, e o `document.activeElement` continua `#new-link` entre as duas; com o POST de publicar segurado por 1,5 s, `Escape` não fecha o diálogo.
+  - Mutações pegas: `disabled={busy}` de volta no `BusyButton`; o `preventDefault` tirado.
+  - 🧑 Num celular: adicionar faixas seguidas sem o teclado fechar.
+- **Estimativa:** 3 h.
+
+### T104 🤖 Contraste do Retro claro, o plural de semitom e o iPad (B11)
+- **Depende de:** T103, T79, T84
+- **Ler antes:** `src/styles/themes.css` (Retro claro em ~266-271), `src/styles/contrast.test.ts` (`surfaces` em ~81 e os casos em ~95-118), `src/components/listener/ChordsView.tsx` (~70), `src/components/listener/TodayCard.tsx` (~102), `src/core/links/targets.ts` (`detectOS` em ~94), o cartão da T84 (`listener.install.*` nos dicionários e o componente que o mostra).
+- **Arquivos:** `src/styles/themes.css`, `src/styles/contrast.test.ts`, `src/components/listener/ChordsView.tsx`, `TodayCard.tsx`, `src/core/links/targets.ts`, `src/core/links/links.test.ts`, `src/components/listener/InstallHint.tsx` e `InstallHint.test.ts`, os três dicionários.
+- **Hoje:**
+  - Retro claro: `--c-accent #b1460f` sobre `--c-accent-soft #f4dcc4` dá **4,23:1**, abaixo de 4,5 (AA para texto normal). O par aparece no `.badge--accent` ("Liberada às…"). O `contrast.test.ts` não confere a cor de destaque usada como **texto** sobre as superfícies.
+  - `chords.shifted` diz "+1 semitons" (e "+1 semitonos" e "+1 semitones").
+  - `detectOS` trata iPad como `ios`, e o cartão diz "Receba os avisos no iPhone".
+- **Passos:**
+  1. `contrast.test.ts`: um caso novo para todos os temas, no claro e no escuro: `c-accent` como texto sobre cada uma das `surfaces` ≥ 4,5. Rodar e listar **todos** os pares que falham antes de mexer nas cores.
+  2. Corrigir cada par que falhar escurecendo (no claro) ou clareando (no escuro) o `--c-accent` do tema o mínimo necessário. Conferir que o botão primário (`c-accent-ink` sobre `c-accent`) continua ≥ 4,5 e que o `--c-focus` acompanha. Anotar cada cor trocada, com o valor antigo e o novo, no `PROGRESSO.md` e na R-22.
+  3. Semitom: chave `chords.shiftedOne` ("{n} semitom" / "{n} semitono" / "{n} semitone"), usada quando `Math.abs(shift) === 1`. `ChordsView` recebe os dois rótulos.
+  4. iPad: `appleDevice(userAgent, maxTouchPoints, platform)` em `targets.ts` devolve `"iphone" | "ipad" | null` (iPad pelo UA ou por `MacIntel` com toque); `detectOS` não muda. O cartão usa `listener.install.titleIpad` ("Receba os avisos no iPad" / "Recibe los avisos en el iPad" / "Get notifications on your iPad") quando é iPad. O resto do passo a passo é igual no iPadOS.
+- **Aceite:** o caso novo do `contrast.test.ts` passa em todos os temas e falha com o `#b1460f` de volta; `links.test.ts`: UA de iPhone → `iphone`, UA de iPad → `ipad`, `MacIntel` com 5 pontos de toque → `ipad`, Mac sem toque → `null`; o HTML da cifra com `shift = 1` diz "+1 semitom" e com `shift = 2`, "+2 semitons"; o cartão no iPad diz "no iPad". No Chrome a 390 px, o selo "Liberada às…" do Retro claro com a cor nova (captura no `PROGRESSO.md`).
+- **Estimativa:** 2 a 3 h.
+
+### T105 🤖 O feed escolhe a língua só pelo cabeçalho (B11)
+- **Depende de:** T104, T75
+- **Ler antes:** `src/app/p/[slug]/feed.xml/route.ts` (~29 e ~50-58), `src/i18n/index.ts` (`getLocale` em ~70-90).
+- **Arquivos:** `src/app/p/[slug]/feed.xml/route.ts` e o teste do feed (achar com `grep -rln "feed.xml" src`).
+- **Hoje:** a resposta é `public, max-age` com `Vary: Accept-Language`, mas `getLocale` lê **primeiro** o cookie `sereno_locale`. Um navegador com o cookie em espanhol e o cabeçalho em português põe no cache de um CDN um feed em espanhol, que depois é servido a quem manda `Accept-Language: pt-BR`. Não é spoiler: o tempo de cache já para na próxima liberação.
+- **Passos:**
+  1. A rota chama `getLocale` com um leitor de cabeçalhos que esconde o cookie: `{ get: (name) => (name.toLowerCase() === "cookie" ? null : request.headers.get(name)) }`. Comentário: o leitor de feed não manda cookie, e o `Vary` só cobre o `Accept-Language`.
+  2. Não acrescentar `Cookie` ao `Vary` (acabaria com o cache de quem tem qualquer cookie).
+- **Aceite:** teste com `cookie: sereno_locale=es` e `accept-language: pt-BR` → feed em português; só `accept-language: en` → inglês; o `Vary` continua `Accept-Language`. Mutação pega: voltar a passar `request.headers`.
+- **Estimativa:** 30 min.
+
+### T106 🤖 Arquivo importado com data fora do intervalo dá 400, não 500 (B10)
+- **Depende de:** T105, T73
+- **Ler antes:** `src/server/http/schemas.ts` (`isRealDate` em ~58-61), `src/server/services/playlist-file.ts` (`startDate` em ~113 e o `superRefine` em ~125-150).
+- **Arquivos:** `src/core/calendar/calendar.ts` (ou `src/core/calendar/dates.ts`, novo), `src/core/calendar/index.ts`, `src/core/calendar/calendar.test.ts`, `src/server/http/schemas.ts`, `src/server/services/playlist-file.ts`, o teste de importar (achar com `grep -rln importPlaylist src --include=*.test.ts`).
+- **Hoje:** a validação do arquivo só confere o formato `AAAA-MM-DD` e se o Luxon monta a data. O ano 0000 passa, o Postgres recusa (não tem ano 0) e a pessoa recebe `INTERNAL` (500), em vez de um 400 com o campo.
+- **Passos:**
+  1. Levar `isRealDate` (dia que existe e ano de 2000 a 2999) para o `core/calendar` (é puro: só Luxon) e exportá-la.
+  2. `http/schemas.ts` importa do core (sem mudar o comportamento); `playlist-file.ts` acrescenta `.refine(isRealDate, "data inexistente")` ao `startDate`.
+- **Aceite:** importar com `"startDate": "0000-01-01"`, `"1999-12-31"` e `"3000-01-01"` → 400 com `details.fields` apontando `startDate`; `"2026-02-31"` continua 400; `"2026-12-01"` continua 201. Os testes de `schemas.ts` seguem verdes sem mudança. Mutação pega: tirar o `refine` do arquivo.
+- **Estimativa:** 45 min.
+
+### T107 🤖 A checagem de links não para de checar (B8)
+- **Depende de:** T106, T45
+- **Ler antes:** D-013 em [DUVIDAS.md](DUVIDAS.md), `src/server/jobs/revalidate-links.ts` (`MAX_SCAN` em ~11, o laço em ~65-72), `src/server/repos/tracks.ts` (`listForLinkCheck` em ~173, `recordLinkCheck` em ~193).
+- **Arquivos:** `src/server/jobs/revalidate-links.ts`, `src/server/repos/tracks.ts`, `src/server/jobs/revalidate-links.int.test.ts`.
+- **Hoje:** faixas já liberadas são puladas, mas a data da checagem delas nunca anda: elas ficam para sempre na frente da fila (`nulls first`, depois a data mais antiga), à frente das fechadas que a checagem acabou de carimbar. Com cerca de 5000 liberadas na frente, cada rodada varre 5000 linhas e checa **zero**.
+- **Passos:**
+  1. Ao pular uma faixa liberada, carimbar `link_checked_at = now` **sem** mudar `link_status` (função `markLinkCheckSkipped` em `tracksRepo`, um `UPDATE` só para o lote inteiro de puladas, com `where id in (…)`). Assim ela vai para o fim da fila e a varredura seguinte começa pelas que importam. **Provisório (R-24).**
+  2. O comentário do topo de `revalidateLinks` passa a dizer isso.
+- **Aceite:** `revalidate-links.int.test.ts`: 30 faixas liberadas com `link_checked_at` nulo e 3 fechadas; com `MAX_SCAN` e `PAGE` reduzidos por injeção (ou um parâmetro opcional só para o teste) a 10, a primeira rodada checa 0 e carimba 10; em no máximo 4 rodadas as 3 fechadas são checadas. Uma liberada carimbada mantém o `link_status`. Mutação pega: tirar o carimbo.
+- **Estimativa:** 1 a 2 h.
+
+### T108 🤖 Horário de verão no dia de início muda só aquele dia (B9)
+- **Depende de:** T107, T13
+- **Ler antes:** [04](04-nucleo-de-dominio.md) ("Calendário"), `src/core/calendar/calendar.ts` (`firstReleaseAt` em ~17-26, `releaseAt` em ~29-39), `src/core/calendar/calendar.test.ts` (o caso de horário de verão em ~76).
+- **Arquivos:** `src/core/calendar/calendar.ts`, `src/core/calendar/calendar.test.ts`, `04-nucleo-de-dominio.md`.
+- **Hoje (conferido com o Luxon):** com `America/New_York`, início em 14/03/2027 e hora 02:30 (que não existe naquele dia), a faixa 1 vai para as 03:30, como esperado. Mas `releaseAt` soma dias **a partir desse instante já deslocado**, então todas as faixas seguintes também saem às 03:30, e não às 02:30. O teste de hoje começa no dia anterior à lacuna e não pega isso. O Brasil não tem horário de verão desde 2019, então nenhuma playlist com fuso brasileiro muda.
+- **Passos:**
+  1. No calendário fixo com dia de 24 h, `releaseAt(cfg, p)` monta o horário de parede de cada dia: `DateTime.fromISO(cfg.startDate, { zone }).plus({ days: p - 1 }).set({ hour, minute })`, com hora e minuto tirados de `releaseTime`. Na lacuna, o Luxon empurra só aquele dia.
+  2. O modo presente e o dia curto **não** mudam (somam a partir do instante do ouvinte ou em milissegundos).
+  3. A hora repetida no fim do horário de verão (01:30 duas vezes) continua com a mesma escolha do Luxon (o primeiro deslocamento); um teste fixa isso.
+  4. 04: uma frase sobre a lacuna.
+- **Aceite:**
+  - `calendar.test.ts`: o cenário do achado (dia 1 às 03:30, dias 2 a 5 às 02:30); início no dia antes da lacuna (o teste de hoje, sem mudança).
+  - Uma propriedade com fast-check (fusos `America/New_York`, `Europe/Lisbon`, `Australia/Sydney`, `America/Sao_Paulo`, `UTC`; datas de 2026 a 2030; horas inteiras e meias): para todo dia que **não** cai na lacuna, a função nova dá o mesmo instante que a antiga, que fica copiada no teste só para comparar.
+  - Mutação pega: voltar a somar a partir de `firstReleaseAt`.
+  - **Só antes de 1/12 ou depois de 25/12.**
+- **Estimativa:** 2 h.
+
+**🎯 M8 concluído: os bugs da revisão de 2026-11-02 estão corrigidos e a documentação conta o que o código faz.** Total estimado: ~33 h de 🤖 e ~30 min de 🧑 (o teclado do celular na T103).
