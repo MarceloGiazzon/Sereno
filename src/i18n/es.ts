@@ -54,7 +54,7 @@ export const messages: Dictionary = {
   "nova.error": "No se pudo crear ahora. Inténtalo de nuevo.",
   "nova.import": "Importar un archivo",
   "nova.importHint":
-    "El archivo de “Descargar una copia”, en el editor. Se convierte en un borrador nuevo, con otro enlace.",
+    "El archivo de “Descargar una copia”, en el editor. Se convierte en un borrador nuevo, con otro enlace. Las notas se sortean de nuevo: no compartas la copia con quien ya vio la original revelándose.",
   "nova.importing": "Importando…",
   "nova.errorFile": "No pude leer ese archivo. Elige el JSON descargado de Sereno.",
   "nova.errorTooBig": "Ese archivo es demasiado grande: el límite es 4 MB.",

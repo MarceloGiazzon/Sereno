@@ -54,7 +54,7 @@ export const messages = {
   "nova.error": "Não foi possível criar agora. Tente de novo.",
   "nova.import": "Importar um arquivo",
   "nova.importHint":
-    "O arquivo de “Baixar uma cópia”, no editor. Ele vira um rascunho novo, com outro link.",
+    "O arquivo de “Baixar uma cópia”, no editor. Ele vira um rascunho novo, com outro link. Os bilhetes ganham um sorteio novo: não divulgue a cópia para quem já viu a original se revelando.",
   "nova.importing": "Importando…",
   "nova.errorFile": "Não consegui ler esse arquivo. Escolha o JSON baixado do Sereno.",
   "nova.errorTooBig": "Esse arquivo é grande demais: o limite é 4 MB.",

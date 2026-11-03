@@ -84,6 +84,7 @@ const source = {
 
 beforeEach(() => {
   vi.stubEnv("PUBLIC_URL", "https://sereno.example.com");
+  vi.stubEnv("SERENO_TEST_CLOCK", "1");
   resetEnvForTests();
 });
 
@@ -241,6 +242,8 @@ describe("POST /api/edit/:token/duplicate", () => {
     return seedPlaylistFromJson(input, new Date("2026-11-20T00:00:00Z"));
   }
 
+  const seededWith = (input: Record<string, unknown>) => seeded(input);
+
   it("201 com o link da cópia: um rascunho com o mesmo conteúdo e “(cópia)” no título", async () => {
     const original = await seeded();
     const response = await api.duplicate(original.editToken);
@@ -327,6 +330,68 @@ describe("POST /api/edit/:token/duplicate", () => {
       return (await notesRepo.getMany(db, [track!.id])).get(track!.id)!;
     };
     expect((await noteOf(copy)).tokenIds).not.toEqual((await noteOf(original.editToken)).tokenIds);
+  });
+
+  describe("o bilhete que alguém já viu se revelando mantém o sorteio na cópia (T101)", () => {
+    // Faixa 1 em revelação (a janela abriu em 11-30 às 11:00Z) e a faixa 2 ainda fechada.
+    const REVEALING = "2026-11-30T20:00:00.000Z";
+    const withNotes = {
+      ...source,
+      publish: true,
+      tracks: [
+        { ...source.tracks[0]!, note: "Um dois três quatro cinco seis sete oito nove dez onze." },
+        { ...source.tracks[1]!, note: "Doze treze quatorze quinze dezesseis dezessete dezoito." },
+      ],
+    };
+    const noteOf = async (token: string, index: number) => {
+      const tracks = await tracksRepo.listByPlaylist(db, (await playlistOf(token)).id);
+      const track = tracks[index]!;
+      return (await notesRepo.getMany(db, [track.id])).get(track.id)!;
+    };
+    const draw = (note: schema.TrackNote) => ({
+      body: note.body,
+      mode: note.mode,
+      tokens: note.tokens,
+      initialOrder: note.initialOrder,
+      settleOrder: note.settleOrder,
+      tokenIds: note.tokenIds,
+      groups: note.groups,
+    });
+
+    it("a faixa em revelação leva o sorteio igual; a fechada sorteia de novo", async () => {
+      const original = await seededWith(withNotes);
+      const response = await api.duplicate(original.editToken, {
+        headers: { "x-sereno-now": REVEALING },
+      });
+      expect(response.status).toBe(201);
+      const copy = (await data(response)).editToken as string;
+
+      expect(draw(await noteOf(copy, 0))).toEqual(draw(await noteOf(original.editToken, 0)));
+      const closedCopy = await noteOf(copy, 1);
+      const closedOriginal = await noteOf(original.editToken, 1);
+      expect(closedCopy.body).toBe(closedOriginal.body);
+      expect(closedCopy.tokenIds).not.toEqual(closedOriginal.tokenIds);
+    });
+
+    it("rascunho: tudo é sorteado de novo", async () => {
+      const original = await seededWith({ ...withNotes, publish: false });
+      const copy = (
+        await data(
+          await api.duplicate(original.editToken, { headers: { "x-sereno-now": REVEALING } }),
+        )
+      ).editToken as string;
+      expect((await noteOf(copy, 0)).tokenIds).not.toEqual(
+        (await noteOf(original.editToken, 0)).tokenIds,
+      );
+    });
+
+    it("antes da revelação começar: nada foi visto, tudo sorteia de novo", async () => {
+      const original = await seededWith(withNotes);
+      const copy = (await data(await api.duplicate(original.editToken))).editToken as string;
+      expect((await noteOf(copy, 0)).tokenIds).not.toEqual(
+        (await noteOf(original.editToken, 0)).tokenIds,
+      );
+    });
   });
 
   it("playlist removida pela moderação: 410 e nenhuma cópia", async () => {

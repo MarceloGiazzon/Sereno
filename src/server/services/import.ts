@@ -3,10 +3,17 @@ import { MAX_PLAYLIST_TITLE } from "../../core/limits";
 import { createT, type Locale, type MessageKey, type Translate } from "../../i18n";
 import { env } from "../env";
 import { gone, inviteRequired, validation } from "../http/errors";
+import { db } from "../db/client";
+import * as listenersRepo from "../repos/listeners";
+import * as notesRepo from "../repos/notes";
+import * as playlistsRepo from "../repos/playlists";
+import * as tracksRepo from "../repos/tracks";
 import { checkInvite } from "../security/invite";
+import { hashToken } from "../security/tokens";
+import { noteLockedUpTo } from "../views/editor";
 import { exportPlaylist } from "./export";
 import { playlistFile, type PlaylistFile } from "./playlist-file";
-import { insertPlaylistFile } from "./seed";
+import { insertPlaylistFile, type InsertOptions, type StoredDraw } from "./seed";
 
 // Importar e duplicar (T73). Os dois criam um rascunho novo a partir do arquivo de `playlist-file.ts`,
 // com slug, token e sorteio do bilhete novos, e respondem como `POST /api/playlists`. Ouvintes,
@@ -84,8 +91,8 @@ function parseFile(input: unknown, t: Translate): PlaylistFile {
   }
 }
 
-async function create(file: PlaylistFile, now: Date): Promise<Created> {
-  const { editToken } = await insertPlaylistFile(file, now);
+async function create(file: PlaylistFile, now: Date, options?: InsertOptions): Promise<Created> {
+  const { editToken } = await insertPlaylistFile(file, now, options);
   return { editToken, editUrl: `${env().publicUrl}/e/${editToken}` };
 }
 
@@ -110,8 +117,44 @@ export function copyTitle(title: string, t: Translate): string {
 }
 
 /**
+ * Os sorteios dos bilhetes que alguém já viu embaralhados na original, pelo índice da faixa. A cópia
+ * costuma ser divulgada ao mesmo público: um segundo sorteio do mesmo texto, comparado com o primeiro,
+ * ajudaria a deduzir a ordem (D-021, T101). Os outros bilhetes sorteiam de novo, como a R-17 pede.
+ */
+async function seenDraws(token: string, now: Date): Promise<Map<number, StoredDraw>> {
+  const playlist = await playlistsRepo.findByEditTokenHash(db, hashToken(token));
+  if (!playlist) return new Map();
+  const [tracks, starts] = await Promise.all([
+    tracksRepo.listByPlaylist(db, playlist.id),
+    listenersRepo.listStarts(db, playlist.id),
+  ]);
+  const seen = noteLockedUpTo(playlist, tracks.length, starts, now);
+  const notes = await notesRepo.getMany(
+    db,
+    tracks.filter((track) => track.position <= seen).map((track) => track.id),
+  );
+  const draws = new Map<number, StoredDraw>();
+  for (const [index, track] of tracks.entries()) {
+    const note = notes.get(track.id);
+    if (note) {
+      draws.set(index, {
+        body: note.body,
+        mode: note.mode,
+        tokens: note.tokens,
+        initialOrder: note.initialOrder,
+        settleOrder: note.settleOrder,
+        tokenIds: note.tokenIds,
+        groups: note.groups,
+      });
+    }
+  }
+  return draws;
+}
+
+/**
  * `POST /api/edit/:token/duplicate`. O link de edição basta, sem convite: quem o tem já criou nesta
- * instância (R-18). A playlist removida pela moderação não volta como cópia.
+ * instância (R-18). A playlist removida pela moderação não volta como cópia. O bilhete que já foi
+ * visto se revelando mantém o sorteio na cópia (T101); os demais sorteiam de novo.
  */
 export async function duplicatePlaylist(
   token: string,
@@ -121,5 +164,6 @@ export async function duplicatePlaylist(
   const { status, file } = await exportPlaylist(token);
   if (status === "removed") throw gone();
   const t = createT(locale);
-  return create(parseFile({ ...file, title: copyTitle(file.title ?? "", t) }, t), now);
+  const draws = await seenDraws(token, now);
+  return create(parseFile({ ...file, title: copyTitle(file.title ?? "", t) }, t), now, { draws });
 }

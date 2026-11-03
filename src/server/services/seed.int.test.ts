@@ -13,7 +13,8 @@ import * as tracksRepo from "../repos/tracks";
 import { hashToken } from "../security/tokens";
 import { at } from "../test/fixtures";
 import { getListenerPage } from "./listener";
-import { seedPlaylistFromJson } from "./seed";
+import { playlistFile } from "./playlist-file";
+import { insertPlaylistFile, seedPlaylistFromJson } from "./seed";
 
 const example = JSON.parse(
   readFileSync(path.resolve(__dirname, "../../../scripts/examples/advento.json"), "utf8"),
@@ -517,5 +518,45 @@ describe("seedPlaylistFromJson: validação (nada é gravado se algo estiver err
       }),
     );
     expect(result.trackCount).toBe(60);
+  });
+});
+
+describe("insertPlaylistFile com sorteios guardados (T101)", () => {
+  const body = "Um dois três quatro cinco seis sete oito nove dez onze.";
+  const stored = {
+    body,
+    mode: "words" as const,
+    tokens: ["Um", "dois"],
+    initialOrder: [1, 0],
+    settleOrder: [0, 1],
+    tokenIds: ["a1", "b2"],
+    groups: null,
+  };
+  const file = (note: string) =>
+    playlistFile.parse(minimal({ tracks: [track({ note }), track({ note: body })] }));
+  const noteAt = async (token: string, index: number) => {
+    const playlist = (await playlistsRepo.findByEditTokenHash(db, hashToken(token)))!;
+    const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
+    return (await notesRepo.getMany(db, [tracks[index]!.id])).get(tracks[index]!.id)!;
+  };
+
+  it("grava o sorteio do índice quando o texto é o mesmo; os outros índices sorteiam", async () => {
+    const { editToken } = await insertPlaylistFile(file(body), at(0), {
+      draws: new Map([[0, stored]]),
+    });
+    expect(await noteAt(editToken, 0)).toMatchObject({
+      tokens: stored.tokens,
+      initialOrder: stored.initialOrder,
+      settleOrder: stored.settleOrder,
+      tokenIds: stored.tokenIds,
+    });
+    expect((await noteAt(editToken, 1)).tokenIds).not.toEqual(stored.tokenIds);
+  });
+
+  it("com o texto diferente o sorteio guardado não vale: sorteia de novo", async () => {
+    const { editToken } = await insertPlaylistFile(file(body + " Doze."), at(0), {
+      draws: new Map([[0, stored]]),
+    });
+    expect((await noteAt(editToken, 0)).tokenIds).not.toEqual(stored.tokenIds);
   });
 });

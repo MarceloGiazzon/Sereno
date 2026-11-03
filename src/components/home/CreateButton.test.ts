@@ -39,6 +39,12 @@ describe("CreateButton", () => {
     expect(html).not.toContain('role="alert"');
   });
 
+  it("a dica de importar avisa que os bilhetes ganham um sorteio novo (T101)", () => {
+    const html = render(false);
+    expect(html).toMatch(/<p class="field__hint" id="import-hint">[^<]*sorteio novo[^<]*<\/p>/);
+    expect(html).toContain("não divulgue a cópia para quem já viu a original se revelando");
+  });
+
   it("importar (T73): um input de arquivo só de JSON, escondido atrás de um rótulo com cara de botão", () => {
     const html = render(false);
     const input = /<input[^>]*id="import-file"[^>]*>/.exec(html)?.[0] ?? "";

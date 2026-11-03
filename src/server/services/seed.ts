@@ -4,6 +4,7 @@ import { makeSlug } from "../../core/slug";
 import { db } from "../db/client";
 import { env } from "../env";
 import * as notesRepo from "../repos/notes";
+import type { NoteValues } from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
@@ -40,13 +41,25 @@ export async function seedPlaylistFromJson(input: unknown, now = new Date()): Pr
   };
 }
 
+/** O sorteio de um bilhete que já foi visto embaralhado, com o texto a que ele pertence. */
+export type StoredDraw = NoteValues;
+
+export interface InsertOptions {
+  /**
+   * Sorteios a manter, pelo índice da faixa no arquivo (T101). Vale só se o texto do bilhete do
+   * arquivo é o mesmo do sorteio; sem sorteio para o índice, o bilhete sorteia de novo.
+   */
+  draws?: ReadonlyMap<number, StoredDraw>;
+}
+
 /**
- * Grava um arquivo já validado como uma playlist nova, com slug, token e sorteio do bilhete novos.
- * O seed e a importação do editor (T73) passam por aqui.
+ * Grava um arquivo já validado como uma playlist nova, com slug e token novos e o bilhete sorteado de
+ * novo, salvo os de `options.draws`. O seed, a importação do editor (T73) e o duplicar passam por aqui.
  */
 export async function insertPlaylistFile(
   file: PlaylistFile,
   now: Date,
+  options: InsertOptions = {},
 ): Promise<Pick<SeedResult, "slug" | "status" | "editToken">> {
   const status = file.publish ? "published" : "draft";
   const editToken = newToken();
@@ -71,7 +84,7 @@ export async function insertPlaylistFile(
       publishedAt: file.publish ? now : null,
     });
 
-    for (const item of file.tracks) {
+    for (const [index, item] of file.tracks.entries()) {
       const created = await tracksRepo.insertAtEnd(tx, playlist.id, {
         title: item.title,
         artist: item.artist,
@@ -81,7 +94,12 @@ export async function insertPlaylistFile(
         spotifyId: item.spotifyId,
       });
       if (item.note) {
-        await notesRepo.upsert(tx, created.id, { body: item.note, ...prepareNote(item.note) });
+        const kept = options.draws?.get(index);
+        await notesRepo.upsert(
+          tx,
+          created.id,
+          kept && kept.body === item.note ? kept : { body: item.note, ...prepareNote(item.note) },
+        );
       }
       if (item.lyrics) {
         await textsRepo.upsert(tx, created.id, "lyrics", item.lyrics.lang, item.lyrics.body);
