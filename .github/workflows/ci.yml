@@ -20,9 +20,9 @@ jobs:
       DATABASE_URL: postgres://sereno:sereno@127.0.0.1:5432/sereno_test
       DATABASE_URL_TEST: postgres://sereno:sereno@127.0.0.1:5432/sereno_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
@@ -41,15 +41,15 @@ jobs:
       DATABASE_URL: postgres://sereno:sereno@127.0.0.1:5432/sereno
       CI: "true"
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       # O Google Chrome já vem no runner (`channel: "chrome"` em playwright.config.ts).
       - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -60,7 +60,7 @@ jobs:
       # Orçamento de desempenho (T53): build de produção, playlist semeada e Lighthouse
       # (celular) em `lighthouserc.json`. Falha se o piso de erro for violado.
       - run: pnpm perf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lighthouse
