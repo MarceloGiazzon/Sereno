@@ -222,6 +222,30 @@ describe("revalidateLinks", () => {
     }
   });
 
+  it("numa só rodada a varredura passa pelas liberadas e chega às fechadas, página após página (T109)", async () => {
+    // As 30 liberadas nunca foram checadas (na frente da fila); as 3 fechadas têm uma data antiga
+    // (logo atrás delas). Cada página carimba as liberadas que pulou: elas saem da frente, e a
+    // página seguinte tem de começar logo depois das que ficaram, não `page` linhas adiante.
+    const released = await seedPlaylist({ startDate: "2026-11-01" }, 30);
+    const open = await seedPlaylist({ status: "draft", publishedAt: null }, 3);
+    await db
+      .update(tracks)
+      .set({ linkCheckedAt: at(T0 - 30 * DAY) })
+      .where(eq(tracks.playlistId, open.id));
+    const { check } = checker();
+
+    const result = await revalidateLinks(NOW, check, { maxScan: 100, page: 10 });
+
+    expect(result.checked).toBe(3);
+    for (let position = 1; position <= 3; position++) {
+      expect((await trackRow(open.id, position)).linkStatus, `faixa ${position}`).toBe("ok");
+    }
+    // as liberadas foram puladas: só a data andou
+    for (const row of await db.select().from(tracks).where(eq(tracks.playlistId, released.id))) {
+      expect(row).toMatchObject({ linkStatus: "unknown", linkCheckedAt: NOW });
+    }
+  });
+
   it("se o criador trocou o link no meio da checagem, o resultado do link antigo é descartado", async () => {
     const p = await seedPlaylist({ status: "draft", publishedAt: null }, 1);
     const first = await trackRow(p.id, 1);

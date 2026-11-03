@@ -71,7 +71,11 @@ export async function revalidateLinks(
   const cache = new Map<string, number>();
   const due: Track[] = [];
   const { maxScan, page } = limits;
-  for (let offset = 0; offset < maxScan && due.length < REVALIDATE_BATCH; offset += page) {
+  // As puladas ganham a data de agora e saem da frente da fila (`markLinkCheckSkipped`); as que vão
+  // ser checadas ficam onde estão até `verify`. Por isso a página seguinte começa logo depois das que
+  // ficaram (`offset` só soma as não puladas), e não `page` linhas adiante, o que pularia faixas.
+  let offset = 0;
+  for (let scanned = 0; scanned < maxScan && due.length < REVALIDATE_BATCH; scanned += page) {
     const rows = await tracksRepo.listForLinkCheck(db, page, offset);
     const skipped: string[] = [];
     for (const { track, playlist } of rows) {
@@ -80,6 +84,7 @@ export async function revalidateLinks(
       else skipped.push(track.id);
     }
     await tracksRepo.markLinkCheckSkipped(db, skipped, now);
+    offset += rows.length - skipped.length;
     if (rows.length < page) break;
   }
 
