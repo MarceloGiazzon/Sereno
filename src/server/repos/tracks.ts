@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { playlists, tracks, type Playlist, type Track } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -173,6 +173,23 @@ export async function listForLinkCheck(
     .orderBy(sql`${tracks.linkCheckedAt} asc nulls first`, asc(tracks.id))
     .limit(limit)
     .offset(offset);
+}
+
+/**
+ * Carimba a data da checagem em faixas que **foram puladas** (já liberadas), sem mexer no `link_status`
+ * nem em `updatedAt`. Sem o carimbo elas ficariam para sempre na frente da fila (`nulls first`, depois a
+ * data mais antiga) e, com milhares delas, cada rodada gastaria a varredura toda sem checar nenhuma (M8, T107).
+ */
+export async function markLinkCheckSkipped(
+  db: Executor,
+  ids: readonly string[],
+  at: Date,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(tracks)
+    .set({ linkCheckedAt: at })
+    .where(inArray(tracks.id, [...ids]));
 }
 
 /**

@@ -62,9 +62,10 @@ describe("revalidateLinks", () => {
     expect(await trackRow(p.id, 4)).toMatchObject({ linkStatus: "broken", linkCheckedAt: NOW });
     expect(await trackRow(p.id, 5)).toMatchObject({ linkStatus: "ok", linkCheckedAt: NOW });
     for (const position of [1, 2, 3]) {
+      // puladas: só a data muda (vão para o fim da fila), o estado do link não (T107)
       expect(await trackRow(p.id, position)).toMatchObject({
         linkStatus: "unknown",
-        linkCheckedAt: null,
+        linkCheckedAt: NOW,
       });
     }
   });
@@ -186,7 +187,39 @@ describe("revalidateLinks", () => {
       .where(eq(tracks.playlistId, released.id));
     expect((await revalidateLinks(NOW, checker().check)).checked).toBe(3);
     expect((await trackRow(open.id, 1)).linkCheckedAt).toEqual(NOW);
-    expect((await trackRow(released.id, 1)).linkCheckedAt).toEqual(at(T0 - 30 * DAY));
+    // a varredura as pulou, então só a data andou (T107); o estado do link ficou como estava
+    expect(await trackRow(released.id, 1)).toMatchObject({
+      linkCheckedAt: NOW,
+      linkStatus: "unknown",
+    });
+  });
+
+  it("com muitas liberadas na frente da fila, as que faltam checar chegam em poucas rodadas (T107)", async () => {
+    // 30 liberadas nunca checadas e 3 fechadas; a varredura olha 10 por vez.
+    const released = await seedPlaylist({ startDate: "2026-11-01" }, 30);
+    const open = await seedPlaylist({ status: "draft", publishedAt: null }, 3);
+    const limits = { maxScan: 10, page: 10 };
+    const { check, asked } = checker();
+
+    const rounds: number[] = [];
+    for (let round = 0; round < 4; round++) {
+      const result = await revalidateLinks(at(NOW.getTime() + round * 1000), check, limits);
+      rounds.push(result.checked);
+    }
+    // antes do conserto cada rodada olhava as mesmas 10 liberadas e checava 0, para sempre
+    expect(rounds[0]).toBeLessThanOrEqual(3);
+    for (let position = 1; position <= 3; position++) {
+      expect((await trackRow(open.id, position)).linkStatus, `faixa ${position}`).toBe("ok");
+    }
+    // as 3 fechadas foram checadas (uma delas pode voltar à vez quando as liberadas já têm data nova)
+    const total = rounds.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThanOrEqual(3);
+    expect(asked).toHaveLength(total * 2);
+    expect(asked.every((q) => /yt|SPOTIFY/.test(q))).toBe(true);
+    // as liberadas não foram checadas e continuam com o estado de antes, só com a data
+    for (const row of await db.select().from(tracks).where(eq(tracks.playlistId, released.id))) {
+      expect(row.linkStatus).toBe("unknown");
+    }
   });
 
   it("se o criador trocou o link no meio da checagem, o resultado do link antigo é descartado", async () => {

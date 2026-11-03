@@ -10,6 +10,11 @@ export const REVALIDATE_BATCH = 100;
 /** Quantas faixas no máximo a execução olha para achar as 100: as já liberadas ficam no caminho. */
 const MAX_SCAN = 5000;
 const PAGE = 500;
+
+export interface ScanLimits {
+  maxScan: number;
+  page: number;
+}
 /** Consultas ao mesmo tempo: o bastante para não demorar, sem martelar o YouTube e o Spotify. */
 const CONCURRENCY = 5;
 
@@ -54,21 +59,28 @@ export function combine(results: LinkAvailability[]): "ok" | "broken" | undefine
 /**
  * Verifica até 100 faixas ainda não liberadas, a de checagem mais antiga primeiro, e marca cada uma
  * como `ok` ou `broken`. Uma faixa que não pôde ser checada ganha só a data (não fica na frente da fila
- * para sempre). Devolve quantas foram verificadas.
+ * para sempre). As já liberadas que a varredura pula também ganham a data, sem mudar o `link_status`:
+ * vão para o fim da fila e a rodada seguinte começa pelas que importam (T107). Devolve quantas foram
+ * verificadas. `limits` só existe para os testes.
  */
 export async function revalidateLinks(
   now: Date,
   check: LinkChecker = checkLinkAvailability,
+  limits: ScanLimits = { maxScan: MAX_SCAN, page: PAGE },
 ): Promise<{ checked: number }> {
   const cache = new Map<string, number>();
   const due: Track[] = [];
-  for (let offset = 0; offset < MAX_SCAN && due.length < REVALIDATE_BATCH; offset += PAGE) {
-    const rows = await tracksRepo.listForLinkCheck(db, PAGE, offset);
+  const { maxScan, page } = limits;
+  for (let offset = 0; offset < maxScan && due.length < REVALIDATE_BATCH; offset += page) {
+    const rows = await tracksRepo.listForLinkCheck(db, page, offset);
+    const skipped: string[] = [];
     for (const { track, playlist } of rows) {
       if (due.length >= REVALIDATE_BATCH) break;
       if (await isUnreleased(track, playlist, now, cache)) due.push(track);
+      else skipped.push(track.id);
     }
-    if (rows.length < PAGE) break;
+    await tracksRepo.markLinkCheckSkipped(db, skipped, now);
+    if (rows.length < page) break;
   }
 
   const verify = async (track: Track) => {
