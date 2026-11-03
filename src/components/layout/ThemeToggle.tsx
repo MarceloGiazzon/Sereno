@@ -38,9 +38,15 @@ export function ThemeToggle({ labels }: { labels: Record<Theme, string> }) {
   };
 
   return (
-    <button className="btn btn--ghost btn--sm" type="button" data-theme-toggle="" onClick={next}>
+    <button
+      className="btn btn--ghost btn--sm"
+      type="button"
+      data-theme-toggle=""
+      title={labels[theme]}
+      onClick={next}
+    >
       <Icon name="contrast" />
-      <span>{labels[theme]}</span>
+      <span className="app-footer__theme-label">{labels[theme]}</span>
     </button>
   );
 }

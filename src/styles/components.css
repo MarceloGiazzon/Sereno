@@ -1056,3 +1056,46 @@
 .theme-summary { display: inline-flex; align-items: center; gap: var(--space-2); }
 .theme-summary .theme-preview { width: 2.25rem; padding: 3px; }
 .theme-summary .theme-preview__card { padding: 3px; gap: 2px; }
+
+/* Rodapé (T92): dois grupos que quebram sozinhos; em tela estreita a língua é um seletor e o tema só
+   um ícone, para caber em até duas linhas. Em tela larga nada muda. */
+.app-footer__meta,
+.app-footer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.app-footer__link {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: underline;
+}
+.app-footer__locale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.app-footer__locale .select { width: auto; padding-inline: var(--space-2); }
+.app-footer__locale[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+@media (pointer: coarse) {
+  .app-footer__link,
+  .app-footer__locale .select { min-height: var(--tap-min); }
+}
+
+@media (max-width: 40rem) {
+  .app-footer {
+    padding: var(--space-4) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  }
+  .app-footer__theme-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .app-footer [data-theme-toggle] { min-width: var(--tap-min); justify-content: center; }
+}

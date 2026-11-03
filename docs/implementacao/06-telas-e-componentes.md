@@ -129,7 +129,7 @@ O rótulo do `TodayCard` é "Hoje · faixa N" se a liberação foi há menos de 
 | Componente | Servidor ou cliente | Props | Classes do protótipo |
 |---|---|---|---|
 | `AppHeader` | servidor | `right?: ReactNode` | `.app-header`, `.brand` |
-| `AppFooter` | servidor (com `ThemeToggle` cliente) | — | `.app-footer` |
+| `AppFooter` | servidor (com `LocaleSwitcher` e `ThemeToggle` clientes) | `children` (o "Denunciar") | `.app-footer`, `.app-footer__meta` (texto e "Privacidade") e `.app-footer__controls` (os `children`, a língua e o tema). **Diverge do protótipo de propósito**: ele não tem língua nem privacidade. A língua é um `<select>` nativo (T92, não controlado; cookie `sereno_locale` e `router.refresh()`; sem JavaScript não troca); a 40 rem ou menos o tema fica só com o ícone (o rótulo segue como nome acessível) e o rodapé cabe em até 160 px de altura. |
 | `ThemeToggle` | **cliente** | rótulos | `.btn--ghost .btn--sm` + `data-theme` no `<html>` (`localStorage` `sereno-theme`, com `try/catch`) |
 | `InAppNotice` | **cliente** | texto | `.callout--warn`; aparece se `isInAppBrowser(navigator.userAgent)` |
 | `PlaylistHero` | servidor | `playlist`, `t`, `intro` | `.eyebrow`, `.display`, `.muted` (a descrição, só com `intro`) |
