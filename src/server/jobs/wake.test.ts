@@ -232,6 +232,27 @@ describe("timerBackend", () => {
     expect(defaultBackend()).toBeNull();
   });
 
+  it("duas cópias do módulo (instrumentation e rotas) enxergam o mesmo temporizador (B5)", async () => {
+    const copyA = await import("./wake");
+    vi.resetModules();
+    const copyB = await import("./wake");
+    expect(copyB).not.toBe(copyA);
+    expect(copyB.timerBackend).not.toBe(copyA.timerBackend);
+
+    expect(copyB.defaultBackend()).toBeNull();
+    const off = copyA.enableTimerWake();
+    expect(copyB.defaultBackend()).toBe(copyB.timerBackend);
+
+    // quem agenda é a cópia das rotas; o despertar dispara de verdade
+    await copyB.timerBackend.schedule(at("2026-12-01T07:30:00Z"), new Date());
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(listPending).toHaveBeenCalled();
+
+    off();
+    expect(copyB.defaultBackend()).toBeNull();
+    expect(copyA.defaultBackend()).toBeNull();
+  });
+
   it("um instante mais cedo troca o temporizador; um mais tarde não o desfaz", async () => {
     const off = enableTimerWake();
     await timerBackend.schedule(at("2026-12-01T09:00:00Z"), new Date());

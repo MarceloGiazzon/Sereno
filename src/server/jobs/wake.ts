@@ -106,10 +106,18 @@ export const queueBackend: WakeBackend = {
   },
 };
 
-let timer: NodeJS.Timeout | null = null;
-let timerAt: Date | null = null;
-let timerOn = false;
-let timerSend: PushSender | undefined;
+interface TimerState {
+  timer: NodeJS.Timeout | null;
+  at: Date | null;
+  on: boolean;
+  send: PushSender | undefined;
+}
+
+// Numa variável global, como em `limiters.ts`: no build de produção este módulo aparece em **duas**
+// cópias, a embutida no `instrumentation` (que liga o temporizador) e a das rotas. Com variáveis de
+// módulo, `wakeAfterChange()` das rotas via `timerOn` desligado e não agendava nada no Docker (M8, B5).
+const shared = globalThis as unknown as { serenoWake?: TimerState };
+const state = (shared.serenoWake ??= { timer: null, at: null, on: false, send: undefined });
 
 /**
  * Docker/VPS: um `setTimeout` para o instante, no próprio processo. Só vale depois de `enableTimerWake`
@@ -118,22 +126,22 @@ let timerSend: PushSender | undefined;
 export const timerBackend: WakeBackend = {
   name: "timer",
   async schedule(at, now) {
-    if (!timerOn) return;
+    if (!state.on) return;
     // Já há um despertar nesse instante ou antes: o replanejamento que ele faz cobre o resto.
-    if (timer && timerAt && timerAt <= at) return;
-    if (timer) clearTimeout(timer);
-    timerAt = at;
-    timer = setTimeout(
+    if (state.timer && state.at && state.at <= at) return;
+    if (state.timer) clearTimeout(state.timer);
+    state.at = at;
+    state.timer = setTimeout(
       () => {
-        timer = null;
-        timerAt = null;
-        runWake(undefined, undefined, undefined, timerSend).catch((err) =>
+        state.timer = null;
+        state.at = null;
+        runWake(undefined, undefined, undefined, state.send).catch((err) =>
           console.error("Falha no despertar do aviso.", err),
         );
       },
       Math.max(0, at.getTime() - now.getTime()),
     );
-    timer.unref();
+    state.timer.unref();
   },
 };
 
@@ -142,21 +150,21 @@ export const timerBackend: WakeBackend = {
  * (só os testes o usam; sem ele vale o Web Push de verdade).
  */
 export function enableTimerWake(send?: PushSender): () => void {
-  timerOn = true;
-  timerSend = send;
+  state.on = true;
+  state.send = send;
   return () => {
-    timerOn = false;
-    timerSend = undefined;
-    if (timer) clearTimeout(timer);
-    timer = null;
-    timerAt = null;
+    state.on = false;
+    state.send = undefined;
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = null;
+    state.at = null;
   };
 }
 
 /** Na Vercel, a fila; no Docker, o temporizador (se o agendador interno o ligou); senão ninguém. */
 export function defaultBackend(): WakeBackend | null {
   if (env().VERCEL === "1") return queueBackend;
-  return timerOn ? timerBackend : null;
+  return state.on ? timerBackend : null;
 }
 
 /**
