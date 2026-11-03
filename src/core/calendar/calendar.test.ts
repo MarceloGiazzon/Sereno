@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
 import {
   calendarEditable,
+  isRealDate,
   firstReleaseAt,
   isValidTimezone,
   maxReachedPosition,
@@ -244,6 +245,26 @@ describe("calendarEditable", () => {
   it("publicada, presente: 0 ouvintes → sim; 1 ouvinte → não", () => {
     expect(calendarEditable("published", perListener(), 5, after, 0)).toBe(true);
     expect(calendarEditable("published", perListener(), 5, after, 1)).toBe(false);
+  });
+});
+
+describe("isRealDate (T106)", () => {
+  it("só dia que existe, de 2000 a 2999", () => {
+    for (const ok of ["2000-01-01", "2026-12-01", "2028-02-29", "2999-12-31"]) {
+      expect(isRealDate(ok), ok).toBe(true);
+    }
+    for (const bad of [
+      "0000-01-01",
+      "1999-12-31",
+      "3000-01-01",
+      "2026-02-31",
+      "2027-02-29",
+      "2026-13-01",
+      "lixo",
+      "",
+    ]) {
+      expect(isRealDate(bad), bad).toBe(false);
+    }
   });
 });
 

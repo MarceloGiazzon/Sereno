@@ -166,6 +166,15 @@ export function calendarEditable(
 }
 
 /**
+ * Dia que existe no calendário (o `date` do Postgres recusa 2026-02-31) e dentro de um intervalo que
+ * ele e o Luxon aceitam: o Postgres não tem o ano 0, então `0000-01-01` passava aqui e dava 500 (M8, T106).
+ */
+export function isRealDate(value: string): boolean {
+  const date = DateTime.fromISO(value, { zone: "utc" });
+  return date.isValid && date.year >= 2000 && date.year <= 2999;
+}
+
+/**
  * Só nomes IANA ("America/Sao_Paulo", "UTC"). O `setZone` do Luxon também aceita
  * "local", "system" e "default" (dependem da máquina) e "UTC+3", que não são IANA.
  */

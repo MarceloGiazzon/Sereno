@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { firstReleaseAt, isValidTimezone } from "../../core/calendar";
+import { firstReleaseAt, isRealDate, isValidTimezone } from "../../core/calendar";
 import {
   MAX_CREATOR_NAME,
   MAX_DESCRIPTION,
@@ -110,7 +110,11 @@ export const playlistFile = z
       .string()
       .refine(isValidTimezone, "fuso inválido (use um nome IANA, como America/Sao_Paulo)"),
     releaseTime: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "use o formato HH:mm"),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD"),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD")
+      // O ano 0000 passava e o Postgres o recusava (500): o mesmo intervalo da API do editor (T106).
+      .refine(isRealDate, "data inexistente"),
     calendarMode: z.enum(["fixed", "per_listener"]).default("fixed"),
     dayLengthSeconds: z.number().int().min(60).max(86_400).default(86_400),
     // O tema (T79). Arquivo sem tema, ou com um que esta instância não conhece, fica com o padrão:

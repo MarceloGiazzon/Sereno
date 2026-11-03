@@ -1,6 +1,5 @@
-import { DateTime } from "luxon";
 import { z } from "zod";
-import { isValidTimezone } from "../../core/calendar";
+import { isRealDate, isValidTimezone } from "../../core/calendar";
 import {
   MAX_CREATOR_NAME,
   MAX_DESCRIPTION,
@@ -50,15 +49,6 @@ const timezone = z
   .string()
   .max(64)
   .refine(isValidTimezone, "fuso inválido (use um nome IANA, como America/Sao_Paulo)");
-
-/**
- * Dia que existe no calendário (o `date` do Postgres recusa 2026-02-31) e dentro de um intervalo
- * que ele e o Luxon aceitam: o Postgres não tem o ano 0.
- */
-const isRealDate = (value: string) => {
-  const date = DateTime.fromISO(value, { zone: "utc" });
-  return date.isValid && date.year >= 2000 && date.year <= 2999;
-};
 
 const startDate = z
   .string()

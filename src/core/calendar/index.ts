@@ -2,6 +2,7 @@ export {
   DAY_SECONDS,
   calendarEditable,
   firstReleaseAt,
+  isRealDate,
   isValidTimezone,
   maxReachedPosition,
   maxRevealStartedPosition,

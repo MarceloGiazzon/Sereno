@@ -156,6 +156,19 @@ describe("POST /api/playlists/import", () => {
     expect(await countPlaylists()).toBe(before);
   });
 
+  it("data de início fora do intervalo (ano 0000, 1999, 3000) ou inexistente: 400 no campo, nunca 500 (T106)", async () => {
+    const before = await countPlaylists();
+    for (const startDate of ["0000-01-01", "1999-12-31", "3000-01-01", "2026-02-31"]) {
+      const response = await api.import({ file: { ...source, startDate } });
+      expect(response.status, startDate).toBe(400);
+      const { error } = await data(response);
+      expect(error.code).toBe("VALIDATION");
+      expect(error.details.fields, startDate).toEqual(["Data da primeira faixa"]);
+    }
+    expect(await countPlaylists()).toBe(before);
+    expect((await api.import({ file: { ...source, startDate: "2026-12-01" } })).status).toBe(201);
+  });
+
   it("os lugares saem na língua de quem pediu", async () => {
     const file = { ...source, tracks: [{ ...source.tracks[1], url: "https://vimeo.com/1" }] };
     const es = await data(await api.import({ file }, { headers: { "accept-language": "es" } }));
