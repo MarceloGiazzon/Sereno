@@ -43,6 +43,13 @@
       "when": 1793635759474,
       "tag": "0005_premium_moon_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793669212897,
+      "tag": "0006_nasty_maestro",
+      "breakpoints": true
     }
   ]
 }

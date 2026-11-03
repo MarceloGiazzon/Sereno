@@ -26,6 +26,7 @@ import {
   WAKE_HORIZON_MS,
   WAKE_LEAD_MS,
   WAKE_MAX_WAIT_MS,
+  WAKE_RETRY_MAX_MS,
   WAKE_RETRY_MS,
   WAKE_TOPIC,
   defaultBackend,
@@ -33,6 +34,7 @@ import {
   ensureWake,
   planWake,
   queueBackend,
+  retryDelayMs,
   runWake,
   sleepUntil,
   timerBackend,
@@ -49,6 +51,7 @@ function sub(overrides: Partial<PendingSubscription> = {}, playlist: Partial<Pla
     auth: "a",
     locale: "pt-BR",
     lastNotifiedPosition: 0,
+    failedCount: 0,
     listenerStartedAt: null,
     trackCount: 3,
     playlist: {
@@ -124,6 +127,38 @@ describe("planWake", () => {
     const now = at("2026-12-02T09:00:00Z"); // 2 faixas liberadas, 0 avisadas
     const plan = planWake([sub({ lastNotifiedPosition: 0 })], now);
     expect(plan).toEqual({ at: new Date(now.getTime() + WAKE_RETRY_MS), kind: "retry" });
+  });
+
+  it("a espera da nova tentativa dobra a cada falha seguida, até 60 min (T96)", () => {
+    const now = at("2026-12-02T09:00:00Z"); // 2 faixas liberadas, 0 avisadas
+    const wait = (failedCount: number) => {
+      const plan = planWake([sub({ failedCount })], now);
+      expect(plan?.kind).toBe("retry");
+      return plan!.at.getTime() - now.getTime();
+    };
+    expect([0, 1, 3, 10].map(wait)).toEqual([60_000, 60_000, 240_000, WAKE_RETRY_MAX_MS]);
+    expect(WAKE_RETRY_MAX_MS).toBe(3_600_000);
+    // 1, 2, 4, 8, 16, 32 e depois 60 min (R-24)
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((f) => retryDelayMs(f) / 60_000)).toEqual([
+      1, 2, 4, 8, 16, 32, 60, 60,
+    ]);
+    // sem teto numérico, mesmo com um contador absurdo
+    expect(retryDelayMs(10_000)).toBe(WAKE_RETRY_MAX_MS);
+  });
+
+  it("com várias assinaturas devidas vale a que menos falhou; uma faixa que chega antes ganha", () => {
+    const now = at("2026-12-02T09:00:00Z");
+    const plan = planWake(
+      [sub({ id: "a", failedCount: 10 }), sub({ id: "b", failedCount: 3 })],
+      now,
+    );
+    expect(plan).toEqual({ at: new Date(now.getTime() + 240_000), kind: "retry" });
+    // a próxima faixa (3/12 às 8h) chega antes da nova tentativa de 60 min: vale a faixa
+    const late = at("2026-12-03T07:30:00Z");
+    expect(planWake([sub({ failedCount: 10 })], late)).toEqual({
+      at: at("2026-12-03T08:00:00Z"),
+      kind: "release",
+    });
   });
 
   it("já avisada de tudo o que chegou, só resta a próxima faixa", () => {

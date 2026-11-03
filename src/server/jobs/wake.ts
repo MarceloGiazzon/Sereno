@@ -18,8 +18,10 @@ export const WAKE_TOPIC = "wake";
 export const WAKE_LEAD_MS = 15_000;
 /** Quanto uma execução espera, no máximo, pelo instante (a função tem tempo limitado). */
 export const WAKE_MAX_WAIT_MS = 60_000;
-/** Se um envio falhou, tenta de novo daqui a tanto. */
+/** Se um envio falhou, tenta de novo daqui a tanto; a cada falha seguida a espera dobra. */
 export const WAKE_RETRY_MS = 60_000;
+/** O teto da espera entre tentativas (R-24): 1, 2, 4, 8, 16, 32 e depois 60 min. */
+export const WAKE_RETRY_MAX_MS = 60 * 60_000;
 /** A fila segura uma mensagem por até 7 dias: planejamos no máximo 6 e replanejamos ao acordar. */
 export const WAKE_HORIZON_MS = 6 * 24 * 60 * 60 * 1000;
 const HOUR_S = 60 * 60;
@@ -30,9 +32,16 @@ export interface WakePlan {
   kind: "release" | "retry";
 }
 
+/** A espera antes de tentar de novo, depois de `failedCount` falhas seguidas (0 e 1 esperam o mínimo). */
+export function retryDelayMs(failedCount: number): number {
+  const doublings = Math.min(Math.max(failedCount - 1, 0), 20);
+  return Math.min(WAKE_RETRY_MS * 2 ** doublings, WAKE_RETRY_MAX_MS);
+}
+
 /**
  * O próximo instante em que alguém precisa ser avisado: o da próxima faixa a chegar para uma
- * assinatura, ou daqui a pouco se já há aviso devido (um envio que falhou). `null` se não há o que esperar.
+ * assinatura, ou daqui a pouco se já há aviso devido (um envio que falhou; a espera cresce com as
+ * falhas seguidas, pela assinatura que menos falhou). `null` se não há o que esperar.
  */
 export function planWake(
   subs: readonly pushRepo.PendingSubscription[],
@@ -42,6 +51,9 @@ export function planWake(
   const consider = (candidate: WakePlan) => {
     if (!best || candidate.at < best.at) best = candidate;
   };
+  // Só entram as que têm aviso devido; a espera vale a da que menos falhou, para não atrasar a que
+  // acabou de cair no mesmo lote.
+  let fewestFailures = Infinity;
   for (const sub of subs) {
     // Modo presente sem ouvinte não tem calendário (nada a avisar).
     if (sub.playlist.calendarMode === "per_listener" && !sub.listenerStartedAt) continue;
@@ -53,10 +65,13 @@ export function planWake(
       sub.listenerStartedAt ?? undefined,
     );
     if (releasedCount(entries) > sub.lastNotifiedPosition) {
-      consider({ at: new Date(now.getTime() + WAKE_RETRY_MS), kind: "retry" });
+      fewestFailures = Math.min(fewestFailures, sub.failedCount);
     }
     const next = nextReleaseAfter(entries, now);
     if (next) consider({ at: next, kind: "release" });
+  }
+  if (fewestFailures !== Infinity) {
+    consider({ at: new Date(now.getTime() + retryDelayMs(fewestFailures)), kind: "retry" });
   }
   return best;
 }

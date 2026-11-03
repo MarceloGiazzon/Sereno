@@ -32,6 +32,7 @@ export async function upsert(db: Executor, values: NewSubscription): Promise<voi
         locale: values.locale,
         lastNotifiedPosition: values.lastNotifiedPosition,
         failedCount: 0,
+        failingSince: null,
       },
     });
 }
@@ -62,6 +63,8 @@ export interface PendingSubscription {
   auth: string;
   locale: string;
   lastNotifiedPosition: number;
+  /** Falhas seguidas até agora (zera quando um envio dá certo). */
+  failedCount: number;
   playlist: Playlist;
   /** Modo presente: o início do ouvinte desta assinatura. `null` no calendário fixo. */
   listenerStartedAt: Date | null;
@@ -83,6 +86,7 @@ export async function listPending(db: Executor): Promise<PendingSubscription[]> 
       auth: pushSubscriptions.auth,
       locale: pushSubscriptions.locale,
       lastNotifiedPosition: pushSubscriptions.lastNotifiedPosition,
+      failedCount: pushSubscriptions.failedCount,
       playlist: playlists,
       listenerStartedAt: listeners.startedAt,
       trackCount,
@@ -100,22 +104,43 @@ export async function listPending(db: Executor): Promise<PendingSubscription[]> 
     );
 }
 
-/** O aviso saiu: guarda até onde foi e zera as falhas. */
+/** O aviso saiu: guarda até onde foi e zera a sequência de falhas. */
 export async function markNotified(db: Executor, id: string, position: number): Promise<void> {
   await db
     .update(pushSubscriptions)
-    .set({ lastNotifiedPosition: position, failedCount: 0 })
+    .set({ lastNotifiedPosition: position, failedCount: 0, failingSince: null })
     .where(eq(pushSubscriptions.id, id));
 }
 
-/** Soma uma falha e devolve o total (0 se a assinatura já não existe). */
-export async function bumpFailed(db: Executor, id: string): Promise<number> {
+export interface FailureStreak {
+  failedCount: number;
+  /** O instante da primeira falha da sequência. */
+  failingSince: Date;
+}
+
+/**
+ * Soma uma falha e devolve a sequência (`null` se a assinatura já não existe). A primeira falha da
+ * sequência marca `failingSince`; as seguintes o preservam, para medir há quanto tempo nada chega.
+ */
+export async function bumpFailed(
+  db: Executor,
+  id: string,
+  now: Date,
+): Promise<FailureStreak | null> {
   const [row] = await db
     .update(pushSubscriptions)
-    .set({ failedCount: sql`${pushSubscriptions.failedCount} + 1` })
+    .set({
+      failedCount: sql`${pushSubscriptions.failedCount} + 1`,
+      failingSince: sql`coalesce(${pushSubscriptions.failingSince}, ${now.toISOString()}::timestamptz)`,
+    })
     .where(eq(pushSubscriptions.id, id))
-    .returning({ failedCount: pushSubscriptions.failedCount });
-  return row?.failedCount ?? 0;
+    .returning({
+      failedCount: pushSubscriptions.failedCount,
+      failingSince: pushSubscriptions.failingSince,
+    });
+  return row?.failingSince
+    ? { failedCount: row.failedCount, failingSince: row.failingSince }
+    : null;
 }
 
 /** Quantas assinaturas há e quantas falharam no último envio (contam até dar certo ou serem removidas). */

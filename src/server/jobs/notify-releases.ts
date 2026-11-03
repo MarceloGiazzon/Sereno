@@ -6,8 +6,13 @@ import * as pushRepo from "../repos/push";
 import { createWebPushSender, localeOf, type PushSender } from "../services/push";
 import { calendarConfigOf, releaseSlots } from "../views/listener";
 
-/** Com tantas falhas seguidas a assinatura é removida (a de um aparelho que sumiu, por exemplo). */
+/**
+ * Uma assinatura que não é 404 nem 410 só é removida com tantas falhas seguidas **e** depois de tanto
+ * tempo falhando sem nenhum envio dar certo: uma queda de rede ou do serviço de push não pode apagar
+ * quem espera o aviso (M8, T96, R-24). O aparelho que sumiu de verdade responde 404 ou 410.
+ */
 const MAX_FAILURES = 5;
+export const MAX_FAILING_MS = 7 * 24 * 60 * 60 * 1000;
 /** Envios ao mesmo tempo: o suficiente para não levar minutos com muita gente, sem abrir mil conexões. */
 const CONCURRENCY = 10;
 
@@ -46,7 +51,8 @@ export interface NotifyResult {
  * chama) e o texto é neutro: posição e título da playlist, nada da faixa, na língua de quem assinou.
  *
  * Se o envio dá certo, anota até onde avisou. 404 e 410 removem a assinatura; outra falha soma ao
- * `failedCount` (sem anotar nada, então a próxima execução tenta de novo) e, com 5, remove.
+ * `failedCount` e marca `failingSince` (sem anotar o aviso, então a próxima execução tenta de novo, com
+ * as tentativas espaçadas por `planWake`) e só remove com 5 falhas seguidas **e** 7 dias falhando.
  */
 export async function notifyReleases(now: Date, send?: PushSender): Promise<NotifyResult> {
   const due = (await pushRepo.listPending(db)).flatMap((sub) => {
@@ -76,8 +82,15 @@ export async function notifyReleases(now: Date, send?: PushSender): Promise<Noti
       await pushRepo.markNotified(db, sub.id, released);
     } else if (result === "gone") {
       await pushRepo.removeById(db, sub.id);
-    } else if ((await pushRepo.bumpFailed(db, sub.id)) >= MAX_FAILURES) {
-      await pushRepo.removeById(db, sub.id);
+    } else {
+      const streak = await pushRepo.bumpFailed(db, sub.id, now);
+      if (
+        streak &&
+        streak.failedCount >= MAX_FAILURES &&
+        now.getTime() - streak.failingSince.getTime() >= MAX_FAILING_MS
+      ) {
+        await pushRepo.removeById(db, sub.id);
+      }
     }
     return result;
   };

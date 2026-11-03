@@ -3,6 +3,7 @@ import { releaseAt } from "../../core/calendar";
 import { DAY, T0, at, seedPlaylist as seed } from "../test/fixtures";
 import { startListener } from "../services/listener";
 import { subscribe, type PushSender } from "../services/push";
+import { pushSubscriptions } from "../db/schema";
 import { calendarConfigOf } from "../views/listener";
 import { notifyReleases } from "./notify-releases";
 import { db } from "../db/client";
@@ -63,6 +64,45 @@ describe("ensureWake com o banco", () => {
     const plan = await ensureWake(first, backend);
     expect(plan?.kind).toBe("retry");
     expect(plan!.at.getTime() - first.getTime()).toBeLessThan(5 * 60_000);
+  });
+
+  it("uma queda de 6 min não apaga ninguém: as tentativas se espaçam e o aviso sai quando o serviço volta (T96)", async () => {
+    const playlist = await seed();
+    const first = releaseAt(calendarConfigOf(playlist), 1);
+    const a = target();
+    const b = target();
+    await subscribe(playlist.slug, a, at(first.getTime() - DAY));
+    await subscribe(playlist.slug, b, at(first.getTime() - DAY));
+    const outageMs = 6 * 60_000;
+    const { backend } = fake();
+    let back = false;
+    const flaky: PushSender = async () => (back ? "sent" : "failed");
+
+    let now = first;
+    const attempts: number[] = [];
+    for (;;) {
+      back = now.getTime() - first.getTime() >= outageMs;
+      const result = await notifyReleases(now, flaky);
+      attempts.push((now.getTime() - first.getTime()) / 60_000);
+      if (back) {
+        expect(result).toMatchObject({ due: 2, sent: 2 });
+        break;
+      }
+      expect(result).toMatchObject({ failed: 2 });
+      // as duas continuam no banco, com o aviso ainda devido
+      const rows = await db.select().from(pushSubscriptions);
+      expect(rows).toHaveLength(2);
+      const plan = await ensureWake(now, backend);
+      expect(plan?.kind).toBe("retry");
+      now = plan!.at;
+    }
+    // 1, 2 e 4 min entre as tentativas: 0, 1, 3 e, passada a queda, 7
+    expect(attempts).toEqual([0, 1, 3, 7]);
+    const rows = await db.select().from(pushSubscriptions);
+    expect(rows.map((r) => [r.lastNotifiedPosition, r.failedCount, r.failingSince])).toEqual([
+      [1, 0, null],
+      [1, 0, null],
+    ]);
   });
 
   it("modo presente: usa o início do ouvinte que assinou, não o da playlist", async () => {

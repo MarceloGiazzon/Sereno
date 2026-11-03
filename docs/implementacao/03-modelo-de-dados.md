@@ -124,7 +124,11 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   // A língua da interface de quem assinou: o aviso sai nela (D-015).
   locale: text("locale").notNull().default("pt-BR"),
   lastNotifiedPosition: integer("last_notified_position").notNull().default(0),
+  // Falhas seguidas. 404 e 410 removem a linha na hora; outra falha só a remove com 5 falhas ou mais
+  // e 7 dias desde `failingSince` (R-24); um envio que dá certo zera as duas colunas.
   failedCount: integer("failed_count").notNull().default(0),
+  // O instante da primeira falha da sequência atual; nulo se o último envio deu certo (T96).
+  failingSince: ts("failing_since"),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [
   index("push_playlist_idx").on(t.playlistId),

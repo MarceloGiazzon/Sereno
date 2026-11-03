@@ -128,7 +128,7 @@ describe("subscribe", () => {
     const playlist = await seed();
     const target = device();
     await subscribe(playlist.slug, input(target), at(T0 + HOUR));
-    await db.update(pushSubscriptions).set({ failedCount: 3 });
+    await db.update(pushSubscriptions).set({ failedCount: 3, failingSince: at(T0) });
 
     const renewed = { ...input(target), keys: { p256dh: "novo-p256dh", auth: "novo-auth" } };
     await subscribe(playlist.slug, renewed, at(T0 + 3 * DAY + HOUR), null, "es");
@@ -142,6 +142,7 @@ describe("subscribe", () => {
       locale: "es",
       lastNotifiedPosition: 4,
       failedCount: 0,
+      failingSince: null,
     });
   });
 
@@ -553,32 +554,78 @@ describe("notifyReleases", () => {
       });
       expect(await rowOf(target.endpoint)).toMatchObject({
         failedCount: 1,
+        failingSince: at(T0 + DAY + HOUR),
         lastNotifiedPosition: 1,
       });
       expect(await notifyReleases(at(T0 + DAY + 2 * HOUR), send)).toMatchObject({ sent: 0 });
-      expect((await rowOf(target.endpoint))!.failedCount).toBe(2);
+      // a sequência continua contada desde a primeira falha
+      expect(await rowOf(target.endpoint)).toMatchObject({
+        failedCount: 2,
+        failingSince: at(T0 + DAY + HOUR),
+      });
 
       answer = "sent";
       expect(await notifyReleases(at(T0 + DAY + 3 * HOUR), send)).toMatchObject({ sent: 1 });
       expect(calls).toHaveLength(3);
-      // Deu certo: o contador volta a zero.
+      // Deu certo: as duas colunas voltam a zero.
       expect(await rowOf(target.endpoint)).toMatchObject({
         failedCount: 0,
+        failingSince: null,
         lastNotifiedPosition: 2,
       });
     });
 
-    it("com 5 falhas seguidas a assinatura é removida (na quinta, não na quarta)", async () => {
+    it("20 falhas seguidas ao longo de 1 h não removem a assinatura (uma queda passageira, T96)", async () => {
       const playlist = await seed();
       const target = device();
       await subscribe(playlist.slug, input(target), at(T0 + HOUR));
       const { send } = fakeSender(() => "failed");
 
-      for (let attempt = 1; attempt <= 4; attempt++) {
-        await notifyReleases(at(T0 + DAY + attempt * HOUR), send);
+      for (let attempt = 1; attempt <= 20; attempt++) {
+        await notifyReleases(at(T0 + DAY + attempt * 3 * 60_000), send);
         expect((await rowOf(target.endpoint))?.failedCount, `tentativa ${attempt}`).toBe(attempt);
       }
-      await notifyReleases(at(T0 + DAY + 5 * HOUR), send);
+      expect(await rowOf(target.endpoint)).toMatchObject({
+        failedCount: 20,
+        lastNotifiedPosition: 1,
+        failingSince: at(T0 + DAY + 3 * 60_000),
+      });
+    });
+
+    it("só remove com 5 falhas ou mais e 7 dias falhando desde a primeira (nem um instante antes)", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const { send } = fakeSender(() => "failed");
+      const first = T0 + DAY;
+      const week = 7 * DAY;
+
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await notifyReleases(at(first + attempt * 60_000), send);
+      }
+      // 5 falhas, mas só 4 minutos desde a primeira
+      expect((await rowOf(target.endpoint))?.failedCount).toBe(5);
+      await notifyReleases(at(first + week - 1), send);
+      expect((await rowOf(target.endpoint))?.failedCount).toBe(6);
+      await notifyReleases(at(first + week), send);
+      expect(await rowOf(target.endpoint)).toBeUndefined();
+    });
+
+    it("com poucas falhas não remove, mesmo passados 7 dias", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      const { send } = fakeSender(() => "failed");
+      await notifyReleases(at(T0 + DAY), send);
+      await notifyReleases(at(T0 + 9 * DAY), send); // 8 dias depois da primeira, 2 falhas
+      expect((await rowOf(target.endpoint))?.failedCount).toBe(2);
+    });
+
+    it("gone (404 ou 410) remove na primeira, sem esperar nada", async () => {
+      const playlist = await seed();
+      const target = device();
+      await subscribe(playlist.slug, input(target), at(T0 + HOUR));
+      await notifyReleases(at(T0 + DAY), fakeSender(() => "gone").send);
       expect(await rowOf(target.endpoint)).toBeUndefined();
     });
 

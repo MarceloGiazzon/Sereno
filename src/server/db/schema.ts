@@ -147,6 +147,8 @@ export const pushSubscriptions = pgTable(
     locale: text("locale").notNull().default("pt-BR"),
     lastNotifiedPosition: integer("last_notified_position").notNull().default(0),
     failedCount: integer("failed_count").notNull().default(0),
+    /** O instante da primeira falha da sequência atual (nulo se o último envio deu certo). */
+    failingSince: ts("failing_since"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
