@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
-import { dropIndex, moveTrackTo, trackScope } from "./editor-state";
+import { dropIndex, moveTrackTo, trackErrors, trackScope } from "./editor-state";
 import { TrackEditor } from "./TrackEditor";
 import { TrackRow } from "./TrackRow";
 import { useReorder } from "./useReorder";
@@ -31,7 +31,7 @@ type Drag = {
  * ela cai, e só ao soltar a ordem é mandada. Os botões ↑ e ↓ da faixa aberta continuam.
  */
 export function TrackList() {
-  const { state } = useEditor();
+  const { t, state } = useEditor();
   const reorder = useReorder();
   const [drag, setDrag] = useState<Drag | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -113,9 +113,15 @@ export function TrackList() {
   // Com uma travada no caminho a faixa para antes dela: a linha mostra onde ela cai de fato.
   const landed = drag ? moveTrackTo(tracks, drag.id, drag.to) : null;
   const dropAt = drag && landed ? landed.findIndex((t) => t.id === drag.id) : -1;
-  const failed = tracks.filter(
-    (t) => t.id !== state.openTrackId && state.errors[fieldKey(trackScope(t.id), "move")],
-  );
+  // As faixas recolhidas com erro de salvar (T102) ou de mover: a aberta mostra os dela nos campos.
+  const failed = tracks.flatMap((track) => {
+    if (track.id === state.openTrackId) return [];
+    const messages = [
+      ...trackErrors(state, track.id),
+      state.errors[fieldKey(trackScope(track.id), "move")],
+    ].filter((message): message is string => Boolean(message));
+    return messages.length ? [{ track, message: messages[0]! }] : [];
+  });
 
   return (
     <div
@@ -149,9 +155,9 @@ export function TrackList() {
           </div>
         );
       })}
-      {failed.map((track) => (
+      {failed.map(({ track, message }) => (
         <p key={track.id} className="field-result" data-state="error" role="alert">
-          {state.errors[fieldKey(trackScope(track.id), "move")]}
+          {t("editor.trackError", { n: track.position, message })}
         </p>
       ))}
     </div>

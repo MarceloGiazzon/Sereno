@@ -302,6 +302,8 @@ export const messages: Dictionary = {
   "editor.noNote": "No note",
   "editor.noteReady": "note ready",
   "editor.released": "Released",
+  "editor.trackNotSaved": "Not saved",
+  "editor.trackError": "Day {n}: {message}",
   "editor.trackLocked":
     "This track has already reached the listener: the link, title, artist and note no longer change. The lyrics and translation still can.",
   "editor.revealingLocked": "The note is already unscrambling: the track can’t move or be removed.",

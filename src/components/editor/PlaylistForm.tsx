@@ -4,9 +4,22 @@ import { MAX_CREATOR_NAME, MAX_DESCRIPTION, MAX_PLAYLIST_TITLE } from "@/core/li
 import { useEditor } from "./EditorContext";
 import { EditorSection } from "./EditorSection";
 import { PLAYLIST } from "./editor-state";
+import { fieldKey } from "./save-queue";
 import { aboutSummary } from "./labels";
 import { SelectField, TextField } from "./fields";
 import { timezoneOptions } from "./timezones";
+
+/** Os campos que ficam em "Sobre a playlist": o erro de outro (o epílogo, o tema) não abre esta seção. */
+export const ABOUT_FIELDS = [
+  "title",
+  "description",
+  "creatorName",
+  "startDate",
+  "releaseTime",
+  "timezone",
+  "calendarMode",
+  "dayLengthSeconds",
+] as const;
 
 /** "Sobre a playlist": título, descrição, quem criou e o calendário. */
 export function PlaylistForm({ autoFocusTitle }: { autoFocusTitle: boolean }) {
@@ -15,8 +28,8 @@ export function PlaylistForm({ autoFocusTitle }: { autoFocusTitle: boolean }) {
   const calendarOff = readOnly || !playlist.calendarEditable;
   const mode = bind(PLAYLIST, "calendarMode");
 
-  // Um erro de qualquer campo da playlist abre a seção, para a mensagem não ficar escondida.
-  const hasError = Object.keys(state.errors).some((key) => key.startsWith(`${PLAYLIST}/`));
+  // Um erro novo num campo desta seção a abre, para a mensagem não ficar escondida.
+  const hasError = ABOUT_FIELDS.some((field) => state.errors[fieldKey(PLAYLIST, field)]);
 
   return (
     <EditorSection

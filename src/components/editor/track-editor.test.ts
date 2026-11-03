@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getDictionary } from "@/i18n";
@@ -11,7 +11,11 @@ import { initialState, reducer, trackScope, valueOf, type EditorAction } from ".
 import { TOKEN, makeTrack, makeView } from "./fixtures";
 import { makeT, pickEditorMessages } from "./messages";
 import { createSaveQueue, fieldKey } from "./save-queue";
+import { PlaylistForm } from "./PlaylistForm";
+import { ThemePicker } from "./ThemePicker";
 import { TrackEditor } from "./TrackEditor";
+import { TrackList } from "./TrackList";
+import { TrackRow } from "./TrackRow";
 
 // `TrackEditor` e `AddTrack` dentro de um contexto montado à mão: dá para ver faixas que o editor não abre
 // sozinho (a liberada) e os erros que o servidor devolve.
@@ -524,5 +528,104 @@ describe("aviso de link indisponível (T45)", () => {
 
   it("playlist removida: sem aviso (ninguém mais troca o link)", () => {
     expect(renderTrack(view, broken, { readOnly: true })).not.toContain("Link indisponível");
+  });
+});
+
+// --- Seções que abrem uma vez e erros que aparecem (T102) ---
+
+const renderWith = <P extends object>(
+  component: ComponentType<P>,
+  view: EditorView,
+  options?: Parameters<typeof context>[1],
+  props: P = {} as P,
+) =>
+  renderToStaticMarkup(
+    createElement(
+      EditorContext.Provider,
+      { value: context(view, options) },
+      createElement(component, props),
+    ),
+  );
+
+/** O `aria-expanded` do botão da seção `id` (ex.: `about`, `theme`). */
+const expanded = (html: string, id: string) =>
+  /aria-expanded="(true|false)"/.exec(
+    new RegExp(`<button[^>]*aria-controls="${id}-body"[^>]*>`).exec(html)?.[0] ?? "",
+  )?.[1];
+
+describe("PlaylistForm: só o erro de um campo de 'Sobre' abre a seção", () => {
+  const published = makeView([makeTrack(1)], { status: "published", title: "Dez" });
+  const about = (errors: Record<string, string>) =>
+    renderWith(PlaylistForm, published, { errors }, { autoFocusTitle: false });
+
+  it("sem erro, a publicada fica fechada", () => {
+    expect(expanded(about({}), "about")).toBe("false");
+  });
+
+  it("erro no título abre", () => {
+    const html = about({ [fieldKey("playlist", "title")]: "O título é obrigatório." });
+    expect(expanded(html, "about")).toBe("true");
+  });
+
+  it("erro no epílogo ou no tema (campos de outras seções) não abre 'Sobre'", () => {
+    expect(expanded(about({ [fieldKey("playlist", "epilogue")]: "Não deu." }), "about")).toBe(
+      "false",
+    );
+    expect(expanded(about({ [fieldKey("playlist", "theme")]: "Não deu." }), "about")).toBe("false");
+  });
+});
+
+describe("ThemePicker: o erro aparece e abre a seção", () => {
+  const view = makeView([makeTrack(1)], { status: "published", title: "Dez" });
+
+  it("sem erro: fechada e sem alerta", () => {
+    const html = renderWith(ThemePicker, view);
+    expect(expanded(html, "theme")).toBe("false");
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("com erro em playlist/theme: aberta, com a mensagem num alerta embaixo da grade", () => {
+    const html = renderWith(ThemePicker, view, {
+      errors: { [fieldKey("playlist", "theme")]: "Não deu para salvar o tema." },
+    });
+    expect(expanded(html, "theme")).toBe("true");
+    expect(html).toMatch(
+      /<p class="field-result" data-state="error" role="alert">Não deu para salvar o tema\.<\/p>/,
+    );
+    expect(html.indexOf("theme-grid")).toBeLessThan(html.indexOf("Não deu para salvar o tema."));
+  });
+});
+
+describe("faixa recolhida com erro de salvar", () => {
+  const one = makeTrack(1, { note: "Um bilhete com várias palavras aqui." });
+  const two = makeTrack(2);
+  const view = makeView([one, two], { status: "published", title: "Dez" });
+  const err = { [fieldKey(trackScope(one.id), "note")]: "Não deu para salvar o bilhete." };
+
+  it("o selo vira 'Não salvou' (com prioridade) e o texto escondido do botão também diz", () => {
+    const html = renderWith(TrackRow, view, { errors: err }, { track: one });
+    expect(html).toContain('<span class="badge badge--warn">Não salvou</span>');
+    expect(html).not.toContain('bilhete pronto</span><span class="badge">');
+    expect(html).toMatch(/visually-hidden">Editar o dia 1\. Não salvou</);
+  });
+
+  it("sem erro, o selo de sempre; o erro de outra faixa não vaza", () => {
+    expect(renderWith(TrackRow, view, {}, { track: one })).not.toContain("Não salvou");
+    expect(renderWith(TrackRow, view, { errors: err }, { track: two })).not.toContain("Não salvou");
+  });
+
+  it("o erro de mover não conta como 'não salvou' (tem a linha própria)", () => {
+    const move = { [fieldKey(trackScope(one.id), "move")]: "Não deu para mover." };
+    expect(renderWith(TrackRow, view, { errors: move }, { track: one })).not.toContain(
+      "Não salvou",
+    );
+  });
+
+  it("a lista acrescenta a linha de alerta com o número da faixa; a aberta não repete", () => {
+    const html = renderWith(TrackList, view, { errors: err });
+    expect(html).toContain(
+      '<p class="field-result" data-state="error" role="alert">Dia 1: Não deu para salvar o bilhete.</p>',
+    );
+    expect(html).toContain("Não salvou");
   });
 });

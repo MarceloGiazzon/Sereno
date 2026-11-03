@@ -199,6 +199,17 @@ export const dropIndex = (middles: readonly number[], pointerY: number): number 
 export const movableIds = (tracks: EditorTrack[]): string[] =>
   tracks.filter((t) => t.movable).map((t) => t.id);
 
+/**
+ * Os erros de salvar guardados para uma faixa (qualquer campo dela, menos o aviso de mover, que tem a
+ * sua própria linha): a faixa recolhida não os mostra, então a lista e o selo é que avisam (T102).
+ */
+export function trackErrors(state: Pick<EditorState, "errors">, trackId: string): string[] {
+  const prefix = `${trackScope(trackId)}/`;
+  return Object.entries(state.errors)
+    .filter(([key]) => key.startsWith(prefix) && key !== `${prefix}move`)
+    .map(([, message]) => message);
+}
+
 export function canMove(tracks: EditorTrack[], id: string, direction: -1 | 1): boolean {
   return moveTrack(tracks, id, direction) !== null;
 }

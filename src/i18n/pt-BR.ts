@@ -303,6 +303,8 @@ export const messages = {
   "editor.noNote": "Sem bilhete",
   "editor.noteReady": "bilhete pronto",
   "editor.released": "Liberada",
+  "editor.trackNotSaved": "Não salvou",
+  "editor.trackError": "Dia {n}: {message}",
   "editor.trackLocked":
     "Esta faixa já chegou a quem ouve: o link, o título, o artista e o bilhete não mudam mais. A letra e a tradução ainda podem mudar.",
   "editor.revealingLocked": "O bilhete já está se revelando: a faixa não muda de lugar nem sai.",

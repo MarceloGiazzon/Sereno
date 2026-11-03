@@ -34,6 +34,7 @@ export function ThemePicker() {
     <EditorSection
       id="theme"
       title={t("editor.theme")}
+      forceOpen={Boolean(theme.error)}
       summary={
         <span className="theme-summary">
           <ThemePreview theme={theme.value as Theme} />
@@ -63,6 +64,11 @@ export function ThemePicker() {
           </label>
         ))}
       </div>
+      {theme.error ? (
+        <p className="field-result" data-state="error" role="alert">
+          {theme.error}
+        </p>
+      ) : null}
     </EditorSection>
   );
 }

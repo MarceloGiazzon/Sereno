@@ -115,17 +115,19 @@ test("as seções abrem e fecham pelo teclado e o corpo continua montado (T91)",
   await expect(body).toBeHidden();
 });
 
-test("um erro num campo da playlist mantém “Sobre a playlist” aberta (T91)", async ({ page }) => {
+test("um erro abre “Sobre a playlist” uma vez; digitar não a fecha e o foco fica no campo (T91, T102)", async ({
+  page,
+}) => {
   await page.goto(`/e/${playlist.editToken}`);
   const about = page.getByRole("button", { name: "Sobre a playlist" });
   await expect(about).toHaveAttribute("aria-expanded", "false");
-  // O servidor recusa o título (um 400 comum, que o editor mostra ao lado do campo).
+  // O servidor recusa o título (um 409, que o editor mostra ao lado do campo).
   await page.route("**/api/edit/*", async (route) => {
     if (route.request().method() !== "PATCH") return route.continue();
     await route.fulfill({
-      status: 400,
+      status: 409,
       contentType: "application/json",
-      body: JSON.stringify({ error: { code: "VALIDATION", message: "Título inválido" } }),
+      body: JSON.stringify({ error: { code: "LOCKED", message: "Título recusado" } }),
     });
   });
   // O `next dev` hidrata tarde: repete o clique até a seção abrir.
@@ -135,11 +137,21 @@ test("um erro num campo da playlist mantém “Sobre a playlist” aberta (T91)"
     await expect(page.locator("#pl-title")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   await page.locator("#pl-title").fill("Outro título");
-  await page.locator("#pl-title").blur();
-  await expect(page.getByText("Título inválido")).toBeVisible();
+  // Fechar a seção tira o foco do campo e manda o título; a resposta recusada traz o erro e o erro
+  // reabre a seção (uma vez).
+  await about.click();
+  await expect(page.getByText("Título recusado")).toBeVisible();
+  await expect(about).toHaveAttribute("aria-expanded", "true");
 
-  // Com o erro à vista, fechar a seção não a esconde.
+  // A pessoa manda: pode recolher a seção com o erro ainda à vista (antes da T102 ela não fechava).
+  await about.click();
+  await expect(about).toHaveAttribute("aria-expanded", "false");
   await about.click();
   await expect(about).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("Título inválido")).toBeVisible();
+
+  // Digitar apaga o erro: a seção continua aberta e o campo, com o foco (o teclado do celular não fecha).
+  await page.locator("#pl-title").click();
+  await page.keyboard.type("abc");
+  await expect(about).toHaveAttribute("aria-expanded", "true");
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe("pl-title");
 });
