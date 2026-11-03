@@ -81,7 +81,7 @@ describe("handle", () => {
   });
 
   it("o texto sai na língua de quem pediu, com as variáveis; o código não muda (T67)", async () => {
-    const handler = handle(async (_request: Request) => {
+    const handler = handle<[Request]>(async () => {
       throw limit("error.trackLimit", { max: 365 });
     });
     const ask = async (headers: Record<string, string>) =>
@@ -104,7 +104,7 @@ describe("handle", () => {
 
   it("o erro interno também é traduzido, e `message` do objeto fica em português para os logs", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const handler = handle(async (_request: Request) => {
+    const handler = handle<[Request]>(async () => {
       throw new Error("boom");
     });
     const response = await handler(
