@@ -27,11 +27,24 @@ export function firstReleaseAt(cfg: CalendarConfig, listenerStartedAt?: Date): D
 /** Instante de liberação da faixa `position` (1-based). */
 export function releaseAt(cfg: CalendarConfig, position: number, listenerStartedAt?: Date): Date {
   if (!Number.isInteger(position) || position < 1) throw new RangeError("position deve ser >= 1");
+  if (cfg.mode === "fixed" && cfg.dayLengthSeconds === DAY_SECONDS) {
+    // Monta o horário de parede de cada dia a partir da data de início, sem partir do instante da
+    // faixa 1: se o dia de início cai na hora que não existe (a lacuna do horário de verão), só aquele
+    // dia é empurrado, e os seguintes voltam à hora pedida (M8, T108).
+    const first = firstReleaseAt(cfg); // também valida a data, a hora e o fuso
+    const [hour = 0, minute = 0] = cfg.releaseTime.split(":").map(Number);
+    if (position === 1) return first;
+    return DateTime.fromISO(cfg.startDate, { zone: cfg.timezone })
+      .plus({ days: position - 1 })
+      .set({ hour, minute })
+      .toJSDate();
+  }
   const first = firstReleaseAt(cfg, listenerStartedAt);
   if (cfg.dayLengthSeconds !== DAY_SECONDS) {
     return new Date(first.getTime() + (position - 1) * cfg.dayLengthSeconds * 1000);
   }
-  // Soma dias no fuso da playlist: mantém o horário de parede apesar do horário de verão.
+  // Modo presente: soma dias a partir do instante do ouvinte, no fuso da playlist (mantém o horário
+  // de parede apesar do horário de verão).
   return DateTime.fromJSDate(first, { zone: cfg.timezone })
     .plus({ days: position - 1 })
     .toJSDate();

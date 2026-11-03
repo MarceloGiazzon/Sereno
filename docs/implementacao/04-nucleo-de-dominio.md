@@ -286,11 +286,21 @@ export function firstReleaseAt(cfg: CalendarConfig, listenerStartedAt?: Date): D
 /** Instante de liberação da faixa `position` (1-based). */
 export function releaseAt(cfg: CalendarConfig, position: number, listenerStartedAt?: Date): Date {
   if (!Number.isInteger(position) || position < 1) throw new RangeError("position deve ser >= 1");
+  if (cfg.mode === "fixed" && cfg.dayLengthSeconds === DAY_SECONDS) {
+    // T108: o horário de parede de cada dia sai da data de início, não do instante da faixa 1. Se o dia de
+    // início cai na hora que não existe (a lacuna do horário de verão), só aquele dia é empurrado
+    // (02:30 vira 03:30); os seguintes voltam às 02:30. (O Brasil não tem horário de verão desde 2019.)
+    const first = firstReleaseAt(cfg);
+    const [hour = 0, minute = 0] = cfg.releaseTime.split(":").map(Number);
+    if (position === 1) return first;
+    return DateTime.fromISO(cfg.startDate, { zone: cfg.timezone })
+      .plus({ days: position - 1 }).set({ hour, minute }).toJSDate();
+  }
   const first = firstReleaseAt(cfg, listenerStartedAt);
   if (cfg.dayLengthSeconds !== DAY_SECONDS) {
     return new Date(first.getTime() + (position - 1) * cfg.dayLengthSeconds * 1000);
   }
-  // Soma dias no fuso da playlist: mantém o horário de parede apesar do horário de verão.
+  // Modo presente: soma dias no fuso da playlist a partir do instante do ouvinte.
   return DateTime.fromJSDate(first, { zone: cfg.timezone }).plus({ days: position - 1 }).toJSDate();
 }
 

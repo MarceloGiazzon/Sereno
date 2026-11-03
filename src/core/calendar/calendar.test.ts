@@ -85,6 +85,45 @@ describe("releaseAt: calendário fixo", () => {
     expect([local.day, local.hour, local.minute]).toEqual([15, 2, 30]);
   });
 
+  it("início na lacuna do horário de verão: só aquele dia é empurrado, os seguintes voltam à hora (T108)", () => {
+    const cfg = fixed({
+      timezone: "America/New_York",
+      startDate: "2027-03-14", // 02:30 não existe nesse dia
+      releaseTime: "02:30",
+    });
+    const local = (position: number) =>
+      DateTime.fromJSDate(releaseAt(cfg, position), { zone: "America/New_York" });
+    // dia 1 às 03:30, dias 2 a 5 às 02:30 de verdade (antes todos saíam às 03:30)
+    expect([local(1).day, local(1).hour, local(1).minute]).toEqual([14, 3, 30]);
+    for (const position of [2, 3, 4, 5]) {
+      expect([local(position).day, local(position).hour, local(position).minute]).toEqual([
+        14 + position - 1,
+        2,
+        30,
+      ]);
+    }
+  });
+
+  it("hora repetida no fim do horário de verão (01:30 duas vezes): as escolhas do Luxon, as mesmas de antes (T108)", () => {
+    // 2026-11-01 em Nova York: 01:30 acontece duas vezes (EDT, 05:30Z, e depois EST, 06:30Z). Lendo a data
+    // de início o Luxon fica com a segunda; somando dias a uma hora de parede, com a primeira. A T108
+    // não mudou nenhum dos dois caminhos; este teste fixa os dois.
+    const onTheDay = fixed({
+      timezone: "America/New_York",
+      startDate: "2026-11-01",
+      releaseTime: "01:30",
+    });
+    expect(iso(releaseAt(onTheDay, 1))).toBe("2026-11-01T06:30:00.000Z");
+    const earlier = fixed({
+      timezone: "America/New_York",
+      startDate: "2026-10-30",
+      releaseTime: "01:30",
+    });
+    expect(iso(releaseAt(earlier, 3))).toBe("2026-11-01T05:30:00.000Z");
+    // e o dia seguinte ao repetido é normal
+    expect(iso(releaseAt(onTheDay, 2))).toBe("2026-11-02T06:30:00.000Z");
+  });
+
   it("dayLengthSeconds = 300, posição 3: primeira + 600 s", () => {
     const cfg = fixed({ dayLengthSeconds: 300 });
     const first = releaseAt(cfg, 1);
@@ -246,6 +285,47 @@ describe("calendarEditable", () => {
     expect(calendarEditable("published", perListener(), 5, after, 0)).toBe(true);
     expect(calendarEditable("published", perListener(), 5, after, 1)).toBe(false);
   });
+});
+
+describe("propriedade: o horário de parede por dia dá o mesmo que somar dias a partir do dia 1 (T108)", () => {
+  /** A função de antes da T108, copiada só para comparar. */
+  const before = (cfg: CalendarConfig, position: number): Date =>
+    DateTime.fromJSDate(firstReleaseAt(cfg), { zone: cfg.timezone })
+      .plus({ days: position - 1 })
+      .toJSDate();
+
+  it("para todo dia que não cai na lacuna do dia de início", () => {
+    const zones = [
+      "America/New_York",
+      "Europe/Lisbon",
+      "Australia/Sydney",
+      "America/Sao_Paulo",
+      "UTC",
+    ];
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...zones),
+        fc.date({
+          min: new Date("2026-01-01T00:00:00Z"),
+          max: new Date("2030-12-31T00:00:00Z"),
+          noInvalidDate: true,
+        }),
+        fc.integer({ min: 0, max: 23 }),
+        fc.constantFrom(0, 30),
+        fc.integer({ min: 1, max: 40 }),
+        (timezone, day, hour, minute, position) => {
+          const startDate = DateTime.fromJSDate(day, { zone: "utc" }).toISODate()!;
+          const releaseTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+          const cfg = fixed({ timezone, startDate, releaseTime });
+          // O dia de início cai na lacuna: o de antes deslocava todos os dias, e a regra nova é outra.
+          const start = DateTime.fromJSDate(firstReleaseAt(cfg), { zone: timezone });
+          fc.pre(start.hour === hour && start.minute === minute);
+          expect(releaseAt(cfg, position).getTime()).toBe(before(cfg, position).getTime());
+        },
+      ),
+      { numRuns: 500 },
+    );
+  }, 20_000);
 });
 
 describe("isRealDate (T106)", () => {
