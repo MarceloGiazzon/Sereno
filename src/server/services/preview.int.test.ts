@@ -7,6 +7,7 @@ import { hashToken } from "../security/tokens";
 import { T0, at, noteBody, secrets, seedPlaylist } from "../test/fixtures";
 import { PREVIEW_SLUG, clampDay, getPreview } from "./preview";
 import type { ListenerView } from "../views/listener";
+import { tokenKey } from "../http/editor-key";
 
 const TOKEN = "k7Qx9mPz2LwRa1B2c3D4e5F6";
 
@@ -63,19 +64,21 @@ describe("clampDay", () => {
 describe("getPreview", () => {
   it("token que não existe ou de uma playlist removida: not-found", async () => {
     await seed({ status: "removed", removedAt: at(T0) });
-    expect(await getPreview(TOKEN, "1")).toEqual({ kind: "not-found" });
-    expect(await getPreview("outro-token-que-nao-existe-1", "1")).toEqual({ kind: "not-found" });
+    expect(await getPreview(tokenKey(TOKEN), "1")).toEqual({ kind: "not-found" });
+    expect(await getPreview(tokenKey("outro-token-que-nao-existe-1"), "1")).toEqual({
+      kind: "not-found",
+    });
   });
 
   it("sem faixas: empty", async () => {
     await seed({}, 0);
-    expect(await getPreview(TOKEN, "1")).toEqual({ kind: "empty" });
+    expect(await getPreview(tokenKey(TOKEN), "1")).toEqual({ kind: "empty" });
   });
 
   it("cada dia N: a faixa N em revelação (bilhete arrumado a ~60%), as de antes liberadas e as de depois fechadas", async () => {
     await seed();
     for (let day = 1; day <= 5; day++) {
-      const result = ready(await getPreview(TOKEN, String(day)));
+      const result = ready(await getPreview(tokenKey(TOKEN), String(day)));
       expect(result.day).toBe(day);
       expect(result.days).toBe(5);
       expect(phases(result.view), `dia ${day}`).toEqual(
@@ -87,7 +90,7 @@ describe("getPreview", () => {
 
   it("o bilhete em revelação vem arrumado pela metade; o das faixas liberadas, inteiro", async () => {
     await seed();
-    const { tracks } = ready(await getPreview(TOKEN, "3"));
+    const { tracks } = ready(await getPreview(tokenKey(TOKEN), "3"));
     const revealing = tracks[2]!;
     if (revealing.phase !== "revealing" || !revealing.reveal) throw new Error("sem revelação");
     expect(revealing.reveal.progress).toBeGreaterThan(0.4);
@@ -100,7 +103,7 @@ describe("getPreview", () => {
 
   it("é o que o ouvinte veria: nada de faixa fechada além da posição e do dia", async () => {
     await seed();
-    const { view } = ready(await getPreview(TOKEN, "2"));
+    const { view } = ready(await getPreview(tokenKey(TOKEN), "2"));
     const json = JSON.stringify(view);
     for (const n of [3, 4, 5])
       for (const secret of secrets(n)) expect(json, secret).not.toContain(secret);
@@ -115,7 +118,7 @@ describe("getPreview", () => {
 
   it("o slug é o da prévia, nunca o verdadeiro, e nada do token de edição sai", async () => {
     const playlist = await seed();
-    const { view } = ready(await getPreview(TOKEN, "1"));
+    const { view } = ready(await getPreview(tokenKey(TOKEN), "1"));
     expect(view.playlist.slug).toBe(PREVIEW_SLUG);
     expect(JSON.stringify(view)).not.toContain(playlist.slug);
     expect(JSON.stringify(view)).not.toContain(TOKEN);
@@ -124,21 +127,21 @@ describe("getPreview", () => {
 
   it("rascunho tem prévia (é para isso que ela existe); publicada também", async () => {
     await seed({ status: "draft", publishedAt: null });
-    expect((await getPreview(TOKEN, "2")).kind).toBe("ok");
+    expect((await getPreview(tokenKey(TOKEN), "2")).kind).toBe("ok");
     await db.update(playlists).set({ status: "published" });
-    expect((await getPreview(TOKEN, "2")).kind).toBe("ok");
+    expect((await getPreview(tokenKey(TOKEN), "2")).kind).toBe("ok");
   });
 
   it("não depende da hora de verdade nem de a playlist já ter começado", async () => {
     await seed({ startDate: "2031-01-01" });
-    const first = phases(ready(await getPreview(TOKEN, "4")).view);
+    const first = phases(ready(await getPreview(tokenKey(TOKEN), "4")).view);
     await db.update(playlists).set({ startDate: "2001-01-01" });
-    expect(phases(ready(await getPreview(TOKEN, "4")).view)).toEqual(first);
+    expect(phases(ready(await getPreview(tokenKey(TOKEN), "4")).view)).toEqual(first);
   });
 
   it("modo presente: a página já começada, com os dias desde a data de início, sem criar ouvinte", async () => {
     await seed({ calendarMode: "per_listener" });
-    const result = ready(await getPreview(TOKEN, "3"));
+    const result = ready(await getPreview(tokenKey(TOKEN), "3"));
     expect(result.view.kind).toBe("ready");
     expect(phases(result.view)).toEqual(["released", "released", "revealing", "locked", "locked"]);
     expect(await db.select().from(listeners)).toEqual([]);
@@ -146,18 +149,18 @@ describe("getPreview", () => {
 
   it("dia fora do alcance ou que não é número: ajustado, nunca erro", async () => {
     await seed();
-    expect(ready(await getPreview(TOKEN, "99")).day).toBe(5);
-    expect(ready(await getPreview(TOKEN, "0")).day).toBe(1);
-    expect(ready(await getPreview(TOKEN, "abc")).day).toBe(1);
-    expect(ready(await getPreview(TOKEN, undefined)).day).toBe(1);
-    expect(ready(await getPreview(TOKEN, ["4", "2"])).day).toBe(4);
+    expect(ready(await getPreview(tokenKey(TOKEN), "99")).day).toBe(5);
+    expect(ready(await getPreview(tokenKey(TOKEN), "0")).day).toBe(1);
+    expect(ready(await getPreview(tokenKey(TOKEN), "abc")).day).toBe(1);
+    expect(ready(await getPreview(tokenKey(TOKEN), undefined)).day).toBe(1);
+    expect(ready(await getPreview(tokenKey(TOKEN), ["4", "2"])).day).toBe(4);
   });
 
   it("dia curto (300 s): 60% da janela de 5 minutos", async () => {
     vi.stubEnv("ALLOW_SHORT_DAYS", "1");
     resetEnvForTests();
     await seed({ dayLengthSeconds: 300 });
-    const { tracks } = ready(await getPreview(TOKEN, "2"));
+    const { tracks } = ready(await getPreview(tokenKey(TOKEN), "2"));
     expect(tracks.map((t) => t.phase)).toEqual([
       "released",
       "revealing",
@@ -173,7 +176,7 @@ describe("getPreview", () => {
   it("não escreve nada: a playlist fica como estava", async () => {
     const playlist = await seed();
     const before = (await db.select().from(playlists).where(eq(playlists.id, playlist.id)))[0];
-    await getPreview(TOKEN, "3");
+    await getPreview(tokenKey(TOKEN), "3");
     expect((await db.select().from(playlists).where(eq(playlists.id, playlist.id)))[0]).toEqual(
       before,
     );

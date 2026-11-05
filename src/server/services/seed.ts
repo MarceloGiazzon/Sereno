@@ -50,6 +50,8 @@ export interface InsertOptions {
    * arquivo é o mesmo do sorteio; sem sorteio para o índice, o bilhete sorteia de novo.
    */
   draws?: ReadonlyMap<number, StoredDraw>;
+  /** A conta que passa a ser dona da playlist (importar e duplicar com a sessão aberta, M9). */
+  ownerUserId?: string | null;
 }
 
 /**
@@ -70,6 +72,7 @@ export async function insertPlaylistFile(
     const playlist = await playlistsRepo.insert(tx, {
       slug,
       editTokenHash: hashToken(editToken),
+      ownerUserId: options.ownerUserId ?? null,
       title: file.title,
       description: file.description ?? null,
       creatorName: file.creatorName ?? null,

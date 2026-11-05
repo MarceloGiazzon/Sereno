@@ -1,4 +1,5 @@
 import { getLocale } from "@/i18n";
+import { optionalUserId } from "@/server/auth/require";
 import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
 import { MAX_IMPORT_BYTES, json, readJson, rejectCrossSite } from "@/server/http/respond";
@@ -18,6 +19,8 @@ export const POST = handle(async (request: Request) => {
   rejectCrossSite(request);
   enforceLimit(limiters().createPlaylist, request.headers);
   const body = await readJson(request, importPlaylistBody, MAX_IMPORT_BYTES);
-  const created = await importPlaylist(body, getLocale(request.headers), getNow(request.headers));
+  const now = getNow(request.headers);
+  const owner = await optionalUserId(request.headers, now);
+  const created = await importPlaylist(body, getLocale(request.headers), now, owner);
   return json(created, { status: 201 });
 });

@@ -106,6 +106,26 @@ Saída **201**:
 
 A entrada aceita também `{ "timezone"?: string }`.
 
+**Com a sessão aberta (M9, T124)** a playlist nasce **da conta** (`owner_user_id`), e o `editToken` vem na resposta do mesmo jeito (o plano B de quem perde o acesso à conta). Uma sessão que não vale cria como visitante. Com `CREATE_REQUIRES_ACCOUNT=1` na instância, sem sessão responde **403 `ACCOUNT_REQUIRED`** (vale também para importar e duplicar). O `inviteCode` da instância continua sendo pedido de quem está logado.
+
+### A chave do editor (M9, T124): `:token` aceita duas coisas
+
+Todas as rotas `/api/edit/:token/**` (e as páginas `/e/:token` e `/e/:token/previa`) aceitam no segmento da URL:
+
+| Segmento | O que vale | Sem sessão | Com a sessão errada |
+|---|---|---|---|
+| **token de edição** (24 caracteres, o link de sempre) | quem tem o link edita | funciona | funciona (a sessão só habilita “Guardar na minha conta”) |
+| **id da playlist** (uuid) | só a conta dona | **404** | **404** (o mesmo de um id que não existe) |
+
+Qualquer outro formato é 404 sem ir ao banco. O 404 de um uuid sem sessão é igual ao de um token errado: o id não diz se a playlist existe. O código está em `src/server/http/editor-key.ts` (`EditorKey`).
+
+### `POST /api/edit/:token/attach`: “Guardar na minha conta” (T124)
+
+- Dá a playlist, aberta pelo **link de edição**, à conta da sessão. Sem corpo. Só funciona com o token (um id de playlist é 404: quem já é dono não tem o que guardar).
+- Sem sessão: **401 `UNAUTHENTICATED`**. A playlist já é de outra conta: **409 `LOCKED`** (`error.ownedByOther`). A mesma conta de novo: 200, sem mudar nada. Pedido de outro site: 403.
+- A atribuição é um `UPDATE … WHERE owner_user_id IS NULL` sob a trava da playlist: duas contas ao mesmo tempo, só uma leva.
+- O link de edição continua valendo para quem o tem. Saída: `EditorView` (com `access.owned = true`).
+
 ### `POST /api/playlists/import`: cria um rascunho a partir de um arquivo (T73)
 
 Entrada: `{ "inviteCode"?: string, "file": <o JSON de "Baixar uma cópia"> }`, até 4 MB (o teto do corpo de uma função na Vercel é 4,5 MB; as outras rotas do criador aceitam 256 KB).
@@ -162,6 +182,12 @@ type EditorView = {
   };
   limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
+  // T124: como este editor foi aberto e o que a conta da sessão pode fazer. Nunca traz o id da conta.
+  access: {
+    via: "token" | "owner";    // "owner": aberto por /e/<id> com a sessão; não há link de edição na tela
+    owned: boolean;            // a playlist é da conta desta sessão
+    canAttach: boolean;        // há sessão, a playlist não tem dono e foi aberta pelo token: “Guardar na minha conta”
+  };
 };
 ```
 

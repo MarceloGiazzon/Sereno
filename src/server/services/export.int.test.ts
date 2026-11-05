@@ -7,6 +7,7 @@ import { at } from "../test/fixtures";
 import { exportPlaylist } from "./export";
 import { playlistFile } from "./playlist-file";
 import { seedPlaylistFromJson } from "./seed";
+import { tokenKey } from "../http/editor-key";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -51,14 +52,14 @@ async function seeded(input: unknown = full) {
 describe("exportPlaylist", () => {
   it("o arquivo traz o que quem cria escreveu, no formato do seed", async () => {
     const { editToken, slug } = await seeded();
-    const result = await exportPlaylist(editToken);
+    const result = await exportPlaylist(tokenKey(editToken));
     expect(result.slug).toBe(slug);
     expect(result.file).toEqual({ version: 1, ...full, dayLengthSeconds: 86400 });
   });
 
   it("ida e volta: semear o arquivo exportado e exportar de novo dá o mesmo arquivo", async () => {
-    const first = await exportPlaylist((await seeded()).editToken);
-    const again = await exportPlaylist((await seeded(first.file)).editToken);
+    const first = await exportPlaylist(tokenKey((await seeded()).editToken));
+    const again = await exportPlaylist(tokenKey((await seeded(first.file)).editToken));
     expect(again.file).toEqual(first.file);
     expect(again.slug).not.toBe(first.slug);
     // O arquivo vale para o esquema que o seed usa.
@@ -68,7 +69,7 @@ describe("exportPlaylist", () => {
   it("não leva token, slug, status nem o sorteio do bilhete", async () => {
     const { editToken, slug } = await seeded({ ...full, publish: true });
     const playlist = (await playlistsRepo.findBySlug(db, slug))!;
-    const text = JSON.stringify((await exportPlaylist(editToken)).file);
+    const text = JSON.stringify((await exportPlaylist(tokenKey(editToken))).file);
     for (const secret of [editToken, slug, playlist.id, playlist.editTokenHash]) {
       expect(text).not.toContain(secret);
     }
@@ -87,7 +88,7 @@ describe("exportPlaylist", () => {
 
   it("o rascunho vazio também se exporta, e o arquivo semeia de volta", async () => {
     const { editToken } = await seeded({ ...full, title: "", tracks: [] });
-    const { file } = await exportPlaylist(editToken);
+    const { file } = await exportPlaylist(tokenKey(editToken));
     expect(file).toMatchObject({ title: "", tracks: [] });
     expect((await seeded(file)).trackCount).toBe(0);
   });
@@ -95,30 +96,36 @@ describe("exportPlaylist", () => {
   it("tema (T79): o arquivo leva o tema; sem ele, ou com um desconhecido, volta o padrão", async () => {
     const plain: Record<string, unknown> = { ...full };
     delete plain.theme;
-    expect((await exportPlaylist((await seeded(plain)).editToken)).file.theme).toBe("sereno");
+    expect((await exportPlaylist(tokenKey((await seeded(plain)).editToken))).file.theme).toBe(
+      "sereno",
+    );
     const unknown = { ...full, theme: "vaporwave" };
-    expect((await exportPlaylist((await seeded(unknown)).editToken)).file.theme).toBe("sereno");
+    expect((await exportPlaylist(tokenKey((await seeded(unknown)).editToken))).file.theme).toBe(
+      "sereno",
+    );
     const wrongType = { ...full, theme: 7 };
-    expect((await exportPlaylist((await seeded(wrongType)).editToken)).file.theme).toBe("sereno");
+    expect((await exportPlaylist(tokenKey((await seeded(wrongType)).editToken))).file.theme).toBe(
+      "sereno",
+    );
   });
 
   it("dia curto: o arquivo guarda a duração do dia", async () => {
     vi.stubEnv("ALLOW_SHORT_DAYS", "1");
     resetEnvForTests();
     const { editToken } = await seeded({ ...full, dayLengthSeconds: 300 });
-    expect((await exportPlaylist(editToken)).file.dayLengthSeconds).toBe(300);
+    expect((await exportPlaylist(tokenKey(editToken))).file.dayLengthSeconds).toBe(300);
   });
 
   it("a playlist removida pela moderação se exporta: o texto é de quem criou", async () => {
     const { editToken, slug } = await seeded({ ...full, publish: true });
     const playlist = (await playlistsRepo.findBySlug(db, slug))!;
     await playlistsRepo.update(db, playlist.id, { status: "removed", removedAt: new Date() });
-    expect((await exportPlaylist(editToken)).file.title).toBe("Doze canções");
+    expect((await exportPlaylist(tokenKey(editToken))).file.title).toBe("Doze canções");
   });
 
   it("token errado dá 404", async () => {
     await seeded();
-    const error = await exportPlaylist("x".repeat(24)).catch((err: unknown) => err);
+    const error = await exportPlaylist(tokenKey("x".repeat(24))).catch((err: unknown) => err);
     expect(error).toBeInstanceOf(HttpError);
     expect((error as HttpError).status).toBe(404);
   });

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { editorKeyFromCookies } from "@/app/_lib/editor-key";
 import { currentAccount } from "@/app/_lib/session";
-import { EDIT_TOKEN_SHAPE } from "@/components/editor/myPlaylistsStore";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ListenerScreen } from "@/components/listener/ListenerScreen";
@@ -35,10 +35,10 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function PreviewPage({ params, searchParams }: Props) {
   const { token } = await params;
-  // Um token fora do formato nunca vai ao banco.
-  if (!EDIT_TOKEN_SHAPE.test(token)) notFound();
+  // O segmento é o token do link ou o id da playlist com a sessão do dono; qualquer outra coisa é 404.
+  const key = await editorKeyFromCookies(token);
 
-  const result = await getPreview(token, (await searchParams).dia);
+  const result = await getPreview(key, (await searchParams).dia);
   if (result.kind === "not-found") notFound();
 
   const locale = getLocale(await headers());

@@ -757,4 +757,13 @@ export const messages: Dictionary = {
     "That {provider} account is already connected to another Sereno account.",
   "account.notice.provedorJaLigado":
     "This account already has another {provider} connected. Disconnect the current one before connecting another.",
+  "error.ownedByOther": "This playlist is already in someone else's account.",
+  "editor.attachTitle": "Save to my account",
+  "editor.attachBody":
+    "The playlist becomes part of your account: you open it on any device, without the edit link. The link keeps working.",
+  "editor.attach": "Save to my account",
+  "editor.attaching": "Saving…",
+  "editor.attached": "Saved to your account.",
+  "editor.ownedHint": "This playlist is in your account. To edit it, go to Account.",
+  "editor.ownedLink": "Go to Account",
 };

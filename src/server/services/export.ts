@@ -1,12 +1,11 @@
 import { spotifyUrl, youtubeUrl } from "../../core/links";
 import { db } from "../db/client";
 import type { Playlist, Track, TrackText } from "../db/schema";
-import { notFound } from "../http/errors";
+import type { EditorKey } from "../http/editor-key";
 import * as notesRepo from "../repos/notes";
-import * as playlistsRepo from "../repos/playlists";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
-import { hashToken } from "../security/tokens";
+import { findPlaylist } from "./editor";
 import { PLAYLIST_FILE_VERSION, type PlaylistFileInput } from "./playlist-file";
 
 // A exportação do editor (T72): a playlist do token no formato de `playlist-file.ts`, o mesmo que o
@@ -51,10 +50,9 @@ export interface PlaylistExport {
   file: PlaylistFileInput;
 }
 
-/** Token errado dá 404. A playlist removida pela moderação também se exporta: o texto é de quem criou. */
-export async function exportPlaylist(token: string): Promise<PlaylistExport> {
-  const playlist = await playlistsRepo.findByEditTokenHash(db, hashToken(token));
-  if (!playlist) throw notFound();
+/** Chave errada dá 404. A playlist removida pela moderação também se exporta: o texto é de quem criou. */
+export async function exportPlaylist(key: EditorKey): Promise<PlaylistExport> {
+  const playlist = await findPlaylist(db, key); // 404 se a chave não abre nada
 
   const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
   const ids = tracks.map((track) => track.id);

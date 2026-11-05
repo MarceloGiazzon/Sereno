@@ -757,6 +757,15 @@ export const messages = {
     "Essa conta do {provider} já está ligada a outra conta do Sereno.",
   "account.notice.provedorJaLigado":
     "Esta conta já tem outro {provider} ligado. Desligue o atual antes de ligar outro.",
+  "error.ownedByOther": "Esta playlist já está na conta de outra pessoa.",
+  "editor.attachTitle": "Guardar na minha conta",
+  "editor.attachBody":
+    "A playlist passa a ser da sua conta: você a abre em qualquer aparelho, sem precisar do link de edição. O link continua funcionando.",
+  "editor.attach": "Guardar na minha conta",
+  "editor.attaching": "Guardando…",
+  "editor.attached": "Guardada na sua conta.",
+  "editor.ownedHint": "Esta playlist está na sua conta. Para editar, entre em Conta.",
+  "editor.ownedLink": "Ir para Conta",
 } as const;
 
 export type MessageKey = keyof typeof messages;

@@ -1,4 +1,5 @@
 import { getNow } from "@/server/clock";
+import { editorKeyFrom } from "@/server/http/editor-key";
 import { handle } from "@/server/http/errors";
 import { json, rejectCrossSite } from "@/server/http/respond";
 import { publish } from "@/server/services/editor";
@@ -12,5 +13,6 @@ type Context = { params: Promise<{ token: string }> };
 export const POST = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
   const { token } = await params;
-  return json(await publish(token, getNow(request.headers)));
+  const key = await editorKeyFrom(token, request.headers, getNow(request.headers));
+  return json(await publish(key, getNow(request.headers)));
 });

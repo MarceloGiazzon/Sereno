@@ -1,5 +1,6 @@
 import { getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
+import { editorKeyFrom } from "@/server/http/editor-key";
 import { handle } from "@/server/http/errors";
 import { json, rejectCrossSite } from "@/server/http/respond";
 import { enforceLimit, limiters } from "@/server/security/limiters";
@@ -18,10 +19,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
   enforceLimit(limiters().createPlaylist, request.headers);
   const { token } = await params;
-  const created = await duplicatePlaylist(
-    token,
-    getLocale(request.headers),
-    getNow(request.headers),
-  );
+  const key = await editorKeyFrom(token, request.headers, getNow(request.headers));
+  const created = await duplicatePlaylist(key, getLocale(request.headers), getNow(request.headers));
   return json(created, { status: 201 });
 });

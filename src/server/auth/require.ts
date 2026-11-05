@@ -12,3 +12,9 @@ export async function requireUser(headers: Headers, now: Date) {
   if (!found) throw unauthenticated();
   return found;
 }
+
+/** A conta da sessão do pedido, se houver: `null` sem sessão (quem cria sem conta segue como sempre). */
+export async function optionalUserId(headers: Headers, now: Date): Promise<string | null> {
+  const found = await resolveSession(db, readSessionToken(headers), now);
+  return found?.user.id ?? null;
+}

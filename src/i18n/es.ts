@@ -765,4 +765,13 @@ export const messages: Dictionary = {
     "Esa cuenta de {provider} ya está conectada a otra cuenta de Sereno.",
   "account.notice.provedorJaLigado":
     "Esta cuenta ya tiene otro {provider} conectado. Desconecta el actual antes de conectar otro.",
+  "error.ownedByOther": "Esta playlist ya está en la cuenta de otra persona.",
+  "editor.attachTitle": "Guardar en mi cuenta",
+  "editor.attachBody":
+    "La playlist pasa a ser de tu cuenta: la abres en cualquier dispositivo, sin necesitar el enlace de edición. El enlace sigue funcionando.",
+  "editor.attach": "Guardar en mi cuenta",
+  "editor.attaching": "Guardando…",
+  "editor.attached": "Guardada en tu cuenta.",
+  "editor.ownedHint": "Esta playlist está en tu cuenta. Para editar, entra en Cuenta.",
+  "editor.ownedLink": "Ir a Cuenta",
 };

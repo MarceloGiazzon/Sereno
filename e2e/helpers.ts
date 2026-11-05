@@ -16,11 +16,12 @@ async function server() {
   } catch {
     // Na CI não há `.env`: as variáveis já vêm do ambiente.
   }
-  const [seed, editor] = await Promise.all([
+  const [seed, editor, key] = await Promise.all([
     import("../src/server/services/seed"),
     import("../src/server/services/editor"),
+    import("../src/server/http/editor-key"),
   ]);
-  return { ...seed, ...editor };
+  return { ...seed, ...editor, tokenKey: key.tokenKey };
 }
 
 export interface SeededPlaylist {
@@ -36,8 +37,8 @@ export async function seedPlaylist(file: unknown): Promise<SeededPlaylist> {
 }
 
 export async function removePlaylist(playlist: SeededPlaylist): Promise<void> {
-  const { deletePlaylist } = await server();
-  await deletePlaylist(playlist.editToken);
+  const { deletePlaylist, tokenKey } = await server();
+  await deletePlaylist(tokenKey(playlist.editToken));
 }
 
 export interface SeedTrack {

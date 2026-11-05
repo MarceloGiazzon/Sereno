@@ -531,6 +531,16 @@ describe("mineEntryOf", () => {
   it("removida: não grava nada (a lista fica como estava)", () => {
     expect(mineEntryOf(makeView([T1], { status: "removed" }), TOKEN, now)).toBeNull();
   });
+
+  it("a chave que não é um token de edição (o id da playlist, para o dono) não grava nada (M9)", () => {
+    const view = makeView([T1], { title: "Dez" });
+    const id = view.playlist.id;
+    expect(mineEntryOf(view, id, now)).toBeNull();
+    expect(mineEntryOf(view, TOKEN.slice(0, 23), now)).toBeNull();
+    expect(mineEntryOf(view, `${TOKEN}x`, now)).toBeNull();
+    expect(mineEntryOf(view, "", now)).toBeNull();
+    expect(mineEntryOf(view, TOKEN, now)).not.toBeNull();
+  });
 });
 
 describe("isNewDraft (T87)", () => {

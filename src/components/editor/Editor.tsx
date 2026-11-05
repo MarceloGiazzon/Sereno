@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { EditorView } from "@/server/views/editor";
 import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
+import { AttachToAccount } from "./AttachToAccount";
 import { createListenerFormat } from "../listener/format";
 import { subscribeNever } from "../shared/browser";
 import { stackGap } from "../shared/css";
@@ -174,6 +175,8 @@ export function Editor({
             <span>{t("editor.removedNotice")}</span>
           </div>
         ) : null}
+
+        {readOnly ? null : <AttachToAccount />}
 
         <PlaylistForm autoFocusTitle={isNewDraft(initial)} />
 

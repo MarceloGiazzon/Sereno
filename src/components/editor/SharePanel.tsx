@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Icon } from "../icons/Icon";
 import { subscribeNever } from "../shared/browser";
@@ -34,6 +35,7 @@ function SendToMe({ url, label }: { url: string; label: string }) {
 export function SharePanel() {
   const { t, state, editUrl } = useEditor();
   const publicUrl = state.view.playlist.publicUrl;
+  const owner = state.view.access.via === "owner";
   if (!publicUrl) return null;
   const labels = { copy: t("editor.copy"), copied: t("open.copied"), failed: t("open.copyFailed") };
 
@@ -61,30 +63,45 @@ export function SharePanel() {
           <p className="field__hint">{t("editor.publicLinkHint")}</p>
         </div>
 
-        <div className="callout callout--warn" role="note">
-          <Icon name="key" />
-          <span>{t("editor.editLinkWarning")}</span>
-        </div>
+        {owner ? (
+          // Aberta pela conta: não há link de edição na tela (a chave é o id da playlist, que não é segredo para
+          // ninguém além do dono, mas também não é um link). Para editar de outro aparelho, é só entrar.
+          <div className="stack" style={stackGap(2)}>
+            <p className="text-s muted">{t("editor.ownedHint")}</p>
+            <div>
+              <Link className="btn btn--sm" href="/conta">
+                {t("editor.ownedLink")}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="callout callout--warn" role="note">
+              <Icon name="key" />
+              <span>{t("editor.editLinkWarning")}</span>
+            </div>
 
-        <div className="field">
-          <label className="field__label" htmlFor="edit-link">
-            {t("editor.editLink")}
-          </label>
-          <div className="copy-field">
-            <input
-              className="input input--mono"
-              id="edit-link"
-              type="text"
-              readOnly
-              value={editUrl}
-            />
-            <CopyButton text={editUrl} labels={labels} className="btn" />
-          </div>
-          <div className="cluster">
-            <SendToMe url={editUrl} label={t("editor.sendToMe")} />
-            <span className="text-xs subtle">{t("editor.savedHere")}</span>
-          </div>
-        </div>
+            <div className="field">
+              <label className="field__label" htmlFor="edit-link">
+                {t("editor.editLink")}
+              </label>
+              <div className="copy-field">
+                <input
+                  className="input input--mono"
+                  id="edit-link"
+                  type="text"
+                  readOnly
+                  value={editUrl}
+                />
+                <CopyButton text={editUrl} labels={labels} className="btn" />
+              </div>
+              <div className="cluster">
+                <SendToMe url={editUrl} label={t("editor.sendToMe")} />
+                <span className="text-xs subtle">{t("editor.savedHere")}</span>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

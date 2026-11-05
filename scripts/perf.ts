@@ -8,6 +8,7 @@ import { DateTime } from "luxon";
 import { closeDb } from "../src/server/db/client";
 import { deletePlaylist } from "../src/server/services/editor";
 import { seedPlaylistFromJson } from "../src/server/services/seed";
+import { tokenKey } from "../src/server/http/editor-key";
 
 const PORT = 3100;
 
@@ -77,7 +78,7 @@ async function main(): Promise<number> {
       `--collect.startServerCommand=node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}`,
     ]);
   } finally {
-    await deletePlaylist(seeded.editToken);
+    await deletePlaylist(tokenKey(seeded.editToken));
     await closeDb();
   }
 }

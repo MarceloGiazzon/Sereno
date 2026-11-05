@@ -5,7 +5,21 @@ import { resetEnvForTests } from "@/server/env";
 import { HttpError } from "@/server/http/errors";
 
 // `headers()` só existe dentro de um pedido; o banco, só com o serviço de verdade (que tem os seus testes).
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
+// A chave de edição vem do cookie da sessão e do banco: aqui só vale a forma do token, como nas outras camadas.
+vi.mock("@/server/http/editor-key", async () => {
+  const { HttpError } = await import("@/server/http/errors");
+  return {
+    resolveEditorKey: async (segment: string) => {
+      if (!/^[0-9a-zA-Z]{24}$/.test(segment))
+        throw new HttpError(404, "NOT_FOUND", "error.notFound");
+      return { kind: "token", token: segment, userId: null };
+    },
+  };
+});
 
 // A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
 const header = vi.hoisted(() => ({
@@ -82,7 +96,10 @@ describe("/e/[token]", () => {
     expect(editor.token).toBe(TOKEN);
     expect(editor.editUrl).toBe(`https://sereno.exemplo/e/${TOKEN}`);
     expect(editor.locale).toBe("pt-BR");
-    expect(getEditor).toHaveBeenCalledWith(TOKEN, expect.any(Date));
+    expect(getEditor).toHaveBeenCalledWith(
+      { kind: "token", token: TOKEN, userId: null },
+      expect.any(Date),
+    );
   });
 
   it("sem conta e sem formas de entrar, o editor recebe o cabeçalho de sempre", async () => {

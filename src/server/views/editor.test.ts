@@ -196,6 +196,34 @@ describe("toEditorView · a playlist", () => {
   });
 });
 
+describe("toEditorView · access (M9)", () => {
+  it("sem `access` na entrada: aberta pelo link, sem conta, nada a guardar", () => {
+    expect(toEditorView(input(1)).access).toEqual({ via: "token", owned: false, canAttach: false });
+  });
+
+  it("devolve o `access` que o serviço calculou, sem mudar nada", () => {
+    for (const access of [
+      { via: "token", owned: false, canAttach: true },
+      { via: "token", owned: true, canAttach: false },
+      { via: "owner", owned: true, canAttach: false },
+    ] as const) {
+      expect(toEditorView(input(1, { access })).access).toEqual(access);
+    }
+  });
+
+  it("o id da conta dona não sai na view (nem em lugar nenhum do JSON)", () => {
+    const owner = "9a1b2c3d-0000-4000-8000-00000000abcd";
+    const view = toEditorView(
+      input(2, {
+        playlist: playlist({ ownerUserId: owner }),
+        access: { via: "owner", owned: true, canAttach: false },
+      }),
+    );
+    expect(JSON.stringify(view)).not.toContain(owner);
+    expect(JSON.stringify(view)).not.toContain("ownerUserId");
+  });
+});
+
 describe("toEditorView · as faixas", () => {
   it("sai ordenada por posição, qualquer que seja a ordem de entrada", () => {
     const tracks = [track(3), track(1), track(2)];

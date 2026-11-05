@@ -6,6 +6,11 @@ vi.mock("@/server/services/export", () => ({
   exportPlaylist: (...args: unknown[]) => exportPlaylist(...args),
 }));
 
+vi.mock("@/server/clock", () => ({ getNow: () => new Date("2026-12-01T12:00:00Z") }));
+vi.mock("@/server/http/editor-key", () => ({
+  editorKeyFrom: async (segment: string) => ({ kind: "token", token: segment, userId: null }),
+}));
+
 import { GET } from "./route";
 
 const get = (token = "tok") =>
@@ -24,7 +29,7 @@ describe("GET /api/edit/:token/export", () => {
   it("baixa o arquivo com o nome do slug, sem cache e sem Referer", async () => {
     const response = await get();
     expect(response.status).toBe(200);
-    expect(exportPlaylist).toHaveBeenCalledWith("tok");
+    expect(exportPlaylist).toHaveBeenCalledWith({ kind: "token", token: "tok", userId: null });
     expect(response.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
     expect(response.headers.get("Content-Disposition")).toBe(
       'attachment; filename="sereno-doze-cancoes-a1b2c3d4.json"',

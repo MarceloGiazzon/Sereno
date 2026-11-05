@@ -1,4 +1,4 @@
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { playlists, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -10,6 +10,49 @@ export type PlaylistPatch = Partial<
 
 export async function findById(db: Executor, id: string): Promise<Playlist | undefined> {
   const [row] = await db.select().from(playlists).where(eq(playlists.id, id)).limit(1);
+  return row;
+}
+
+/** A playlist `id` **se** é desta conta: o id de outra pessoa dá o mesmo `undefined` de um id que não existe. */
+export async function findOwned(
+  db: Executor,
+  id: string,
+  ownerUserId: string,
+): Promise<Playlist | undefined> {
+  const [row] = await db
+    .select()
+    .from(playlists)
+    .where(and(eq(playlists.id, id), eq(playlists.ownerUserId, ownerUserId)))
+    .limit(1);
+  return row;
+}
+
+/** Como `findOwned`, com trava para quem vai mudar a playlist. Só dentro de `db.transaction`. */
+export async function lockOwned(
+  db: Executor,
+  id: string,
+  ownerUserId: string,
+): Promise<Playlist | undefined> {
+  const [row] = await db
+    .select()
+    .from(playlists)
+    .where(and(eq(playlists.id, id), eq(playlists.ownerUserId, ownerUserId)))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+/** Dá a playlist a uma conta, **só se ainda não tem dono**. `undefined` se já tinha (de qualquer conta). */
+export async function setOwner(
+  db: Executor,
+  id: string,
+  ownerUserId: string,
+): Promise<Playlist | undefined> {
+  const [row] = await db
+    .update(playlists)
+    .set({ ownerUserId, updatedAt: new Date() })
+    .where(and(eq(playlists.id, id), isNull(playlists.ownerUserId)))
+    .returning();
   return row;
 }
 

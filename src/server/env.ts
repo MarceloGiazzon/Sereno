@@ -39,7 +39,7 @@ const schema = z.object({
   AUTH_GOOGLE_SECRET: z.string().trim().min(1).max(300).optional(),
   AUTH_FACEBOOK_ID: z.string().trim().min(1).max(300).optional(),
   AUTH_FACEBOOK_SECRET: z.string().trim().min(1).max(300).optional(),
-  /** `1` só deixa criar playlist quem está logado (R26-10). */
+  /** `1` só deixa criar playlist quem está logado (R26-10). Sem nenhuma forma de entrar configurada, ninguém cria. */
   CREATE_REQUIRES_ACCOUNT: bool,
   /** Só em dev e teste (ignoradas em produção): e-mail gravado em `.sereno-mail/` e provedor OAuth falso. */
   SERENO_FAKE_MAIL: bool,

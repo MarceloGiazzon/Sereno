@@ -131,6 +131,7 @@ describe("dicionários", () => {
       "admin.noticesStatus.late",
       "admin.statusPublished",
       "booklet.print",
+      "editor.attaching",
       "editor.cancel",
       "editor.chordsPlaceholder",
       "editor.copy",

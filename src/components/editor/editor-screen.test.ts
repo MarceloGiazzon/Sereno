@@ -196,6 +196,57 @@ describe("fuso fora da lista", () => {
   });
 });
 
+describe("conta (M9): guardar na minha conta e o editor aberto pelo dono", () => {
+  const published = {
+    title: "Dezembro",
+    status: "published" as const,
+    slug: "dezembro-k7qx9m2p",
+    publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+  };
+  const withAccess = (access: EditorView["access"], playlist = {}) => ({
+    ...makeView([makeTrack(1)], { ...published, ...playlist }),
+    access,
+  });
+
+  it("o botão só aparece com sessão e sem dono (canAttach)", () => {
+    const html = render(withAccess({ via: "token", owned: false, canAttach: true }));
+    expect(html).toContain('id="attach-title"');
+    expect(html).toContain("Guardar na minha conta");
+    expect(html).toMatch(/<button[^>]*>Guardar na minha conta<\/button>/);
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("sem sessão, ou com a playlist já na conta, o botão não existe", () => {
+    for (const access of [
+      { via: "token", owned: false, canAttach: false },
+      { via: "token", owned: true, canAttach: false },
+      { via: "owner", owned: true, canAttach: false },
+    ] as const) {
+      const html = render(withAccess(access));
+      expect(html).not.toContain("attach-title");
+      expect(html).not.toContain("Guardar na minha conta");
+    }
+  });
+
+  it("pelo link: o painel de compartilhar traz o link de edição, como sempre", () => {
+    const html = render(withAccess({ via: "token", owned: true, canAttach: false }));
+    expect(html).toContain('id="edit-link"');
+    expect(html).toContain("Guarde o link de edição.");
+    expect(html).not.toContain("Esta playlist está na sua conta");
+  });
+
+  it("pela conta (via owner): sem o link de edição e sem o aviso do link secreto; leva a /conta", () => {
+    const html = render(withAccess({ via: "owner", owned: true, canAttach: false }));
+    expect(html).toContain('id="share-title"');
+    expect(html).toContain('id="public-link"');
+    expect(html).not.toContain('id="edit-link"');
+    expect(html).not.toContain("Guarde o link de edição.");
+    expect(html).not.toContain(EDIT_URL);
+    expect(html).toContain("Esta playlist está na sua conta. Para editar, entre em Conta.");
+    expect(html).toMatch(/<a class="btn btn--sm" href="\/conta">Ir para Conta<\/a>/);
+  });
+});
+
 describe("publicada, com a primeira faixa já liberada", () => {
   const view = makeView(
     [

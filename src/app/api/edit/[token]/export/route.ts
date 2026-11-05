@@ -1,3 +1,5 @@
+import { getNow } from "@/server/clock";
+import { editorKeyFrom } from "@/server/http/editor-key";
 import { handle } from "@/server/http/errors";
 import { NO_STORE } from "@/server/http/respond";
 import { exportPlaylist } from "@/server/services/export";
@@ -13,7 +15,8 @@ type Context = { params: Promise<{ token: string }> };
  */
 export const GET = handle(async (request: Request, { params }: Context) => {
   const { token } = await params;
-  const { slug, file } = await exportPlaylist(token);
+  const key = await editorKeyFrom(token, request.headers, getNow(request.headers));
+  const { slug, file } = await exportPlaylist(key);
   return new Response(`${JSON.stringify(file, null, 2)}\n`, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",

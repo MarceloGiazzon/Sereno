@@ -5,7 +5,7 @@
 
 import { planNote, type NoteMode } from "@/core/reveal";
 import type { EditorTrack, EditorView } from "@/server/views/editor";
-import { editPath, type MineEntry } from "./myPlaylistsStore";
+import { EDIT_TOKEN_SHAPE, editPath, type MineEntry } from "./myPlaylistsStore";
 import { fieldKey } from "./save-queue";
 
 export const PLAYLIST = "playlist";
@@ -270,9 +270,13 @@ export const noteMode = (note: string): NoteMode | null =>
 /** Bilhete curto demais, ou só de peças iguais, para embaralhar (D-003, D-019): só aparece na hora da música. */
 export const noteTooShortToScramble = (note: string): boolean => noteMode(note) === "none";
 
-/** A entrada de `sereno-mine` para esta playlist; `null` se foi removida (o que já estava lá fica). */
+/**
+ * A entrada de `sereno-mine` para esta playlist; `null` se foi removida (o que já estava lá fica) **ou se a chave não é
+ * um token de edição**: o dono que abre `/e/<id>` com a sessão não tem link para guardar, e o id da playlist não é um.
+ */
 export function mineEntryOf(view: EditorView, token: string, now: Date): MineEntry | null {
   const { playlist } = view;
+  if (!EDIT_TOKEN_SHAPE.test(token)) return null;
   if (playlist.status === "removed") return null;
   return {
     title: playlist.title,

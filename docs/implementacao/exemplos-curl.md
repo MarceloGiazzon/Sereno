@@ -10,7 +10,7 @@ Roteiro para criar, editar e publicar uma playlist inteira só com `curl`, sem a
 - O passo 10 simula o tempo e exige o app com `SERENO_TEST_CLOCK=1 pnpm dev`; os outros passos funcionam com ou sem ela.
 - Os blocos abaixo formam **uma sessão só**: rode-os na ordem, no mesmo terminal, porque cada um usa as variáveis do anterior.
 
-O **token de edição** vem na URL (`/api/edit/<token>`) e é a única chave da playlist: quem o tem edita e apaga. Ele só aparece na resposta da criação (no banco fica o hash), então guarde-o. Token errado e playlist inexistente dão o mesmo `404`.
+O **token de edição** vem na URL (`/api/edit/<token>`) e é a única chave da playlist: quem o tem edita e apaga. Ele só aparece na resposta da criação (no banco fica o hash), então guarde-o. Token errado e playlist inexistente dão o mesmo `404`. Com uma conta (M9), o mesmo segmento aceita também o **id da playlist** junto com o cookie da sessão da dona (`/api/edit/<id>`); sem a sessão certa o id também dá `404`. Ver a seção 13.
 
 ## 1. Criar o rascunho
 
@@ -290,6 +290,38 @@ curl -sS -c "$JAR" -X POST "$BASE/api/auth/reset" -H "$JSON" -H "$IP" \
 curl -sS -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" -d "{\"email\":\"$EMAIL\",\"password\":\"$SENHA\"}" | jq -c .error.code   # a antiga: "INVALID_CREDENTIALS"
 ```
 
+**A playlist da conta (T124).** Com a sessão aberta, criar grava a conta como dona, e a playlist abre também pelo **id**, sem o link de edição. Continua no mesmo roteiro: o `$JAR` tem a sessão que o `reset` acima abriu.
+
+```bash
+# Criar logado: o link de edição vem do mesmo jeito (o plano B de quem perde a conta).
+CRIADA=$(curl -sS -b "$JAR" -X POST "$BASE/api/playlists" -H "$JSON" -H "$IP" -d '{"timezone":"UTC"}')
+TOKEN=$(echo "$CRIADA" | jq -r .editToken)
+ID=$(curl -sS "$BASE/api/edit/$TOKEN" | jq -r .playlist.id); echo "$ID"
+
+# Pelo id, com a sessão: abre, edita e a view diz que veio pela conta (e nunca traz o id da conta).
+curl -sS -b "$JAR" "$BASE/api/edit/$ID" | jq -c .access                  # {"via":"owner","owned":true,"canAttach":false}
+curl -sS -b "$JAR" -X PATCH "$BASE/api/edit/$ID" -H "$JSON" -H "$IP" -d '{"title":"Pela conta"}' | jq -c .playlist.title   # "Pela conta"
+
+# Sem a sessão, o id é 404, o mesmo de um id que não existe:
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/edit/$ID"                                     # 404
+curl -sS -o /dev/null -w '%{http_code}\n' -b "$JAR" "$BASE/api/edit/3f2b8c1e-5d4a-4e7b-9c0d-1a2b3c4d5e6f"   # 404
+
+# O link de edição continua valendo para quem o tem; com a sessão, a playlist já é da conta:
+curl -sS -b "$JAR" "$BASE/api/edit/$TOKEN" | jq -c .access               # {"via":"token","owned":true,"canAttach":false}
+```
+
+**Guardar na minha conta.** Uma playlist criada sem conta passa à conta da sessão com `POST /api/edit/<token>/attach`, só se ainda não tem dona. Sem sessão é `401`; de outra conta, `409`:
+
+```bash
+SEM_CONTA=$(curl -sS -X POST "$BASE/api/playlists" -H "$JSON" -H "$IP" -d '{"timezone":"UTC"}' | jq -r .editToken)
+curl -sS -b "$JAR" "$BASE/api/edit/$SEM_CONTA" | jq -c .access           # {"via":"token","owned":false,"canAttach":true}
+
+curl -sS -X POST "$BASE/api/edit/$SEM_CONTA/attach" -H "$IP" | jq -c .error.code        # "UNAUTHENTICATED" (sem a sessão)
+curl -sS -b "$JAR" -X POST "$BASE/api/edit/$SEM_CONTA/attach" -H "$IP" | jq -c .access   # {"via":"token","owned":true,"canAttach":false}
+curl -sS -b "$JAR" -X POST "$BASE/api/edit/$SEM_CONTA/attach" -H "$IP" | jq -c .access   # igual: a mesma conta de novo não muda nada
+curl -sS -b "$JAR" -X POST "$BASE/api/edit/$ID/attach" -H "$IP" -o /dev/null -w '%{http_code}\n'   # 404: quem já é dona não tem o que guardar
+```
+
 **A trava.** Dez senhas erradas seguidas travam a conta por 15 minutos, até para a senha certa (`429 ACCOUNT_LOCKED`, com `Retry-After` em segundos). O IP muda a cada tentativa só para não esbarrar no limite de 10 por 15 minutos de um IP:
 
 ```bash
@@ -322,7 +354,7 @@ Todo erro tem o mesmo formato, `{"error":{"code","message","details"}}`:
 
 | Situação | Resposta |
 |---|---|
-| Token errado ou playlist apagada | `404 NOT_FOUND` |
+| Token errado ou playlist apagada (ou o id da playlist sem a sessão da dona) | `404 NOT_FOUND` |
 | Corpo que não é JSON, campo desconhecido, texto longo demais, data impossível | `400 VALIDATION` (`details` aponta o campo) |
 | Convite errado | `403 INVITE_REQUIRED` |
 | Pedido de outro site (navegador) | `403 FORBIDDEN` |
@@ -338,6 +370,9 @@ Todo erro tem o mesmo formato, `{"error":{"code","message","details"}}`:
 | Dez senhas erradas seguidas | `429 ACCOUNT_LOCKED` com `Retry-After` (segundos) |
 | Token de e-mail vencido, usado ou desconhecido | `400 TOKEN_INVALID` |
 | Rota de conta sem SMTP configurado | `404 NOT_FOUND` |
+| Criar sem sessão numa instância com `CREATE_REQUIRES_ACCOUNT=1` | `403 ACCOUNT_REQUIRED` |
+| “Guardar na minha conta” sem sessão | `401 UNAUTHENTICATED` |
+| “Guardar na minha conta” de uma playlist que já é de outra conta | `409 LOCKED` |
 
 ```bash
 # Um erro de verdade, para ver o formato (e o cabeçalho):

@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-024 · O botão "+" de adicionar faixa não envia no celular emulado (390 px), mas Enter no campo envia
+
+- **Tarefa:** T124 (achado ao escrever `e2e/editor-owner.spec.ts`; **não** tem relação com a T124)
+- **Contexto:** num editor aberto a 390 px com `isMobile` e `hasTouch` do Playwright, `getByRole("button", { name: "Adicionar faixa" }).click()` e `.tap()` não enviam o formulário de `AddTrack.tsx`: nenhum `POST /tracks` sai, o campo fica com o link e o texto "Link do YouTube reconhecido." (nenhum erro). `press("Enter")` no campo envia normalmente, e com a janela larga (1000 px, sem emulação de celular) o clique funciona. Reproduzido com um token comum (`/nova`, sem conta) e sem nenhuma mudança do M9 no caminho. O botão fica na borda de baixo da tela (`y` de 796 a 844 de 844), e `elementFromPoint` no centro devolve o próprio ícone, ou seja, nada o cobre. **Causa:** `components.css` esconde a `.action-bar` (`display: none`) enquanto um campo de texto tem foco, porque o teclado está aberto; o `mousedown` no "+" tira o foco do campo, a barra (sticky, embaixo) volta e cobre o botão, que está na borda de baixo da tela, e o `click` cai na barra. Sem o teclado do celular de verdade (que encolhe a janela e empurra o "+" para cima), o emulador reproduz o problema.
+- **Dúvida:** num celular de verdade, com o teclado aberto, o "+" também falha? (Pelo que se vê, só se o "+" ficar na faixa de baixo da tela quando o teclado é fechado pelo toque.)
+- **Opções:** (a) conferir num aparelho real (Chrome Android e Safari iPhone) e, se falhar, esconder a barra por `visibility` com atraso ou ignorar o foco quando o `pointerdown` é num botão; (b) deixar como está, já que o teclado do celular tem "Ir"/Enter, que envia.
+- **Minha sugestão:** (a), em T133/T134 (passo com aparelhos reais). Se falhar, é um bug de quem cria no celular, justo o uso principal.
+- **Status:** aberta. Os E2E novos da T124 usam Enter no campo; os existentes que adicionam faixa rodam na janela larga.
+
 ### D-023 · Cadastrar de novo um e-mail ainda não verificado troca a senha: dá para "sequestrar" um cadastro em andamento
 
 - **Tarefa:** T119 (o plano, 12 · seções 7.3 e 8.1, manda assim)

@@ -1,3 +1,4 @@
+import { optionalUserId } from "@/server/auth/require";
 import { getNow } from "@/server/clock";
 import { handle } from "@/server/http/errors";
 import { json, readJson, rejectCrossSite } from "@/server/http/respond";
@@ -16,5 +17,8 @@ export const POST = handle(async (request: Request) => {
   rejectCrossSite(request);
   enforceLimit(limiters().createPlaylist, request.headers);
   const body = await readJson(request, createPlaylistBody);
-  return json(await createPlaylist(body, getNow(request.headers)), { status: 201 });
+  const now = getNow(request.headers);
+  // Com a sessão aberta a playlist nasce da conta; o link de edição vem na resposta do mesmo jeito.
+  const owner = await optionalUserId(request.headers, now);
+  return json(await createPlaylist(body, now, owner), { status: 201 });
 });

@@ -117,6 +117,8 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     deleteTrack: (id: string) => call(doFetch, track(id), "DELETE"),
     reorder: (trackIds: string[]) => call(doFetch, `${base}/tracks/order`, "PUT", { trackIds }),
     publish: () => call(doFetch, `${base}/publish`, "POST"),
+    /** “Guardar na minha conta” (M9): dá a playlist, aberta pelo link, à conta da sessão. */
+    attach: () => call(doFetch, `${base}/attach`, "POST"),
     /** Apaga a playlist e tudo que é dela (204). */
     deletePlaylist: () => callEmpty(doFetch, base, "DELETE"),
     /** Um rascunho novo com o conteúdo desta playlist (201 com o token da cópia, T73). */

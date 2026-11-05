@@ -363,6 +363,7 @@ describe("GET /api/edit/:token", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const view = await data(response);
     expect(Object.keys(view).sort()).toEqual([
+      "access",
       "allowShortDays",
       "limits",
       "playlist",

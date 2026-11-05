@@ -15,6 +15,7 @@ import { seedPlaylistFromJson } from "@/server/services/seed";
 import { POST as postDuplicate } from "./edit/[token]/duplicate/route";
 import { POST as postImport } from "./playlists/import/route";
 import { POST as postPlaylists } from "./playlists/route";
+import { tokenKey } from "@/server/http/editor-key";
 
 // Importar e duplicar (T73) pelas rotas, até o banco.
 
@@ -103,7 +104,7 @@ describe("POST /api/playlists/import", () => {
     expect(created.editUrl).toBe(`https://sereno.example.com/e/${created.editToken}`);
 
     expect((await playlistOf(created.editToken)).status).toBe("draft");
-    const { file } = await exportPlaylist(created.editToken);
+    const { file } = await exportPlaylist(tokenKey(created.editToken));
     expect(file).toEqual({ version: 1, ...source, dayLengthSeconds: 86400, theme: "sereno" });
   });
 
@@ -117,9 +118,9 @@ describe("POST /api/playlists/import", () => {
 
   it("o arquivo exportado volta igual (ida e volta pelas rotas)", async () => {
     const first = await data(await api.import({ file: source }));
-    const exported = (await exportPlaylist(first.editToken)).file;
+    const exported = (await exportPlaylist(tokenKey(first.editToken))).file;
     const second = await data(await api.import({ file: exported }));
-    expect((await exportPlaylist(second.editToken)).file).toEqual(exported);
+    expect((await exportPlaylist(tokenKey(second.editToken))).file).toEqual(exported);
   });
 
   it("um `publish: true` no arquivo não publica: importar sempre dá rascunho", async () => {
@@ -267,9 +268,9 @@ describe("POST /api/edit/:token/duplicate", () => {
     const copy = await playlistOf(created.editToken);
     expect(copy).toMatchObject({ status: "draft", title: "Doze canções (cópia)" });
     expect(copy.slug).not.toBe(original.slug);
-    const { file } = await exportPlaylist(created.editToken);
+    const { file } = await exportPlaylist(tokenKey(created.editToken));
     expect(file).toEqual({
-      ...(await exportPlaylist(original.editToken)).file,
+      ...(await exportPlaylist(tokenKey(original.editToken))).file,
       title: "Doze canções (cópia)",
     });
   });

@@ -5,7 +5,22 @@ import { ListenerScreen } from "@/components/listener/ListenerScreen";
 import { PreviewBar } from "@/components/listener/PreviewBar";
 
 // `headers()` só existe dentro de um pedido; o banco, só com o serviço de verdade (que tem o seu teste).
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
+vi.mock("@/server/clock", () => ({ getNow: () => new Date("2026-12-01T12:00:00Z") }));
+// A chave de edição vem do cookie da sessão e do banco: aqui só vale a forma do token, como nas outras camadas.
+vi.mock("@/server/http/editor-key", async () => {
+  const { HttpError } = await import("@/server/http/errors");
+  return {
+    resolveEditorKey: async (segment: string) => {
+      if (!/^[0-9a-zA-Z]{24}$/.test(segment))
+        throw new HttpError(404, "NOT_FOUND", "error.notFound");
+      return { kind: "token", token: segment, userId: null };
+    },
+  };
+});
 
 // A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
 vi.mock("@/app/_lib/session", () => ({
@@ -48,9 +63,12 @@ describe("/e/[token]/previa", () => {
   it("passa o token e o ?dia= ao serviço, sem tratar nada aqui", async () => {
     getPreview.mockResolvedValue({ kind: "ok", view, day: 3, days: 5 });
     await run(TOKEN, "3");
-    expect(getPreview).toHaveBeenCalledWith(TOKEN, "3");
+    expect(getPreview).toHaveBeenCalledWith({ kind: "token", token: TOKEN, userId: null }, "3");
     await run(TOKEN);
-    expect(getPreview).toHaveBeenLastCalledWith(TOKEN, undefined);
+    expect(getPreview).toHaveBeenLastCalledWith(
+      { kind: "token", token: TOKEN, userId: null },
+      undefined,
+    );
   });
 
   it("com a prévia: a página do ouvinte em modo prévia e a barra com o dia e o total do serviço", async () => {

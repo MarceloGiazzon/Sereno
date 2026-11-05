@@ -1,11 +1,12 @@
 import { firstReleaseAt, previewAt } from "../../core/calendar";
 import { db } from "../db/client";
+import type { EditorKey } from "../http/editor-key";
+import { HttpError } from "../http/errors";
 import * as notesRepo from "../repos/notes";
-import * as playlistsRepo from "../repos/playlists";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
-import { hashToken } from "../security/tokens";
 import { calendarConfigOf, toListenerView, type ListenerView } from "../views/listener";
+import { findPlaylist } from "./editor";
 import type { TrackText } from "../db/schema";
 
 /**
@@ -33,8 +34,11 @@ export function clampDay(requested: unknown, days: number): number {
  * a removida pela moderação não tem o que prever. É a mesma `toListenerView` do ouvinte: o criador
  * vê exatamente o que o ouvinte veria, sem hora própria nem campo a mais.
  */
-export async function getPreview(token: string, requestedDay: unknown): Promise<PreviewResult> {
-  const playlist = await playlistsRepo.findByEditTokenHash(db, hashToken(token));
+export async function getPreview(key: EditorKey, requestedDay: unknown): Promise<PreviewResult> {
+  const playlist = await findPlaylist(db, key).catch((error: unknown) => {
+    if (error instanceof HttpError && error.status === 404) return undefined;
+    throw error;
+  });
   if (!playlist || playlist.status === "removed") return { kind: "not-found" };
 
   const tracks = await tracksRepo.listByPlaylist(db, playlist.id);

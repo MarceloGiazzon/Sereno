@@ -13,6 +13,10 @@ vi.mock("@/server/services/editor", () => ({
   deletePlaylist: vi.fn(),
 }));
 
+vi.mock("@/server/http/editor-key", () => ({
+  editorKeyFrom: async (segment: string) => ({ kind: "token", token: segment, userId: null }),
+}));
+
 import { PATCH } from "./route";
 
 const patch = (body: unknown) =>

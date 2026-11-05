@@ -50,6 +50,16 @@ export interface EditorReply {
   createdAt: string; // ISO
 }
 
+/** Como este editor foi aberto e o que a conta da sessão pode fazer com a playlist (M9, 12 · 9.3). */
+export interface EditorAccess {
+  /** `token`: pelo link de edição; `owner`: pelo id da playlist com a sessão do dono. */
+  via: "token" | "owner";
+  /** A playlist tem dono e é a conta desta sessão. */
+  owned: boolean;
+  /** Há sessão, a playlist não tem dono e o editor foi aberto pelo token: mostra “Guardar na minha conta”. */
+  canAttach: boolean;
+}
+
 export interface EditorView {
   playlist: {
     id: string;
@@ -85,6 +95,7 @@ export interface EditorView {
   replies: { total: number; items: EditorReply[] };
   limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
+  access: EditorAccess;
 }
 
 export interface EditorInput {
@@ -102,6 +113,8 @@ export interface EditorInput {
   replies?: { items: Reply[]; total: number };
   /** `REPLIES_DISABLED=1`. */
   repliesBlocked?: boolean;
+  /** Sem ele: aberto pelo link, sem conta (o que valia antes do M9). */
+  access?: EditorAccess;
 }
 
 /** Quantas respostas a `EditorView` leva: ela volta a cada salvamento, e não pode crescer sem fim. */
@@ -247,6 +260,7 @@ export function toEditorView(input: EditorInput): EditorView {
     replies: repliesOf(input.replies, tracks),
     limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE, maxEpilogue: MAX_EPILOGUE },
     allowShortDays: input.allowShortDays,
+    access: input.access ?? { via: "token", owned: false, canAttach: false },
   };
 }
 

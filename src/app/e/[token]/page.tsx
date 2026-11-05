@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { editorKeyFromCookies } from "@/app/_lib/editor-key";
 import { currentAccount } from "@/app/_lib/session";
 import { Editor } from "@/components/editor/Editor";
 import { pickEditorMessages } from "@/components/editor/messages";
-import { EDIT_TOKEN_SHAPE } from "@/components/editor/myPlaylistsStore";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { createT, getDictionary, getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
@@ -32,13 +32,13 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function EditorPage({ params }: Props) {
   const { token } = await params;
-  // Um token fora do formato nunca vai ao banco (a API faz o mesmo).
-  if (!EDIT_TOKEN_SHAPE.test(token)) notFound();
+  // O segmento é o token do link ou o id da playlist com a sessão do dono; qualquer outra coisa é 404, sem ir ao banco.
+  const key = await editorKeyFromCookies(token);
 
   const requestHeaders = await headers();
   let view;
   try {
-    view = await getEditor(token, getNow(requestHeaders));
+    view = await getEditor(key, getNow(requestHeaders));
   } catch (error) {
     if (error instanceof HttpError && error.status === 404) notFound();
     throw error;

@@ -9,12 +9,14 @@ import { db } from "../db/client";
 import type { Playlist, Track, TrackText } from "../db/schema";
 import { env } from "../env";
 import {
+  accountRequired,
   gone,
   inviteRequired,
   limit,
   linkUnsupported,
   locked,
   notFound,
+  unauthenticated,
   validation,
 } from "../http/errors";
 import type {
@@ -23,6 +25,7 @@ import type {
   PlaylistPatch,
   TrackPatch,
 } from "../http/schemas";
+import type { EditorKey } from "../http/editor-key";
 import type { Executor } from "../repos/executor";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
@@ -68,18 +71,38 @@ const LOCKED_TRACK_FIELDS = ["title", "artist", "youtubeUrl", "spotifyUrl", "not
 
 // --- Carga e leitura ---
 
-/** Sem trava: para leituras e para o que vem antes da rede. */
-async function findPlaylist(x: Executor, token: string): Promise<Playlist> {
-  const playlist = await playlistsRepo.findByEditTokenHash(x, hashToken(token));
+/**
+ * Sem trava: para leituras e para o que vem antes da rede. A chave é o token de edição **ou** o id da playlist com a
+ * sessão do dono (`EditorKey`, D12): token errado, id que não existe e id de outra conta dão o mesmo 404.
+ */
+export async function findPlaylist(x: Executor, key: EditorKey): Promise<Playlist> {
+  const playlist =
+    key.kind === "token"
+      ? await playlistsRepo.findByEditTokenHash(x, hashToken(key.token))
+      : await playlistsRepo.findOwned(x, key.playlistId, key.userId);
   if (!playlist) throw notFound();
   return playlist;
 }
 
-/** Com trava, dentro de `db.transaction`. Token errado e token de outra playlist dão o mesmo 404. */
-async function lockPlaylist(x: Executor, token: string): Promise<Playlist> {
-  const playlist = await playlistsRepo.lockByEditTokenHash(x, hashToken(token));
+/** Com trava, dentro de `db.transaction`. Mesmo 404 de `findPlaylist`. */
+async function lockPlaylist(x: Executor, key: EditorKey): Promise<Playlist> {
+  const playlist =
+    key.kind === "token"
+      ? await playlistsRepo.lockByEditTokenHash(x, hashToken(key.token))
+      : await playlistsRepo.lockOwned(x, key.playlistId, key.userId);
   if (!playlist) throw notFound();
   return playlist;
+}
+
+/** Como este editor foi aberto e o que a conta da sessão pode fazer com a playlist (`EditorView.access`). */
+function accessOf(playlist: Playlist, key: EditorKey) {
+  return {
+    via: key.kind === "owner" ? ("owner" as const) : ("token" as const),
+    /** A playlist tem dono e é a conta desta sessão. */
+    owned: playlist.ownerUserId !== null && playlist.ownerUserId === key.userId,
+    /** Há sessão, a playlist não tem dono e o editor foi aberto pelo token: “Guardar na minha conta”. */
+    canAttach: key.kind === "token" && key.userId !== null && playlist.ownerUserId === null,
+  };
 }
 
 /** Só o `/admin` mexe numa playlist removida pela moderação: o criador a vê, mas não a muda. */
@@ -87,7 +110,12 @@ function assertNotRemoved(playlist: Playlist) {
   if (playlist.status === "removed") throw gone();
 }
 
-async function readView(x: Executor, playlist: Playlist, now: Date): Promise<EditorView> {
+async function readView(
+  x: Executor,
+  playlist: Playlist,
+  now: Date,
+  key: EditorKey,
+): Promise<EditorView> {
   const tracks = await tracksRepo.listByPlaylist(x, playlist.id);
   const ids = tracks.map((track) => track.id);
   const [notes, textRows, listenerStarts, replyItems, replyTotal] = await Promise.all([
@@ -110,6 +138,7 @@ async function readView(x: Executor, playlist: Playlist, now: Date): Promise<Edi
     allowShortDays: env().ALLOW_SHORT_DAYS,
     replies: { items: replyItems, total: replyTotal },
     repliesBlocked: env().REPLIES_DISABLED,
+    access: accessOf(playlist, key),
   });
 }
 
@@ -145,10 +174,21 @@ const firstFilled = (values: string[]) => values.find((value) => value !== "") ?
 
 // --- Playlist ---
 
+/**
+ * Com `CREATE_REQUIRES_ACCOUNT=1` só quem está logado cria (`ACCOUNT_REQUIRED`); logado, a playlist nasce **da conta**
+ * (`ownerUserId`) e o link de edição vem na resposta do mesmo jeito (o plano B de quem perde o acesso à conta).
+ * O código de convite da instância, se houver, continua sendo pedido de quem está logado (R26-10).
+ */
+export function assertMayCreate(ownerUserId: string | null): void {
+  if (env().CREATE_REQUIRES_ACCOUNT && ownerUserId === null) throw accountRequired();
+}
+
 export async function createPlaylist(
   input: CreatePlaylistInput,
   now: Date,
+  ownerUserId: string | null = null,
 ): Promise<{ editToken: string; editUrl: string }> {
+  assertMayCreate(ownerUserId);
   if (!checkInvite(input.inviteCode)) throw inviteRequired();
   const timezone = input.timezone ?? DEFAULT_TIMEZONE;
   if (!isValidTimezone(timezone)) throw validation("error.timezone");
@@ -161,6 +201,7 @@ export async function createPlaylist(
   await playlistsRepo.insert(db, {
     slug: makeSlug("rascunho", cryptoRandom),
     editTokenHash: hashToken(editToken),
+    ownerUserId,
     timezone,
     releaseTime: DEFAULT_RELEASE_TIME,
     startDate,
@@ -169,17 +210,17 @@ export async function createPlaylist(
   return { editToken, editUrl: `${env().publicUrl}/e/${editToken}` };
 }
 
-export async function getEditor(token: string, now: Date): Promise<EditorView> {
-  return readView(db, await findPlaylist(db, token), now);
+export async function getEditor(key: EditorKey, now: Date): Promise<EditorView> {
+  return readView(db, await findPlaylist(db, key), now, key);
 }
 
 export async function updatePlaylist(
-  token: string,
+  key: EditorKey,
   patch: PlaylistPatch,
   now: Date,
 ): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
 
     if (CALENDAR_FIELDS.some((field) => patch[field] !== undefined)) {
@@ -237,16 +278,16 @@ export async function updatePlaylist(
         ? await playlistsRepo.update(tx, playlist.id, values)
         : playlist;
     if (!updated) throw notFound();
-    return readView(tx, updated, now);
+    return readView(tx, updated, now, key);
   });
 }
 
-export async function publish(token: string, now: Date): Promise<EditorView> {
+export async function publish(key: EditorKey, now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     // Idempotente: publicar de novo não troca o slug nem a data.
-    if (playlist.status === "published") return readView(tx, playlist, now);
+    if (playlist.status === "published") return readView(tx, playlist, now, key);
 
     if (blank(playlist.title)) throw validation("error.publishTitle");
     if ((await tracksRepo.countByPlaylist(tx, playlist.id)) === 0) {
@@ -258,13 +299,13 @@ export async function publish(token: string, now: Date): Promise<EditorView> {
       publishedAt: now,
     });
     if (!published) throw notFound();
-    return readView(tx, published, now);
+    return readView(tx, published, now, key);
   });
 }
 
-export async function deletePlaylist(token: string): Promise<void> {
+export async function deletePlaylist(key: EditorKey): Promise<void> {
   await db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     await playlistsRepo.remove(tx, playlist.id);
   });
@@ -276,22 +317,22 @@ export async function deletePlaylist(token: string): Promise<void> {
  * Apaga uma resposta desta playlist; uma de outra playlist ou que já sumiu dá 404. Vale também na
  * playlist removida pela moderação: apagar o que quem ouve escreveu não muda nada que é público.
  */
-export async function deleteReply(token: string, replyId: string, now: Date): Promise<EditorView> {
+export async function deleteReply(key: EditorKey, replyId: string, now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     if (!UUID.test(replyId) || !(await repliesRepo.remove(tx, playlist.id, replyId))) {
       throw notFound();
     }
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
   });
 }
 
 /** Apaga todas as respostas da playlist (inclusive as que a view não chegou a mostrar). */
-export async function deleteAllReplies(token: string, now: Date): Promise<EditorView> {
+export async function deleteAllReplies(key: EditorKey, now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     await repliesRepo.removeAll(tx, playlist.id);
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
   });
 }
 
@@ -300,11 +341,11 @@ export async function deleteAllReplies(token: string, now: Date): Promise<Editor
 const limitReached = () => limit("error.trackLimit", { max: MAX_TRACKS });
 
 export async function addTrack(
-  token: string,
+  key: EditorKey,
   input: AddTrackInput,
   now: Date,
 ): Promise<EditorView> {
-  const draft = await findPlaylist(db, token);
+  const draft = await findPlaylist(db, key);
   assertNotRemoved(draft);
 
   // O que dá para recusar sem rede vem antes dela.
@@ -327,7 +368,7 @@ export async function addTrack(
   const spotify = resolved.find((link) => link.platform === "spotify");
 
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     // Reconferido com a linha travada: outro pedido pode ter enchido a playlist durante a rede.
     const count = await tracksRepo.countByPlaylist(tx, playlist.id);
@@ -348,7 +389,7 @@ export async function addTrack(
       linkStatus: "ok", // o oEmbed acabou de responder
       linkCheckedAt: now,
     });
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
   });
 }
 
@@ -405,7 +446,7 @@ async function requireOpenFields(
 }
 
 export async function updateTrack(
-  token: string,
+  key: EditorKey,
   trackId: string,
   patch: TrackPatch,
   now: Date,
@@ -413,7 +454,7 @@ export async function updateTrack(
   const edits: LinkEdits = {};
   if (!blank(patch.youtubeUrl) || !blank(patch.spotifyUrl)) {
     // Antes da rede e sem trava: token, faixa e regra de edição já podem recusar o pedido.
-    const early = await findPlaylist(db, token);
+    const early = await findPlaylist(db, key);
     assertNotRemoved(early);
     await requireOpenFields(db, early, trackId, patch, now);
 
@@ -428,7 +469,7 @@ export async function updateTrack(
   }
 
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     const track = await requireOpenFields(tx, playlist, trackId, patch, now);
 
@@ -436,7 +477,7 @@ export async function updateTrack(
     if (Object.keys(values).length > 0) await tracksRepo.update(tx, track.id, values);
     await saveNote(tx, playlist, track, patch.note, now);
     await saveTexts(tx, track, patch);
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
   });
 }
 
@@ -571,9 +612,9 @@ async function saveTexts(x: Executor, track: Track, patch: TrackPatch) {
   }
 }
 
-export async function deleteTrack(token: string, trackId: string, now: Date): Promise<EditorView> {
+export async function deleteTrack(key: EditorKey, trackId: string, now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     const track = await findTrack(tx, playlist, trackId);
     if (track.position <= (await lockedPrefix(tx, playlist, now))) {
@@ -585,7 +626,7 @@ export async function deleteTrack(token: string, trackId: string, now: Date): Pr
     }
     await tracksRepo.remove(tx, track.id);
     await tracksRepo.renumber(tx, playlist.id);
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
   });
 }
 
@@ -595,9 +636,9 @@ export async function deleteTrack(token: string, trackId: string, now: Date): Pr
  * as outras ocupam as seguintes. Incluir uma faixa em revelação é 409: mudá-la de lugar destravaria o
  * bilhete dela (D-021).
  */
-export async function reorderTracks(token: string, ids: string[], now: Date): Promise<EditorView> {
+export async function reorderTracks(key: EditorKey, ids: string[], now: Date): Promise<EditorView> {
   return db.transaction(async (tx) => {
-    const playlist = await lockPlaylist(tx, token);
+    const playlist = await lockPlaylist(tx, key);
     assertNotRemoved(playlist);
     const tracks = await tracksRepo.listByPlaylist(tx, playlist.id);
     const starts = await listenersRepo.listStarts(tx, playlist.id);
@@ -622,6 +663,24 @@ export async function reorderTracks(token: string, ids: string[], now: Date): Pr
       throw validation("error.reorderSet");
     }
     await tracksRepo.reorder(tx, playlist.id, [...stay.map((track) => track.id), ...ids]);
-    return readView(tx, playlist, now);
+    return readView(tx, playlist, now, key);
+  });
+}
+
+/**
+ * “Guardar na minha conta”: dá a playlist, aberta pelo **link de edição**, à conta da sessão. Só se ainda não tem dono:
+ * a mesma conta de novo não muda nada, e uma playlist que já é de outra conta dá 409 (`LOCKED`). Sem sessão, 401. O dono
+ * passa a abrir o editor por `/e/<id>` sem guardar o link.
+ */
+export async function attachPlaylist(key: EditorKey, now: Date): Promise<EditorView> {
+  if (key.kind !== "token") throw notFound(); // quem já é dono não precisa guardar nada
+  if (key.userId === null) throw unauthenticated();
+  const userId = key.userId;
+  return db.transaction(async (tx) => {
+    const playlist = await lockPlaylist(tx, key);
+    if (playlist.ownerUserId === userId) return readView(tx, playlist, now, key);
+    if (playlist.ownerUserId !== null) throw locked("error.ownedByOther");
+    const owned = (await playlistsRepo.setOwner(tx, playlist.id, userId)) ?? playlist;
+    return readView(tx, owned, now, key);
   });
 }

@@ -4,13 +4,13 @@ import { createT, type Locale, type MessageKey, type Translate } from "../../i18
 import { env } from "../env";
 import { gone, inviteRequired, validation } from "../http/errors";
 import { db } from "../db/client";
+import type { EditorKey } from "../http/editor-key";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
-import * as playlistsRepo from "../repos/playlists";
 import * as tracksRepo from "../repos/tracks";
 import { checkInvite } from "../security/invite";
-import { hashToken } from "../security/tokens";
 import { noteLockedUpTo } from "../views/editor";
+import { assertMayCreate, findPlaylist } from "./editor";
 import { exportPlaylist } from "./export";
 import { playlistFile, type PlaylistFile } from "./playlist-file";
 import { insertPlaylistFile, type InsertOptions, type StoredDraw } from "./seed";
@@ -96,14 +96,19 @@ async function create(file: PlaylistFile, now: Date, options?: InsertOptions): P
   return { editToken, editUrl: `${env().publicUrl}/e/${editToken}` };
 }
 
-/** `POST /api/playlists/import`. O convite vale como em `createPlaylist`. */
+/**
+ * `POST /api/playlists/import`. O convite vale como em `createPlaylist`; com a sessão aberta a playlist nasce da conta,
+ * e com `CREATE_REQUIRES_ACCOUNT=1` só se importa logado.
+ */
 export async function importPlaylist(
   input: { inviteCode?: string; file?: unknown },
   locale: Locale,
   now: Date,
+  ownerUserId: string | null = null,
 ): Promise<Created> {
+  assertMayCreate(ownerUserId);
   if (!checkInvite(input.inviteCode)) throw inviteRequired();
-  return create(parseFile(input.file, createT(locale)), now);
+  return create(parseFile(input.file, createT(locale)), now, { ownerUserId });
 }
 
 /** "Dezembro" vira "Dezembro (cópia)", cortando o título para caber nos 80 caracteres. */
@@ -121,8 +126,8 @@ export function copyTitle(title: string, t: Translate): string {
  * costuma ser divulgada ao mesmo público: um segundo sorteio do mesmo texto, comparado com o primeiro,
  * ajudaria a deduzir a ordem (D-021, T101). Os outros bilhetes sorteiam de novo, como a R-17 pede.
  */
-async function seenDraws(token: string, now: Date): Promise<Map<number, StoredDraw>> {
-  const playlist = await playlistsRepo.findByEditTokenHash(db, hashToken(token));
+async function seenDraws(key: EditorKey, now: Date): Promise<Map<number, StoredDraw>> {
+  const playlist = await findPlaylist(db, key).catch(() => undefined);
   if (!playlist) return new Map();
   const [tracks, starts] = await Promise.all([
     tracksRepo.listByPlaylist(db, playlist.id),
@@ -157,13 +162,19 @@ async function seenDraws(token: string, now: Date): Promise<Map<number, StoredDr
  * visto se revelando mantém o sorteio na cópia (T101); os demais sorteiam de novo.
  */
 export async function duplicatePlaylist(
-  token: string,
+  key: EditorKey,
   locale: Locale,
   now: Date,
 ): Promise<Created> {
-  const { status, file } = await exportPlaylist(token);
+  const { status, file } = await exportPlaylist(key);
   if (status === "removed") throw gone();
+  // A cópia nasce da conta de quem pediu (a sessão do pedido), mesmo que o editor tenha sido aberto pelo link.
+  const ownerUserId = key.userId;
+  assertMayCreate(ownerUserId);
   const t = createT(locale);
-  const draws = await seenDraws(token, now);
-  return create(parseFile({ ...file, title: copyTitle(file.title ?? "", t) }, t), now, { draws });
+  const draws = await seenDraws(key, now);
+  return create(parseFile({ ...file, title: copyTitle(file.title ?? "", t) }, t), now, {
+    draws,
+    ownerUserId,
+  });
 }

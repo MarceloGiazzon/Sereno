@@ -1,4 +1,5 @@
 import { getNow } from "@/server/clock";
+import { editorKeyFrom } from "@/server/http/editor-key";
 import { handle } from "@/server/http/errors";
 import { json, readJson, rejectCrossSite } from "@/server/http/respond";
 import { reorderBody } from "@/server/http/schemas";
@@ -13,6 +14,7 @@ type Context = { params: Promise<{ token: string }> };
 export const PUT = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
   const { token } = await params;
+  const key = await editorKeyFrom(token, request.headers, getNow(request.headers));
   const { trackIds } = await readJson(request, reorderBody);
-  return json(await reorderTracks(token, trackIds, getNow(request.headers)));
+  return json(await reorderTracks(key, trackIds, getNow(request.headers)));
 });
