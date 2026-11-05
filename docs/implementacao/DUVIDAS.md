@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-029 · Um ouvinte que já tinha cookie antes do convite não é adotado por ele
+
+- **Tarefa:** T131
+- **Contexto:** o convite guarda o ouvinte (`invites.listenerId`) só em `startListener`, quando a pessoa **começa** com o convite resgatado. Quem já tinha começado a playlist **antes** de abrir o convite (a playlist era aberta e passou a ser só para convidados, ou o link foi aberto antes do convite) tem um ouvinte no cookie `sereno_l_<slug>` e, como o cookie vem primeiro, continua vendo o dia dele nesse aparelho. O convite, porém, fica sem ouvinte: a mesma conta, em outro aparelho, vê a tela de começar e cria **outro** ouvinte (outro dia 1). Os dois aparelhos passam a mostrar dias diferentes.
+- **Dúvida:** o convite deve adotar o ouvinte do cookie quando é resgatado?
+- **Opções:** (a) deixar como está, que é o que o plano manda (o ouvinte vem do cookie e só `startListener` grava o convite); (b) `claimInvite` (e `POST /api/c/:code/claim`) recebe também o cookie do ouvinte do aparelho e, numa playlist do modo presente, grava `invites.listenerId` com ele, se o convite ainda não tem; (c) o mesmo na hora de carregar a página, quando o aparelho tem cookie e o convite não tem ouvinte (gravar num GET, que prefiro evitar).
+- **Minha sugestão:** (b). É pequena e cobre o caso real (o criador troca a playlist para só convidados depois de a pessoa já ter começado). Fica com você porque a rota de resgate passa a ler mais um cookie e o plano não prevê.
+- **Status:** aberta. A T131 seguiu a opção (a).
+
 ### D-028 · Abrir um segundo convite da mesma playlist no mesmo aparelho troca o cookie e deixa o primeiro sem dono utilizável
 
 - **Tarefa:** T128 (o plano, 12 · 11.6, manda assim)

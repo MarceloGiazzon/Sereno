@@ -1,8 +1,9 @@
 import { revealStartAt } from "../../core/calendar";
 import type { RevealPayload } from "../../core/reveal";
 import { db } from "../db/client";
-import type { Playlist, TrackText } from "../db/schema";
+import type { Invite, Playlist, TrackText } from "../db/schema";
 import { env } from "../env";
+import * as invitesRepo from "../repos/invites";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
@@ -71,7 +72,12 @@ export async function findRaw(slug: string): Promise<Raw> {
   return { playlist };
 }
 
-type Loaded = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" } | Forbidden;
+/** `invite` é o convite resgatado que deu a vez a quem pede, se houve um: o modo presente o segue (T131). */
+type Loaded =
+  | { playlist: Playlist; invite: Invite | null }
+  | { kind: "not-found" }
+  | { kind: "gone" }
+  | Forbidden;
 
 /**
  * Tudo o que age sobre a playlist (nota, começar, avisos, resposta, denúncia, feed, .ics). A ordem é a de 12 · 8.6:
@@ -85,15 +91,27 @@ export async function loadPlaylist(slug: string, who: ListenerWho = ANONYMOUS): 
   const access = await listenerAccess(db, found.playlist, who);
   if (!access.ok) return { kind: "forbidden" };
   if (found.playlist.status === "paused") return { kind: "not-found" };
-  return { playlist: found.playlist };
+  return { playlist: found.playlist, invite: access.invite };
 }
 
-/** O ouvinte do cookie, só no modo presente e só se for desta playlist. */
-export async function findListener(playlist: Playlist, token?: string | null) {
-  if (playlist.calendarMode !== "per_listener" || !token || !TOKEN_SHAPE.test(token)) {
-    return undefined;
+/**
+ * O ouvinte de quem pede, só no modo presente. Vem **primeiro** do cookie `sereno_l_<slug>` (só se for desta playlist); sem
+ * ele, do convite resgatado (`invite.listenerId`): quem abriu o convite com a conta começou num aparelho e continua no
+ * outro, no mesmo dia (12 · 5.3 e T131).
+ */
+export async function findListener(
+  playlist: Playlist,
+  token?: string | null,
+  invite?: Pick<Invite, "listenerId"> | null,
+) {
+  if (playlist.calendarMode !== "per_listener") return undefined;
+  if (token && TOKEN_SHAPE.test(token)) {
+    const own = await listenersRepo.findByTokenHash(db, playlist.id, hashToken(token));
+    if (own) return own;
   }
-  return listenersRepo.findByTokenHash(db, playlist.id, hashToken(token));
+  return invite?.listenerId
+    ? listenersRepo.findById(db, playlist.id, invite.listenerId)
+    : undefined;
 }
 
 async function loadView(
@@ -113,7 +131,7 @@ async function loadView(
   }
   if (playlist.status === "paused") return toPausedView(playlist);
 
-  const listener = await findListener(playlist, listenerToken);
+  const listener = await findListener(playlist, listenerToken, access.invite);
   const listenerStartedAt = listener ? listener.startedAt : null;
   const tracks = await tracksRepo.listByPlaylist(db, playlist.id);
 
@@ -220,16 +238,28 @@ export async function startListener(
 ): Promise<StartResult> {
   const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
-  const { playlist } = loaded;
+  const { playlist, invite } = loaded;
 
   if (playlist.calendarMode !== "per_listener") return { kind: "not-per-listener" };
-  if (await findListener(playlist, existingToken)) return { kind: "already-started" };
+  if (await findListener(playlist, existingToken, invite)) return { kind: "already-started" };
 
   const token = newToken();
-  await listenersRepo.insert(db, {
-    playlistId: playlist.id,
-    tokenHash: hashToken(token),
-    startedAt: now,
+  const startedListener = { playlistId: playlist.id, tokenHash: hashToken(token), startedAt: now };
+  if (!invite) {
+    await listenersRepo.insert(db, startedListener);
+    return { kind: "started", token };
+  }
+
+  // Com convite, o ouvinte fica no convite (`invites.listenerId`) para a conta seguir em outro aparelho. Dois aparelhos
+  // começando ao mesmo tempo passam um de cada vez, pela trava no convite: o segundo vê o ouvinte do primeiro e não
+  // cria outro.
+  return db.transaction(async (tx): Promise<StartResult> => {
+    const current = await invitesRepo.lockInPlaylist(tx, playlist.id, invite.id);
+    // Revogado entre o portão e a trava: o convite já não dá acesso.
+    if (current?.status !== "claimed") return { kind: "forbidden" };
+    if (current.listenerId) return { kind: "already-started" };
+    const created = await listenersRepo.insert(tx, startedListener);
+    await invitesRepo.update(tx, current.id, { listenerId: created.id, updatedAt: now });
+    return { kind: "started", token };
   });
-  return { kind: "started", token };
 }

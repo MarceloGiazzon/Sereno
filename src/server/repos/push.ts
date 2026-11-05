@@ -5,6 +5,8 @@ import type { Executor } from "./executor";
 export interface NewSubscription {
   playlistId: string;
   listenerId: string | null;
+  /** O convite resgatado pelo qual o aviso foi pedido (T131): revogar ou reabrir o convite apaga o aviso. */
+  inviteId?: string | null;
   endpoint: string;
   p256dh: string;
   auth: string;
@@ -27,6 +29,7 @@ export async function upsert(db: Executor, values: NewSubscription): Promise<voi
       target: [pushSubscriptions.playlistId, pushSubscriptions.endpoint],
       set: {
         listenerId: values.listenerId,
+        inviteId: values.inviteId ?? null,
         p256dh: values.p256dh,
         auth: values.auth,
         locale: values.locale,

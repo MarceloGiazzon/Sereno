@@ -35,12 +35,12 @@ export async function createReply(
 ): Promise<CreateReplyResult> {
   const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
-  const { playlist } = loaded;
+  const { playlist, invite } = loaded;
   if (!repliesOpen(playlist.repliesEnabled)) return { kind: "not-found" };
 
   let startedAt: Date | undefined;
   if (playlist.calendarMode === "per_listener") {
-    const listener = await findListener(playlist, listenerToken);
+    const listener = await findListener(playlist, listenerToken, invite);
     if (!listener) return { kind: "not-found" };
     startedAt = listener.startedAt;
   }

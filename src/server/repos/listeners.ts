@@ -21,6 +21,20 @@ export async function findByTokenHash(
   return row;
 }
 
+/** O ouvinte `id` **se** é desta playlist (o convite do modo presente aponta para ele, T131). */
+export async function findById(
+  db: Executor,
+  playlistId: string,
+  id: string,
+): Promise<Listener | undefined> {
+  const [row] = await db
+    .select()
+    .from(listeners)
+    .where(and(eq(listeners.playlistId, playlistId), eq(listeners.id, id)))
+    .limit(1);
+  return row;
+}
+
 export async function insert(db: Executor, values: NewListener): Promise<Listener> {
   const [row] = await db.insert(listeners).values(values).returning();
   return row!;

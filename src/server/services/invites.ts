@@ -72,8 +72,8 @@ export async function updateInviteLabel(
 }
 
 /**
- * Revoga: o convite deixa de valer, para quem ainda não abriu e para quem já abriu (que perde o acesso e os avisos).
- * Revogar de novo não faz nada.
+ * Revoga: o convite deixa de valer, para quem ainda não abriu e para quem já abriu (que perde o acesso e os avisos, e o
+ * convite solta o ouvinte do modo presente). Revogar de novo não faz nada.
  */
 export async function revokeInvite(
   key: EditorKey,
@@ -86,7 +86,11 @@ export async function revokeInvite(
     const invite = await invitesRepo.lockInPlaylist(tx, playlist.id, inviteId);
     if (!invite) throw notFound();
     if (invite.status !== "revoked") {
-      await invitesRepo.update(tx, invite.id, { status: "revoked", updatedAt: now });
+      await invitesRepo.update(tx, invite.id, {
+        status: "revoked",
+        listenerId: null,
+        updatedAt: now,
+      });
       await pushRepo.removeByInvite(tx, invite.id);
     }
     return readView(tx, playlist, now, key);

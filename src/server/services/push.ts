@@ -61,7 +61,8 @@ export type SubscribeResult =
   | { kind: "subscribed" };
 
 /**
- * Guarda a assinatura do aparelho e associa o ouvinte do cookie (modo presente). Começa a contar
+ * Guarda a assinatura do aparelho e associa o ouvinte (o do cookie, ou o do convite; modo presente) e o convite que deu a
+ * vez a quem assina, para revogá-lo ou reabri-lo apagar o aviso (R26-9). Começa a contar
  * dos avisos a partir das faixas que já chegaram: o passado não gera aviso. No modo presente, sem
  * ouvinte não há calendário para avisar: é `needs-start`. O mesmo aparelho pode assinar várias
  * playlists, e `locale` (a língua da interface agora) é a do aviso.
@@ -76,9 +77,9 @@ export async function subscribe(
 ): Promise<SubscribeResult> {
   const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
-  const { playlist } = loaded;
+  const { playlist, invite } = loaded;
 
-  const listener = await findListener(playlist, listenerToken);
+  const listener = await findListener(playlist, listenerToken, invite);
   if (playlist.calendarMode === "per_listener" && !listener) return { kind: "needs-start" };
 
   const trackCount = await tracksRepo.countByPlaylist(db, playlist.id);
@@ -94,6 +95,7 @@ export async function subscribe(
   await pushRepo.upsert(db, {
     playlistId: playlist.id,
     listenerId: listener?.id ?? null,
+    inviteId: invite?.id ?? null,
     endpoint: input.endpoint,
     p256dh: input.keys.p256dh,
     auth: input.keys.auth,

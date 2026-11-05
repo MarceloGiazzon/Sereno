@@ -401,6 +401,7 @@ Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só
 
 - Se a playlist não for `per_listener`, responde 400.
 - Se já houver um cookie válido, não faz nada.
+- **Com convite (M9, T131):** quem entra com um convite resgatado (a conta, ou o cookie do convite) tem o ouvinte **no convite** (`invites.listenerId`). Se o convite já tem ouvinte, responde `{ "ok": true }` sem criar outro e **sem cookie**: o aparelho segue o convite (o cookie do ouvinte, se existir, vem primeiro). Se não tem, cria o ouvinte e o grava no convite, numa transação com trava nele: dois aparelhos começando ao mesmo tempo criam um só. Um convite revogado no meio dá 403 `ACCESS_REQUIRED`.
 - Senão, cria o ouvinte (`token` de 24 caracteres base62; guarda o hash) e grava o cookie:
   - nome: `sereno_l_<slug>`;
   - atributos: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=31536000` e `Secure` quando `PUBLIC_URL` começa com `https`.
@@ -412,7 +413,7 @@ Este endpoint **nunca** devolve dados da música, e a ordem certa do bilhete só
   - `summary`: `t("ics.summary", { n, title })`, por exemplo "Sereno · faixa 5 de “Doze canções…”".
   - `description`: "Uma nova música chegou." mais a URL.
 - Cabeçalhos: `Content-Type: text/calendar; charset=utf-8` e `Content-Disposition: attachment; filename="sereno-<slug>.ics"`.
-- No modo presente, só funciona com o cookie (sem ele, devolve o calendário vazio com o nome).
+- No modo presente, só funciona com o ouvinte: o do cookie ou, com um convite resgatado, o do convite (sem nenhum, devolve o calendário vazio com o nome).
 - Com epílogo ainda por chegar (T77), um evento a mais no instante N+1: UID `<slug>-epilogo@sereno`, `summary` `t("ics.epilogueSummary", { title })`, sem o texto do epílogo.
 
 ### `GET /p/:slug/feed.xml`
