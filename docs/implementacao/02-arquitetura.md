@@ -24,7 +24,7 @@ Navegador ──HTTP──▶ Next.js (App Router, Node runtime)
 | Pasta | Pode importar | Não pode importar |
 |---|---|---|
 | `src/core/**` | `luxon`, `zod`, outros arquivos de `src/core` | `next`, `react`, `drizzle-orm`, `postgres`, `src/server`, `src/app`, `src/components`, `process.env` |
-| `src/server/**` | `src/core`, `drizzle-orm`, `postgres`, `web-push`, `zod`, `luxon` | `react`, `src/components`, `src/app` |
+| `src/server/**` | `src/core`, `drizzle-orm`, `postgres`, `web-push`, `nodemailer` (M9; usado em `src/server/mail/`), `zod`, `luxon` | `react`, `src/components`, `src/app` |
 | `src/components/**` | `src/core` (só funções puras como `links.targets`), `src/i18n`, tipos de `src/server/views` (**apenas `import type`**) | `src/server` em tempo de execução |
 | `src/app/**` | tudo | — |
 
@@ -148,7 +148,8 @@ O trecho acima é o desenho original. A configuração real (T71) pega também o
 | `web-push` | Envio de push (M2) | prod |
 | `chordsheetjs` | Cifras (M4) | prod |
 | `@vercel/queue` | Despertar no instante exato do aviso, só na Vercel (T62, D-020). O app só o usa quando `VERCEL=1` | prod |
-| `typescript`, `@types/node`, `@types/react`, `@types/luxon`, `@types/web-push` | Tipos | dev |
+| `nodemailer` | Enviar e-mail por SMTP (verificação de e-mail e nova senha), só quando a instância define `SMTP_URL` (M9, T117, [ADR 0005](../adr/0005-contas-opcionais-e-convites.md)) | prod |
+| `typescript`, `@types/node`, `@types/react`, `@types/luxon`, `@types/web-push`, `@types/nodemailer` | Tipos | dev |
 | `drizzle-kit` | Migrations | dev |
 | `eslint`, `eslint-config-next`, `typescript-eslint`, `prettier` | Qualidade | dev |
 | `vitest`, `fast-check`, `@vitest/coverage-v8` | Testes unitários | dev |
@@ -194,6 +195,15 @@ Lidas **somente** em `src/server/env.ts`, validadas com Zod na primeira chamada.
 | `INTERNAL_SCHEDULER` | não | `1` fora da Vercel, `0` na Vercel | Roda os jobs (push, revalidação) dentro do processo |
 | `CRON_SECRET` | não | — | A Vercel manda `Authorization: Bearer <CRON_SECRET>` para `/api/cron/*` |
 | `SERENO_TEST_CLOCK` | não | `0` | `1` aceita o cabeçalho `x-sereno-now` (somente se `NODE_ENV !== "production"`) |
+| `SMTP_URL` | não | vazio = sem cadastro por e-mail e senha | Servidor de e-mail, por exemplo `smtps://usuario:senha@smtp-relay.brevo.com:465` (M9). Vem sempre junto com `MAIL_FROM` |
+| `MAIL_FROM` | não | vazio | Remetente dos e-mails, por exemplo `Sereno <no-reply@seudominio.com>` (M9). Obrigatório junto com `SMTP_URL` |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | não | vazio = sem Google | Entrar com Google (M9). As duas juntas, ou nenhuma |
+| `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` | não | vazio = sem Facebook | Entrar com Facebook (M9). As duas juntas, ou nenhuma |
+| `CREATE_REQUIRES_ACCOUNT` | não | `0` | `1` só deixa criar playlist quem está logado (M9, R26-10) |
+| `SERENO_FAKE_MAIL` | não | `0` | **Só em dev e testes** (ignorada em produção): grava cada e-mail como JSON em `.sereno-mail/` em vez de enviar (M9) |
+| `SERENO_FAKE_OAUTH` | não | `0` | **Só em dev e testes** (ignorada em produção): Google e Facebook viram um provedor falso local (M9) |
+
+As variáveis do M9 (a partir de `SMTP_URL`) não entram no `schema` de referência abaixo; a T116 as acrescenta, com os pares validados (`SMTP_URL` com `MAIL_FROM`, `AUTH_GOOGLE_*`, `AUTH_FACEBOOK_*`). O detalhe de cada uma está em [12 · seção 6](12-contas-e-convites.md#6-variáveis-de-ambiente).
 
 ```ts
 // src/server/env.ts — referência

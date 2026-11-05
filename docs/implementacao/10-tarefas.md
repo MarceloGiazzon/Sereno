@@ -1104,3 +1104,36 @@ Escrito a partir da verificação completa de 2026-11-02, feita depois do M7: `p
 - **Estimativa:** 2 h.
 
 **🎯 M8 concluído: os bugs da revisão de 2026-11-02 estão corrigidos e a documentação conta o que o código faz.** Total estimado: ~33 h de 🤖 e ~30 min de 🧑 (o teclado do celular na T103).
+
+## M9 · Contas e convites (pedido da pessoa, 2026-11-05)
+
+O pedido da pessoa tem prioridade sobre o resto. O **plano inteiro** do M9 (decisões, modelo de dados, API, telas, código de referência, testes e as tarefas) está em [12 · Contas, publicação e convites](12-contas-e-convites.md); este arquivo só lista a ordem. **Leia o documento 12 inteiro uma vez antes da T113.** O que muda as regras do projeto (a ausência de contas da [ADR 0003](../adr/0003-so-links-zero-cadastro.md) e as regras 5 e 6 do [AGENTS.md](../../AGENTS.md)) é resolvido na T113, na [ADR 0005](../adr/0005-contas-opcionais-e-convites.md). As escolhas provisórias vão para a R-26 de [REVISOES.md](REVISOES.md).
+
+**Calendário:** o advento começa em 1/12 e o M9 mexe na página do ouvinte (o portão) e na chave do editor. Termine e publique o M9 **antes de 1/12**, ou deixe para depois de 25/12; entre 1 e 25/12, só correções. Uma playlist com audiência `link` e sem conta tem de se comportar exatamente como hoje, e nenhum teste atual pode ser apagado ou afrouxado. **Domínio:** escolha o endereço definitivo antes da T134 (os endereços de retorno do Google e do Facebook e os links dos e-mails ficam presos a ele).
+
+| Tarefa | O que é | Quem |
+|---|---|---|
+| [T113](12-contas-e-convites.md#t113--documentos-adr-0005-agents-e-escopo) | Documentos: ADR 0005, AGENTS e escopo | 🤖 |
+| [T114](12-contas-e-convites.md#t114--schema-e-migration-0008) | Schema e migration 0008 | 🤖 |
+| [T115](12-contas-e-convites.md#t115--núcleo-coreauth) | Núcleo: `core/auth` | 🤖 |
+| [T116](12-contas-e-convites.md#t116--senha-sessão-e-repositórios-de-conta) | Senha, sessão e repositórios de conta | 🤖 |
+| [T117](12-contas-e-convites.md#t117--e-mail-transporte-modelos-e-dicionários) | E-mail: transporte, modelos e dicionários | 🤖 |
+| [T118](12-contas-e-convites.md#t118--sessão-nas-páginas-e-no-cabeçalho) | Sessão nas páginas e no cabeçalho | 🤖 |
+| [T119](12-contas-e-convites.md#t119--cadastro-verificação-login-e-nova-senha-servidor) | Cadastro, verificação, login e nova senha (servidor) | 🤖 |
+| [T120](12-contas-e-convites.md#t120--telas-de-entrar-criar-conta-verificar-e-nova-senha) | Telas de entrar, criar conta, verificar e nova senha | 🤖 |
+| [T121](12-contas-e-convites.md#t121--entrar-com-google-e-o-provedor-falso) | Entrar com Google (e o provedor falso) | 🤖 |
+| [T122](12-contas-e-convites.md#t122--entrar-com-facebook) | Entrar com Facebook | 🤖 |
+| [T123](12-contas-e-convites.md#t123--a-página-conta) | A página Conta | 🤖 |
+| [T124](12-contas-e-convites.md#t124--dono-da-playlist-a-chave-de-edição) | Dono da playlist: a chave de edição | 🤖 |
+| [T125](12-contas-e-convites.md#t125--minhas-playlists-na-conta) | Minhas playlists na conta | 🤖 |
+| [T126](12-contas-e-convites.md#t126--despublicar-pausar-e-publicar-de-novo) | Despublicar (pausar) e publicar de novo | 🤖 |
+| [T127](12-contas-e-convites.md#t127--audiência-só-convidados-e-o-portão-do-ouvinte) | Audiência "só convidados" e o portão do ouvinte | 🤖 |
+| [T128](12-contas-e-convites.md#t128--convites-gerar-resgatar-revogar-e-reabrir-servidor-e-a-página-c) | Convites: gerar, resgatar, revogar e reabrir (servidor e a página `/c`) | 🤖 |
+| [T129](12-contas-e-convites.md#t129--convites-no-editor) | Convites no editor | 🤖 |
+| [T130](12-contas-e-convites.md#t130--recebidas-anexar-à-conta-e-listar) | Recebidas: anexar à conta e listar | 🤖 |
+| [T131](12-contas-e-convites.md#t131--modo-presente-e-avisos-com-convite) | Modo presente e avisos com convite | 🤖 |
+| [T132](12-contas-e-convites.md#t132--privacidade-documentos-e-checklist) | Privacidade, documentos e checklist | 🤖 |
+| [T133](12-contas-e-convites.md#t133--e2e-completo-e-revisão-de-segurança-do-m9) | E2E completo e revisão de segurança do M9 | 🤖 |
+| [T134](12-contas-e-convites.md#t134--chaves-smtp-e-teste-em-aparelhos-reais) | Chaves, SMTP e teste em aparelhos reais | 🧑 |
+
+Cada uma segue a definição de pronto do topo deste arquivo, mais `pnpm test:int` verde e `pnpm prettier --check src e2e` limpo (12 · seção 13). Uma tarefa por vez, na ordem da tabela.

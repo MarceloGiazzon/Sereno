@@ -1,6 +1,6 @@
 # ADR 0003 · Só links e zero cadastro
 
-- **Status:** aceita · 28/10/2026
+- **Status:** aceita · 28/10/2026 · em parte substituída pela [0005](0005-contas-opcionais-e-convites.md) (contas opcionais). Continua valendo: faixas são links, sem chave de terceiros obrigatória, e quem não quer conta não precisa de nenhuma.
 
 ## Contexto
 

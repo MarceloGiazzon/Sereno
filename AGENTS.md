@@ -6,6 +6,7 @@ Este arquivo vale para qualquer agente de IA (ou pessoa) que escreva código nes
 
 - **Plano de implementação:** [docs/implementacao/README.md](docs/implementacao/README.md). Comece por ele.
 - **Tarefas, em ordem:** [docs/implementacao/10-tarefas.md](docs/implementacao/10-tarefas.md)
+- **Contas e convites (M9, T113 a T134):** [docs/implementacao/12-contas-e-convites.md](docs/implementacao/12-contas-e-convites.md). É o plano inteiro do M9; leia-o uma vez antes da T113.
 - **Progresso:** [docs/implementacao/PROGRESSO.md](docs/implementacao/PROGRESSO.md), que você atualiza ao terminar cada tarefa
 - **Dúvidas:** [docs/implementacao/DUVIDAS.md](docs/implementacao/DUVIDAS.md), onde você registra o que não souber decidir
 - **Revisões da pessoa:** [docs/implementacao/REVISOES.md](docs/implementacao/REVISOES.md). Tudo que depende de uma pessoa, ou foi decidido provisoriamente para não parar, entra aí ao fechar a tarefa. Não espere a resposta: siga adiante com a decisão em vigor.
@@ -27,8 +28,8 @@ Este arquivo vale para qualquer agente de IA (ou pessoa) que escreva código nes
 2. **O tempo é decidido no servidor.** O cliente nunca decide se uma faixa foi liberada; ele só exibe o que o servidor mandou.
 3. **`src/core/` é puro.** Não importa `next`, `react`, banco, `fetch`, `process.env` nem `Date.now()` direto. Recebe `now` como parâmetro. O ESLint bloqueia esses imports.
 4. **Aleatoriedade de segurança vem de `crypto`.** Nunca use `Math.random()` para tokens, slugs ou embaralhamento real.
-5. **Zero chaves obrigatórias.** A única variável obrigatória é `DATABASE_URL`. Nenhuma funcionalidade pode exigir conta ou chave de API de terceiros.
-6. **Não adicione dependências** além das listadas em [02-arquitetura.md](docs/implementacao/02-arquitetura.md#dependências). Se achar que precisa, registre em `DUVIDAS.md`.
+5. **Zero chaves obrigatórias.** A única variável obrigatória é `DATABASE_URL`. Nenhuma funcionalidade **essencial** pode exigir conta ou chave de terceiros: criar, publicar, ouvir e convidar funcionam sem nada. Entrar com Google, Facebook ou e-mail e senha só aparece quando a instância configura as chaves ou o SMTP ([ADR 0005](docs/adr/0005-contas-opcionais-e-convites.md)).
+6. **Não adicione dependências** além das listadas em [02-arquitetura.md](docs/implementacao/02-arquitetura.md#dependências) (o M9 acrescentou `nodemailer`). Se achar que precisa, registre em `DUVIDAS.md`.
 7. **Sem Tailwind e sem biblioteca de componentes.** Use os CSS de `src/styles/`, portados do `mockup/`.
 8. **Textos da interface passam por `t()`** (`src/i18n/`), desde a primeira tela.
 

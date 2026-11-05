@@ -14,6 +14,7 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 | M6 · Temas | ✅ 2026-11-02 |
 | M7 · Celular, usabilidade e acabamento | ✅ 2026-11-02 |
 | M8 · Correções da revisão de 2026-11-02 | ✅ 2026-11-03 |
+| M9 · Contas e convites | 🟡 em andamento (T113 a T134; plano em [12](12-contas-e-convites.md)) |
 
 ## M0 · Fundação
 - [ ] T00 Spike de abertura de links 🧑 — data: · commit: · notas: parte 🤖 feita (`spikes/links.html` criado em 2026-10-28); passos 🧑 pendentes, ver D-001
@@ -137,3 +138,27 @@ Marque `[x]` ao concluir cada tarefa e preencha a data e o commit. Notas curtas 
 - [x] T110 O erro de um campo que travou não fica preso na tela — data: 2026-11-03 · commit: `T110: o erro de um campo que travou não fica preso na tela` · notas: achado da revisão do M8 (D-022): depois de um 409 a tela busca a faixa de novo e o campo vira `disabled`, então o erro nunca saía e o selo "Não salvou" ficava no lugar de "Liberada". `withoutLockedErrors` em `editor-state.ts` tira, na `view` nova e na recusa que chega depois dela, os erros de título, artista, links e bilhete (faixa liberada), do bilhete (em revelação) e de mover e remover (não se move). Letra, tradução e cifras seguem editáveis e guardam o erro. 4 testes em `editor-state.test.ts`; os 2 principais falham sem o conserto. Não rodado: o cenário num navegador (só o reducer).
 - [x] T111 A reserva do aviso conta do instante em que foi tomada — data: 2026-11-03 · commit: `T111: a reserva do aviso conta do instante em que foi tomada` · notas: item 2 da D-022. `notifyReleases(now, send?, elapsedMs = stopwatch())` soma ao `now` injetado o tempo decorrido (`performance.now`) antes de cada `claim`; sem isso, com lotes lentos, a reserva de 2 min nascia vencida e outra execução enviava de novo. Teste em `push.int.test.ts` (`elapsedMs` fixo em 130 s: a reserva vai até `now + 130 s + CLAIM_MS`); falha sem o conserto (01:02 em vez de 01:04:10). Verificado: `test:int` 510 de 510 antes dele, `push.int.test.ts` 50 de 50 depois.
 - [x] T112 O campo da resposta não muda durante o envio — data: 2026-11-03 · commit: `T112: o campo da resposta não muda durante o envio` · notas: item 7 da D-022. `ReplyForm`: o `textarea` fica `readOnly` enquanto envia (não `disabled`, que perderia o foco). `e2e/reply-form.spec.ts` (novo, 1 teste, ~8 s): segura o POST e confere botão `aria-disabled`/`aria-busy` com o foco, `disabled` falso, um só pedido apesar de clique forçado, Enter e Espaço, campo intacto depois de Ctrl+A e Backspace, e a mensagem de sucesso com o foco; falha sem o conserto (`readOnly` falso). O Playwright trata `aria-disabled` como não habilitado, então o clique no botão ocupado é `force`.
+
+## M9 · Contas e convites (pedido da pessoa, 2026-11-05)
+- [x] T113 Documentos: ADR 0005, AGENTS e escopo — data: 2026-11-05 · commit: `T113: documentos, ADR 0005, AGENTS e escopo` · notas: só documentos. ADR 0005 (D1 a D15, alternativas rejeitadas, consequências); ADR 0003 com o status "em parte substituída"; regras 5 e 6 do AGENTS.md reescritas como o plano manda, mais uma linha em "Onde está tudo" apontando para o 12; 01 (seção "Conta (opcional, M9)", variáveis opcionais, linha de autenticação, a tabela "Fora do escopo" sem contas e com a lista da seção 16, e uma linha de "Pausada" nas regras de edição); 02 (`nodemailer` e `@types/nodemailer`, as 7 variáveis novas, `nodemailer` na fronteira de `src/server`); 10 (seção M9 com a tabela T113 a T134 e os links para âncoras do 12); README (linha 12, marco M9, o "zero cadastro" e o glossário do link de edição, que diziam "não há contas"); R-26 em REVISOES. O próprio `12-contas-e-convites.md`, que estava sem commit, entra neste. **Desvios do plano:** (1) as duas frases do README e da linha de autenticação foram ajustadas além da lista da tarefa, porque ficariam dizendo o contrário do ADR; (2) o link `04-nucleo-de-dominio.md#43-calendário` de 01 já estava quebrado e foi corrigido. Os links (arquivo e âncora) dos 10 documentos tocados foram conferidos por um script; resta um quebrado que não é do M9: `10-tarefas.md` (T42) → `05-api.md#get-apipushkey--publickey-vapid-público-`. **Fora do commit** (não são do M9): `Ajude me escolher.txt` e `docs/PUBLICAR-NA-VERCEL.md`.
+- [ ] T114 Schema e migration 0008 — data: · commit: · notas: 
+- [ ] T115 Núcleo: `core/auth` — data: · commit: · notas: 
+- [ ] T116 Senha, sessão e repositórios de conta — data: · commit: · notas: 
+- [ ] T117 E-mail: transporte, modelos e dicionários — data: · commit: · notas: 
+- [ ] T118 Sessão nas páginas e no cabeçalho — data: · commit: · notas: 
+- [ ] T119 Cadastro, verificação, login e nova senha (servidor) — data: · commit: · notas: 
+- [ ] T120 Telas de entrar, criar conta, verificar e nova senha — data: · commit: · notas: 
+- [ ] T121 Entrar com Google (e o provedor falso) — data: · commit: · notas: 
+- [ ] T122 Entrar com Facebook — data: · commit: · notas: 
+- [ ] T123 A página Conta — data: · commit: · notas: 
+- [ ] T124 Dono da playlist: a chave de edição — data: · commit: · notas: 
+- [ ] T125 Minhas playlists na conta — data: · commit: · notas: 
+- [ ] T126 Despublicar (pausar) e publicar de novo — data: · commit: · notas: 
+- [ ] T127 Audiência "só convidados" e o portão do ouvinte — data: · commit: · notas: 
+- [ ] T128 Convites: gerar, resgatar, revogar e reabrir (servidor e a página `/c`) — data: · commit: · notas: 
+- [ ] T129 Convites no editor — data: · commit: · notas: 
+- [ ] T130 Recebidas: anexar à conta e listar — data: · commit: · notas: 
+- [ ] T131 Modo presente e avisos com convite — data: · commit: · notas: 
+- [ ] T132 Privacidade, documentos e checklist — data: · commit: · notas: 
+- [ ] T133 E2E completo e revisão de segurança do M9 — data: · commit: · notas: 
+- [ ] T134 Chaves, SMTP e teste em aparelhos reais 🧑 — data: · commit: · notas: 

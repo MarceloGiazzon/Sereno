@@ -8,7 +8,7 @@ Este conjunto de documentos descreve **como construir o Sereno do zero até o la
 - Quem recebe o link vê **uma faixa liberada por dia**.
 - O bilhete da próxima faixa aparece **embaralhado 24 h antes** e se organiza devagar, até ficar completo na hora da liberação.
 - O ouvinte toca a música **no app ou no navegador** (o Brave toca o YouTube com a tela bloqueada).
-- **Zero cadastro:** sem contas e sem chaves de API. Qualquer pessoa pode subir a própria instância.
+- **Zero cadastro obrigatório:** criar, publicar, ouvir e convidar funcionam sem conta e sem chaves de API. Qualquer pessoa pode subir a própria instância. A conta (e-mail e senha, Google, Facebook) é **opcional** desde o M9 e só aparece quando a instância configura as chaves ([ADR 0005](../adr/0005-contas-opcionais-e-convites.md)).
 
 ## Ordem de leitura
 
@@ -26,6 +26,7 @@ Este conjunto de documentos descreve **como construir o Sereno do zero até o la
 | 09 | [Infraestrutura e deploy](09-infra-e-deploy.md) | Tarefas T03, T05, T38 e T54 |
 | 10 | [Tarefas](10-tarefas.md) | **O roteiro.** Siga na ordem. |
 | 11 | [Spike de abertura de links](11-spike-links.md) | Tarefa T00 (feita com aparelhos reais por uma pessoa) |
+| 12 | [Contas e convites](12-contas-e-convites.md) | **Antes da T113.** O plano inteiro do M9 (T113 a T134); depois, a cada tarefa, as seções do "Ler antes" |
 | — | [PROGRESSO.md](PROGRESSO.md) | Atualize ao fim de cada tarefa |
 | — | [DUVIDAS.md](DUVIDAS.md) | Sempre que travar |
 | — | [REVISOES.md](REVISOES.md) | O que depende de uma pessoa ou foi decidido provisoriamente (sem bloquear) |
@@ -41,6 +42,7 @@ Este conjunto de documentos descreve **como construir o Sereno do zero até o la
 | **M2: retenção e conteúdo** | `.ics`, modo presente, push, letra e tradução, denúncia | T40–T46 | 17/01 |
 | **M3: qualidade e lançamento** | i18n pt/es/en, acessibilidade, E2E, guia de instalação | T50–T55 | 07/02 |
 | **M4: extras** | Cifras, reordenação por arrastar | T60–T61 | 21/02 |
+| **M9: contas e convites** | Conta opcional (e-mail e senha, Google, Facebook), despublicar, playlist só para convidados com convites de uso único | T113–T134 | **antes de 1/12**, ou depois de 25/12 (o advento mexe nas mesmas áreas) |
 
 A **rota do advento** (M1-advento) existe para que uma playlist real comece a rodar em 1º de dezembro. Nela, a playlist é criada a partir de um arquivo JSON (T39), e a tela de criação vem depois.
 
@@ -71,6 +73,6 @@ Se algo estiver ambíguo, registre em DUVIDAS.md e pare.
 | **Assentada (`settled`)** | Palavra que já está na posição final. |
 | **Calendário fixo** | Todos os ouvintes recebem a mesma faixa no mesmo dia. |
 | **Modo presente (`per_listener`)** | O dia 1 começa quando cada ouvinte abre a playlist pela primeira vez. |
-| **Link de edição** | URL secreta `/e/<token>`, a única forma de editar uma playlist (não há contas). |
+| **Link de edição** | URL secreta `/e/<token>`, a forma de editar uma playlist criada sem conta. Com conta (opcional, M9), o dono também edita por `/e/<id da playlist>`. |
 | **Instância** | Uma cópia do Sereno no ar, operada por alguém. |
 | **Spoiler** | Qualquer informação que permita saber a música antes da liberação. |
