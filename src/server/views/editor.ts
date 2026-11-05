@@ -54,7 +54,8 @@ export interface EditorView {
   playlist: {
     id: string;
     slug: string;
-    status: "draft" | "published" | "removed";
+    // T126: `paused` ainda vale como `published` nas regras abaixo.
+    status: "draft" | "published" | "paused" | "removed";
     title: string;
     description: string | null;
     creatorName: string | null;

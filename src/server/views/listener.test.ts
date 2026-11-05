@@ -31,6 +31,8 @@ const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   epilogue: null,
   repliesEnabled: false,
   theme: "sereno",
+  ownerUserId: null,
+  audience: "link",
   status: "published",
   publishedAt: new Date("2026-11-20T00:00:00Z"),
   removedAt: null,

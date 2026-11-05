@@ -12,6 +12,15 @@ playlists 1───* tracks 1───1 track_notes
     ├───* push_subscriptions ───? listeners
     └───* reports
 instance_settings          (chave-valor: chaves VAPID e o registro dos avisos, T65)
+
+M9 · contas e convites (migration 0008; veja "Contas e convites" abaixo)
+users 1───* auth_identities     (Google, Facebook)
+      ├───* sessions
+      ├───* email_tokens        (verificar o e-mail, nova senha)
+      ├───* playlists           (playlists.owner_user_id, nulo se criada sem conta)
+      └───* invites             (invites.claimed_user_id, quando resgatado por uma conta)
+playlists 1───* invites ───? listeners        (invites.listener_id, modo presente)
+push_subscriptions ───? invites               (push_subscriptions.invite_id)
 ```
 
 ## Schema completo (`src/server/db/schema.ts`)
@@ -27,7 +36,7 @@ import {
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 export const calendarMode = pgEnum("calendar_mode", ["fixed", "per_listener"]);
-export const playlistStatus = pgEnum("playlist_status", ["draft", "published", "removed"]);
+export const playlistStatus = pgEnum("playlist_status", ["draft", "published", "paused", "removed"]); // "paused": M9, T114
 export const linkStatus = pgEnum("link_status", ["unknown", "ok", "broken"]);
 export const textKind = pgEnum("text_kind", ["lyrics", "translation", "chords"]);
 export const reportReason = pgEnum("report_reason", ["copyright", "offensive", "spam", "other"]);
@@ -173,6 +182,36 @@ export type Listener = typeof listeners.$inferSelect;
 export type Reply = typeof replies.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 ```
+
+## Contas e convites (M9, migration 0008)
+
+O código vive em `src/server/db/schema.ts` (vale ele); a especificação completa, com o TypeScript de cada tabela, está em [12 · seção 5](12-contas-e-convites.md#5-modelo-de-dados). Resumo:
+
+| Tabela | Para quê | Chaves e restrições |
+|---|---|---|
+| `users` | Uma pessoa registrada: `email` (normalizado, nulo em conta do Facebook), `email_verified_at`, `password_hash` (`scrypt$…`, nulo se só entra por Google ou Facebook), `display_name` (até 60), `locale`, `failed_login_count`, `locked_until` | `users_email_uq` único (vários nulos); `check` do nome |
+| `auth_identities` | A ligação com o Google ou o Facebook: `provider`, `provider_user_id` (o `sub` ou o `id`, nunca o e-mail), `email` | `user_id` → `users` (cascade); único em `(provider, provider_user_id)` e em `(user_id, provider)` |
+| `sessions` | O "estar logado": só o `token_hash`, `last_seen_at`, `expires_at` | `user_id` → `users` (cascade); `token_hash` único |
+| `email_tokens` | Verificar o e-mail ou redefinir a senha: `kind` (`verify`, `reset`), `token_hash`, `expires_at`, `used_at` | `user_id` → `users` (cascade); `token_hash` único |
+| `invites` | Convite de uso único: `code` em texto (D11), `label`, `status` (`pending`, `claimed`, `revoked`), `claimed_at`, `claimed_user_id`, `claim_token_hash`, `listener_id` | `playlist_id` → `playlists` (cascade); `claimed_user_id` e `listener_id` com `set null`; `code` e `claim_token_hash` únicos; `check` do rótulo (até 60) |
+
+Colunas novas em tabelas que já existiam:
+
+| Tabela | Coluna | Detalhe |
+|---|---|---|
+| `playlists` | `owner_user_id` | `uuid` → `users`, `set null`; nulo se a playlist foi criada sem conta. Índice `playlists_owner_idx` |
+| `playlists` | `audience` | `link` (padrão, como era) ou `invite` (só convidados) |
+| `playlists` | `status` | ganha o valor `paused` (entre `published` e `removed`) |
+| `push_subscriptions` | `invite_id` | `uuid` → `invites`, `cascade`; o convite pelo qual o aviso foi pedido (T131) |
+
+Regras de integridade que o código garante (o banco não verifica):
+
+1. O e-mail é sempre gravado normalizado (`normalizeEmail`). Nunca como veio.
+2. Uma conta sem `password_hash` e sem nenhuma identidade não pode existir. Desligar o último método é recusado (409 `LOCKED`, `error.lastLoginMethod`).
+3. `invites.status = 'claimed'` implica `claimed_at` e `claim_token_hash` preenchidos. Reabrir zera os quatro campos de resgate (`claimed_at`, `claimed_user_id`, `claim_token_hash`, `listener_id`).
+4. Todo resgate roda numa transação com `SELECT … FOR UPDATE` no convite. Dois cliques ao mesmo tempo: um ganha, o outro recebe `INVITE_USED`.
+5. `playlists.status = 'paused'` só nasce de `published`. Publicar de novo leva a `published`. A moderação continua podendo levar qualquer status a `removed`; restaurar leva a `published`.
+6. Na migration, o valor `paused` do enum é criado com `ALTER TYPE … ADD VALUE`: nenhum `UPDATE` ou `DEFAULT` pode usá-lo na mesma transação.
 
 ## Cliente do banco (`src/server/db/client.ts`)
 

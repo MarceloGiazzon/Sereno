@@ -21,6 +21,8 @@ function playlist(n: number, over: Partial<Playlist> = {}): Playlist {
     epilogue: null,
     repliesEnabled: false,
     theme: "sereno",
+    ownerUserId: null,
+    audience: "link",
     status: "published",
     publishedAt: at(0),
     removedAt: null,

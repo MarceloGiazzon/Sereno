@@ -167,13 +167,14 @@ export function maxRevealStartedPosition(
  * No modo presente, só enquanto não há ouvinte.
  */
 export function calendarEditable(
-  status: "draft" | "published" | "removed",
+  status: "draft" | "published" | "paused" | "removed",
   cfg: CalendarConfig,
   trackCount: number,
   now: Date,
   listenerCount: number,
 ): boolean {
   if (status === "draft") return true;
+  // T126: `paused` trava como `published` (D7), porque quem já ouviu viu as faixas. Cai neste caminho.
   if (cfg.mode === "per_listener") return listenerCount === 0;
   return trackCount === 0 || maxRevealStartedPosition(cfg, trackCount, now, []) === 0;
 }
