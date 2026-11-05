@@ -322,6 +322,19 @@ curl -sS -b "$JAR" -X POST "$BASE/api/edit/$SEM_CONTA/attach" -H "$IP" | jq -c .
 curl -sS -b "$JAR" -X POST "$BASE/api/edit/$ID/attach" -H "$IP" -o /dev/null -w '%{http_code}\n'   # 404: quem já é dona não tem o que guardar
 ```
 
+**Minhas playlists e trazer as do aparelho (T125).** `GET /api/me/playlists` lista as da conta, a alterada por último primeiro. `POST /api/me/playlists/attach` traz as que o aparelho guardava só pelo link de edição: só ganha dono quem ainda não tem, e a resposta só diz quantas:
+
+```bash
+curl -sS -b "$JAR" "$BASE/api/me/playlists" | jq -c '{total: (.owned | length), primeira: .owned[0] | {status, title, trackCount, audience}, received}'
+# {"total":2,"primeira":{"status":"draft","title":"","trackCount":0,"audience":"link"},"received":[]}
+
+OUTRA=$(curl -sS -X POST "$BASE/api/playlists" -H "$JSON" -H "$IP" -d '{"timezone":"UTC"}' | jq -r .editToken)
+curl -sS -b "$JAR" -X POST "$BASE/api/me/playlists/attach" -H "$JSON" -H "$IP" \
+  -d "{\"editTokens\":[\"$OUTRA\",\"$OUTRA\",\"$TOKEN\",\"não é um token\",\"x\"]}"         # {"attached":1} (a $TOKEN já é da conta; o lixo e o repetido não contam)
+curl -sS -b "$JAR" "$BASE/api/me/playlists" | jq -c '.owned | length'                              # 3
+curl -sS -X POST "$BASE/api/me/playlists/attach" -H "$JSON" -H "$IP" -d '{"editTokens":[]}' | jq -c .error.code   # "UNAUTHENTICATED"
+```
+
 **A trava.** Dez senhas erradas seguidas travam a conta por 15 minutos, até para a senha certa (`429 ACCOUNT_LOCKED`, com `Retry-After` em segundos). O IP muda a cada tentativa só para não esbarrar no limite de 10 por 15 minutos de um IP:
 
 ```bash

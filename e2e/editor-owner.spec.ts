@@ -1,6 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { ORIGIN, createDraft, makeAccount } from "./account-helpers";
 import { removeAccount, removePlaylist } from "./helpers";
-import { waitForMailTo } from "./mail";
 
 // A chave do editor na conta (T124): logada, a pessoa abre `/e/<id da playlist>` sem link de edição e salva, publica e
 // pré-visualiza como sempre; e quem abriu pelo link, com a sessão, pode “Guardar na minha conta”.
@@ -9,8 +9,6 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 // Cadastro, página de editor compilada pelo `next dev` na primeira visita e publicação: passam dos 30 s padrão.
 test.setTimeout(90_000);
 
-const ORIGIN = "http://127.0.0.1:3000";
-const PASSWORD = "uma senha boa";
 const VIDEO = "Dono0000001";
 const emails: string[] = [];
 const tokens: string[] = [];
@@ -30,40 +28,6 @@ test.afterAll(async () => {
     await removePlaylist({ slug: "", editToken }).catch(() => undefined);
   for (const email of emails) await removeAccount(email);
 });
-
-/** Cadastra e confirma pela API: o contexto fica **com a sessão aberta**. */
-async function makeAccount(context: BrowserContext, email: string, ip: string) {
-  const headers = { "x-forwarded-for": ip, "content-type": "application/json" };
-  const before = Date.now();
-  const signup = await context.request.post(`${ORIGIN}/api/auth/signup`, {
-    headers,
-    data: { email, password: PASSWORD, displayName: "Dona" },
-  });
-  expect(signup.status()).toBe(202);
-  const mail = await waitForMailTo(email, { after: before });
-  const token = new URL(mail.link!).searchParams.get("token");
-  const verify = await context.request.post(`${ORIGIN}/api/auth/verify`, {
-    headers,
-    data: { token },
-  });
-  expect(verify.status()).toBe(200);
-}
-
-/** Cria um rascunho pela API (com a sessão do contexto, se houver) e devolve o token e o id. */
-async function createDraft(context: BrowserContext, ip: string) {
-  const created = await context.request.post(`${ORIGIN}/api/playlists`, {
-    headers: { "x-forwarded-for": ip, "content-type": "application/json" },
-    data: { timezone: "UTC" },
-  });
-  expect(created.status()).toBe(201);
-  const { editToken } = (await created.json()) as { editToken: string };
-  tokens.push(editToken);
-  const view = await context.request.get(`${ORIGIN}/api/edit/${editToken}`, {
-    headers: { "x-forwarded-for": ip },
-  });
-  const { playlist } = (await view.json()) as { playlist: { id: string } };
-  return { editToken, id: playlist.id };
-}
 
 /** O `next dev` hidrata tarde: um campo controlado preenchido antes disso volta a ficar vazio. */
 async function openEditor(page: Page, path: string) {
@@ -88,6 +52,7 @@ test("logada, /e/<id> salva, publica e pré-visualiza, sem link de edição na t
   await context.setExtraHTTPHeaders({ "x-forwarded-for": ip });
   await makeAccount(context, email, ip);
   const { id, editToken } = await createDraft(context, ip);
+  tokens.push(editToken);
 
   await openEditor(page, `/e/${id}`);
   await page.getByLabel("Título").fill("Pela conta");
@@ -150,6 +115,7 @@ test("“Guardar na minha conta”: do link de edição para a conta", async ({
   // A playlist nasce sem conta, num contexto à parte: só se tem o link.
   const anonymous = await browser.newContext();
   const created = await createDraft(anonymous, ip);
+  tokens.push(created.editToken);
   await anonymous.close();
 
   await context.setExtraHTTPHeaders({ "x-forwarded-for": ip });
@@ -192,6 +158,7 @@ test("sem sessão, o link de edição não oferece guardar", async ({ page, brow
   const { ip } = identity();
   const anonymous = await browser.newContext();
   const created = await createDraft(anonymous, ip);
+  tokens.push(created.editToken);
   await anonymous.close();
   await openEditor(page, `/e/${created.editToken}`);
   await expect(page.getByRole("button", { name: "Guardar na minha conta" })).toHaveCount(0);

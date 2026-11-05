@@ -10,9 +10,18 @@ vi.mock("next/headers", () => ({
 }));
 
 // A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
+let signedIn: { id: string; displayName: string } | null = null;
+let ownedRows: unknown[] = [];
 vi.mock("@/app/_lib/session", () => ({
-  currentAccount: async () => ({ account: null, authEnabled: false }),
+  currentAccount: async () => ({
+    account: signedIn ? { displayName: signedIn.displayName } : null,
+    authEnabled: false,
+  }),
+  currentUser: async () => signedIn,
 }));
+// A lista da conta vem do banco; estes testes são da página.
+vi.mock("@/server/db/client", () => ({ db: {} }));
+vi.mock("@/server/services/accounts", () => ({ listOwned: async () => ownedRows }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
 
 import Privacy, { dynamic, generateMetadata } from "./page";
@@ -20,6 +29,8 @@ import Home from "../page";
 
 beforeEach(() => {
   acceptLanguage = null;
+  signedIn = null;
+  ownedRows = [];
   vi.stubEnv("DATABASE_URL", "postgres://sereno:sereno@127.0.0.1:5432/sereno");
   vi.stubEnv("OPERATOR_NAME", undefined);
   vi.stubEnv("CONTACT_EMAIL", undefined);

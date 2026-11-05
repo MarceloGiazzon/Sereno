@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-025 · "Trazer do aparelho" oferece de novo um link que é de outra conta
+
+- **Tarefa:** T125
+- **Contexto:** o cartão "Trazer N playlists deste aparelho" lista o que `sereno-mine` guarda e a conta ainda não tem (pelo `slug`). `POST /api/me/playlists/attach` só dá dono a quem não tem, e **não diz quais links ficaram de fora** (de propósito: quem tem o link sabe que ele existe, mas a resposta não deve virar um teste de "de quem é este link"). Então um link do aparelho que já é de **outra conta** (ou de uma playlist apagada) volta a aparecer no cartão a cada visita a `/conta`, e o botão nunca o leva. Na visita em que se clicou, o cartão some e diz "As outras já são de outra conta, ou não existem mais, e ficam só neste aparelho".
+- **Dúvida:** vale lembrar os que ficaram de fora, para o cartão parar de oferecê-los?
+- **Opções:** (a) deixar como está (o caso é raro: exige um link de edição de uma playlist que depois foi dada a outra conta); (b) depois de trazer, comparar a lista nova da conta com os `slug` enviados e gravar os que não entraram numa chave `sereno-attach-skipped` do `localStorage`, que `pendingEntries` também ignora; (c) a API devolver os tokens que ficaram de fora (abre o teste "de quem é este link" para quem tem o link, o que só repete o que o `GET /api/edit/<token>` já responde).
+- **Minha sugestão:** (a) por ora; (b) se aparecer na prática. É uma mudança só em `AttachLocal.tsx` e `attach-local.ts`.
+- **Status:** aberta. A T125 seguiu a opção (a).
+
 ### D-024 · O botão "+" de adicionar faixa não envia no celular emulado (390 px), mas Enter no campo envia
 
 - **Tarefa:** T124 (achado ao escrever `e2e/editor-owner.spec.ts`; **não** tem relação com a T124)

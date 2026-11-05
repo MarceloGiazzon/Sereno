@@ -126,6 +126,8 @@ describe("dicionários", () => {
       "auth.show",
       "auth.signup.resending",
       "auth.verify.submitting",
+      "account.status.published",
+      "home.seeAll",
       "admin.noticesNext",
       "admin.noticesRun.wake",
       "admin.noticesStatus.late",

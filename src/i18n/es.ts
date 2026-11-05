@@ -774,4 +774,26 @@ export const messages: Dictionary = {
   "editor.attached": "Guardada en tu cuenta.",
   "editor.ownedHint": "Esta playlist está en tu cuenta. Para editar, entra en Cuenta.",
   "editor.ownedLink": "Ir a Cuenta",
+  "account.mineEmpty":
+    "Aún no tienes playlists en la cuenta. La que crees con la sesión abierta queda aquí, en cualquier dispositivo.",
+  "account.mineNew": "Nueva playlist",
+  "account.status.draft": "Borrador",
+  "account.status.published": "Publicada",
+  "account.status.paused": "En pausa",
+  "account.status.removed": "Eliminada",
+  "account.audienceInvite": "Solo invitados",
+  "account.attachLocal.titleOne": "Traer 1 playlist de este dispositivo",
+  "account.attachLocal.titleMany": "Traer {n} playlists de este dispositivo",
+  "account.attachLocal.body":
+    "Pasan a ser de tu cuenta y se abren en cualquier dispositivo. El enlace de edición de cada una sigue funcionando.",
+  "account.attachLocal.submit": "Traer a la cuenta",
+  "account.attachLocal.submitting": "Trayendo…",
+  "account.attachLocal.doneOne": "1 playlist pasó a tu cuenta.",
+  "account.attachLocal.doneMany": "{n} playlists pasaron a tu cuenta.",
+  "account.attachLocal.none":
+    "Ninguna pasó a tu cuenta: las de este dispositivo ya son de otra cuenta, o ya no existen.",
+  "account.attachLocal.skipped":
+    "Las demás ya son de otra cuenta, o ya no existen, y quedan solo en este dispositivo.",
+  "home.thisDevice": "En este dispositivo",
+  "home.seeAll": "Ver todas",
 };

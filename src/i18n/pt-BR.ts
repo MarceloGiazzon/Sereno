@@ -766,6 +766,28 @@ export const messages = {
   "editor.attached": "Guardada na sua conta.",
   "editor.ownedHint": "Esta playlist está na sua conta. Para editar, entre em Conta.",
   "editor.ownedLink": "Ir para Conta",
+  "account.mineEmpty":
+    "Você ainda não tem playlists na conta. A que você criar com a sessão aberta fica aqui, em qualquer aparelho.",
+  "account.mineNew": "Nova playlist",
+  "account.status.draft": "Rascunho",
+  "account.status.published": "Publicada",
+  "account.status.paused": "Pausada",
+  "account.status.removed": "Removida",
+  "account.audienceInvite": "Só convidados",
+  "account.attachLocal.titleOne": "Trazer 1 playlist deste aparelho",
+  "account.attachLocal.titleMany": "Trazer {n} playlists deste aparelho",
+  "account.attachLocal.body":
+    "Elas passam a ser da sua conta e abrem em qualquer aparelho. O link de edição de cada uma continua valendo.",
+  "account.attachLocal.submit": "Trazer para a conta",
+  "account.attachLocal.submitting": "Trazendo…",
+  "account.attachLocal.doneOne": "1 playlist foi para a sua conta.",
+  "account.attachLocal.doneMany": "{n} playlists foram para a sua conta.",
+  "account.attachLocal.none":
+    "Nenhuma foi para a sua conta: as deste aparelho já são de outra conta, ou não existem mais.",
+  "account.attachLocal.skipped":
+    "As outras já são de outra conta, ou não existem mais, e ficam só neste aparelho.",
+  "home.thisDevice": "Neste aparelho",
+  "home.seeAll": "Ver todas",
 } as const;
 
 export type MessageKey = keyof typeof messages;

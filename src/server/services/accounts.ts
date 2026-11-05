@@ -15,7 +15,8 @@ import {
   validation,
 } from "../http/errors";
 import type { SignupInput } from "../http/schemas";
-import { toAccountView, type AccountView } from "../views/account";
+import { toAccountView, toOwnedItem, type AccountView, type OwnedItem } from "../views/account";
+import { env } from "../env";
 import * as playlistsRepo from "../repos/playlists";
 import type { Mail } from "../mail/transport";
 import {
@@ -488,6 +489,33 @@ export async function readAccountView(x: Executor, user: User): Promise<AccountV
     playlistsRepo.countOwned(x, user.id),
   ]);
   return toAccountView({ user, identities, available: authMethods(), ownedPlaylists });
+}
+
+/** Quantos links de edição um pedido pode trazer do aparelho (a forma errada fica de fora). */
+export const MAX_ATTACH_TOKENS = 100;
+
+/** “Minhas playlists” da conta (12 · 9.2): rascunhos, publicadas, pausadas e removidas, a mais recente primeiro. */
+export async function listOwned(x: Executor, userId: string): Promise<OwnedItem[]> {
+  const rows = await playlistsRepo.listOwned(x, userId);
+  const baseUrl = env().publicUrl;
+  return rows.map((row) => toOwnedItem({ ...row, baseUrl }));
+}
+
+/**
+ * Traz para a conta as playlists que o aparelho guardava só pelo link de edição (`sereno-mine`). Só ganha dono quem
+ * ainda não tem; o que é de outra conta, não existe ou chega com a forma errada não conta nem avisa (a resposta não
+ * diz qual link é de quem). Devolve quantas passaram a ser desta conta.
+ */
+export async function attachPlaylists(
+  x: Executor,
+  userId: string,
+  editTokens: readonly string[],
+): Promise<number> {
+  const hashes = new Set<string>();
+  for (const token of editTokens.slice(0, MAX_ATTACH_TOKENS)) {
+    if (isToken(token)) hashes.add(hashToken(token));
+  }
+  return playlistsRepo.attachByTokenHashes(x, userId, [...hashes]);
 }
 
 /** Mudar o nome e a língua dos e-mails. Um corpo vazio não muda nada. */

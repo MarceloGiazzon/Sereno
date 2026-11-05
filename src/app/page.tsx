@@ -1,16 +1,22 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { currentAccount } from "@/app/_lib/session";
+import { currentAccount, currentUser } from "@/app/_lib/session";
+import { buildHomeAccount } from "@/components/home/home-account";
 import { MyPlaylists } from "@/components/home/MyPlaylists";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { stackGap } from "@/components/shared/css";
 import { createT, getLocale } from "@/i18n";
+import { db } from "@/server/db/client";
+import { listOwned } from "@/server/services/accounts";
 
 /** `/`: a ideia em uma frase, o botão de criar, os três passos e as playlists deste aparelho. */
 export default async function Home() {
   const t = createT(getLocale(await headers()));
   const header = await currentAccount();
+  // Quem entrou vê as playlists da conta (em qualquer aparelho); sem conta, só as deste aparelho, como sempre.
+  const user = await currentUser();
+  const account = buildHomeAccount(user ? await listOwned(db, user.id) : [], t);
 
   return (
     <>
@@ -51,6 +57,7 @@ export default async function Home() {
             draft: t("home.draft"),
             untitled: t("home.untitled"),
           }}
+          account={account}
         />
       </main>
       <AppFooter t={t} />

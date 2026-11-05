@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AuthIdentity, User } from "../db/schema";
-import { toAccountView } from "./account";
+import type { AuthIdentity, Playlist, User } from "../db/schema";
+import { toAccountView, toOwnedItem } from "./account";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 
@@ -117,5 +117,80 @@ describe("toAccountView", () => {
     expect(Object.keys(view.available).sort()).toEqual(["facebook", "google", "password"]);
     view.available.facebook = true;
     expect(available.facebook).toBe(false);
+  });
+});
+
+const playlist = (over: Partial<Playlist> = {}): Playlist => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  slug: "dezembro-k7qx9m2p",
+  editTokenHash: "EDIT_TOKEN_HASH_SEGREDO",
+  title: "Dezembro",
+  description: "DESCRICAO_SEGREDO",
+  creatorName: "Ana",
+  timezone: "UTC",
+  releaseTime: "00:00",
+  startDate: "2026-12-01",
+  calendarMode: "fixed",
+  dayLengthSeconds: 86_400,
+  epilogue: "EPILOGO_SEGREDO",
+  repliesEnabled: false,
+  theme: "sereno",
+  ownerUserId: "USER_ID_SEGREDO",
+  audience: "link",
+  status: "published",
+  publishedAt: NOW,
+  removedAt: null,
+  createdAt: NOW,
+  updatedAt: new Date("2026-12-01T10:30:00Z"),
+  ...over,
+});
+
+describe("toOwnedItem", () => {
+  const base = "https://sereno.example.com";
+
+  it("monta cada campo, e só os que a lista usa", () => {
+    expect(toOwnedItem({ playlist: playlist(), trackCount: 5, baseUrl: base })).toEqual({
+      id: "11111111-1111-4111-8111-111111111111",
+      slug: "dezembro-k7qx9m2p",
+      title: "Dezembro",
+      status: "published",
+      audience: "link",
+      publicUrl: "https://sereno.example.com/p/dezembro-k7qx9m2p",
+      trackCount: 5,
+      updatedAt: "2026-12-01T10:30:00.000Z",
+    });
+  });
+
+  it("nem o hash do token, nem o dono, nem o conteúdo saem", () => {
+    const text = JSON.stringify(
+      toOwnedItem({ playlist: playlist(), trackCount: 0, baseUrl: base }),
+    );
+    for (const secret of [
+      "EDIT_TOKEN_HASH",
+      "USER_ID_SEGREDO",
+      "DESCRICAO",
+      "EPILOGO",
+      "ownerUserId",
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("o endereço público só existe com página: publicada e pausada sim; rascunho e removida não", () => {
+    const url = (status: Playlist["status"]) =>
+      toOwnedItem({ playlist: playlist({ status }), trackCount: 0, baseUrl: base }).publicUrl;
+    expect(url("published")).toBe(`${base}/p/dezembro-k7qx9m2p`);
+    expect(url("paused")).toBe(`${base}/p/dezembro-k7qx9m2p`);
+    expect(url("draft")).toBeNull();
+    expect(url("removed")).toBeNull();
+  });
+
+  it("estado e audiência seguem a playlist", () => {
+    const item = toOwnedItem({
+      playlist: playlist({ status: "paused", audience: "invite", title: "" }),
+      trackCount: 2,
+      baseUrl: base,
+    });
+    expect(item).toMatchObject({ status: "paused", audience: "invite", title: "", trackCount: 2 });
   });
 });

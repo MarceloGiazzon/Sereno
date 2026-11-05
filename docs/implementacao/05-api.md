@@ -78,6 +78,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 | `POST /api/auth/signup`, `resend` e `forgot` (cada um) | 5 por hora |
 | `POST /api/auth/verify` e `reset` (cada um) | 20 por hora |
 | `POST /api/auth/login` | 10 por 15 minutos |
+| `POST /api/me/playlists/attach` | 20 por hora |
 
 Implementação: janela deslizante simples num `Map<string, number[]>` (timestamps), limpo a cada 10 minutos. Documente que, com várias réplicas, o limite é por réplica.
 
@@ -425,6 +426,38 @@ O plano completo está em [12 · seção 9.2](12-contas-e-convites.md#92-conta-e
 - **Sessão.** `Set-Cookie: sereno_session=<token>; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax` (mais `Secure` com `PUBLIC_URL` em https). Todo login e toda verificação abrem uma sessão **nova**; a nova senha derruba todas as outras da conta. Cada sessão que nasce também anexa à conta os convites dos cookies `sereno_i_*` do aparelho (T128 cria esses cookies).
 - **Trava.** 10 senhas erradas seguidas travam a conta por 15 minutos, **mesmo para a senha certa**; a trava vale entre réplicas porque está no banco. O contador zera num acerto e ao travar.
 - **Mesmo erro, mesmo tempo.** E-mail que não existe, e-mail sem forma de e-mail, conta que só entra por Google ou Facebook e senha errada dão o mesmo `401 INVALID_CREDENTIALS`, e as quatro gastam o tempo de uma conferência de senha.
+
+### Minha conta: `/api/me/*` (T123 e T125)
+
+Toda rota daqui exige a sessão (**401 `UNAUTHENTICATED`** sem ela) e funciona mesmo que a instância tenha desligado as formas de entrar depois. As que mudam algo recusam pedido de outro site (`403`) e só aceitam JSON. Resposta sempre com `Cache-Control: private, no-store`. O plano, com os tipos, está em [12 · seção 9.2](12-contas-e-convites.md#92-conta-e-autenticação).
+
+| Rota | Entrada | Saída |
+|---|---|---|
+| `GET /api/me` | — | `AccountView` (nome, e-mail, línguas, formas de entrar ligadas, `ownedPlaylists`; nunca o hash da senha, a trava nem ids) |
+| `PATCH /api/me` | `{ displayName?: 1..60, locale? }` | `AccountView` |
+| `POST /api/me/password` | `{ currentPassword?, newPassword: 8..128 }` | `AccountView` + sessão nova (as outras caem) |
+| `POST /api/me/email` | `{ email }` (conta sem e-mail) | `202` |
+| `DELETE /api/me/identities/:provider` | — | `AccountView`; `409` se for a última forma de entrar |
+| `POST /api/me/logout-all` | — | `204` |
+| `DELETE /api/me` | `{ confirm, deletePlaylists }` | `204` + cookie apagado |
+| `GET /api/me/playlists` | — | `{ owned: OwnedItem[], received: [] }` (T125; `received` chega na T130) |
+| `POST /api/me/playlists/attach` | `{ editTokens: string[] ≤100 }` | `{ attached: number }` (T125) |
+
+```ts
+type OwnedItem = {
+  id: string;                 // o editor abre em /e/<id>
+  slug: string;               // acréscimo ao plano: a página inicial não repete o que a conta já tem
+  title: string;              // "" num rascunho sem título
+  status: "draft" | "published" | "paused" | "removed";
+  audience: "link" | "invite";
+  publicUrl: string | null;   // só publicada ou pausada
+  trackCount: number;
+  updatedAt: string;
+};
+```
+
+- **`GET /api/me/playlists`** lista as playlists que a conta criou (as removidas pela moderação também: são dela), a alterada por último primeiro, **no máximo 200**. Não traz faixas, bilhetes, o hash do token nem o id da conta.
+- **`POST /api/me/playlists/attach`** traz para a conta as playlists cujos links de edição o aparelho guardava (`sereno-mine`). **Só ganha dono quem ainda não tem**: o que é de outra conta, não existe ou chega com a forma errada não conta, e a resposta **não diz quais** links ficaram de fora. Repetidos contam uma vez; só os 100 primeiros valem. Não muda `updated_at` (anexar não é editar). Mais de 100 itens, campo desconhecido ou item que não é texto: `400 VALIDATION`. Conta no limite de 20 por hora por IP (cada pedido testa até 100 links).
 
 ## Sistema
 

@@ -766,4 +766,26 @@ export const messages: Dictionary = {
   "editor.attached": "Saved to your account.",
   "editor.ownedHint": "This playlist is in your account. To edit it, go to Account.",
   "editor.ownedLink": "Go to Account",
+  "account.mineEmpty":
+    "You don't have playlists in your account yet. Any you create while signed in will be here, on any device.",
+  "account.mineNew": "New playlist",
+  "account.status.draft": "Draft",
+  "account.status.published": "Published",
+  "account.status.paused": "Paused",
+  "account.status.removed": "Removed",
+  "account.audienceInvite": "Guests only",
+  "account.attachLocal.titleOne": "Bring 1 playlist from this device",
+  "account.attachLocal.titleMany": "Bring {n} playlists from this device",
+  "account.attachLocal.body":
+    "They become part of your account and open on any device. Each edit link keeps working.",
+  "account.attachLocal.submit": "Bring to my account",
+  "account.attachLocal.submitting": "Bringing…",
+  "account.attachLocal.doneOne": "1 playlist moved to your account.",
+  "account.attachLocal.doneMany": "{n} playlists moved to your account.",
+  "account.attachLocal.none":
+    "None moved: the ones on this device already belong to another account, or no longer exist.",
+  "account.attachLocal.skipped":
+    "The others already belong to another account, or no longer exist, and stay only on this device.",
+  "home.thisDevice": "On this device",
+  "home.seeAll": "See all",
 };

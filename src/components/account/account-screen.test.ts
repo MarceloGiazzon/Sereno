@@ -5,7 +5,7 @@ import { createT } from "@/i18n";
 import { AccountScreen } from "./AccountScreen";
 import { confirmWhat } from "./DeleteAccount";
 import { accountLabels, accountNotice } from "./labels";
-import type { AccountView } from "./me-api";
+import type { AccountView, OwnedItem } from "./me-api";
 
 const t = createT("pt-BR");
 const view = (over: Partial<AccountView> = {}): AccountView => ({
@@ -19,15 +19,20 @@ const view = (over: Partial<AccountView> = {}): AccountView => ({
   ownedPlaylists: 3,
   ...over,
 });
-const render = (v: AccountView, notice: string | null = null, tr = t) =>
+const render = (v: AccountView, notice: string | null = null, tr = t, owned: OwnedItem[] = []) =>
   renderToStaticMarkup(
-    createElement(AccountScreen, { initial: v, labels: accountLabels(tr), notice }),
+    createElement(AccountScreen, {
+      initial: v,
+      initialOwned: owned,
+      labels: accountLabels(tr),
+      notice,
+    }),
   );
 
 describe("AccountScreen: as seções", () => {
   const html = render(view());
 
-  it("Minhas playlists e Recebidas (por enquanto “Em breve”), dados, formas de entrar, sessão e apagar", () => {
+  it("Minhas playlists, Recebidas (por enquanto “Em breve”), dados, formas de entrar, sessão e apagar", () => {
     for (const title of [
       "Minhas playlists",
       "Recebidas",
@@ -37,7 +42,7 @@ describe("AccountScreen: as seções", () => {
     ]) {
       expect(html).toContain(`>${title}</h2>`);
     }
-    expect(html.match(/Em breve\./g)).toHaveLength(2);
+    expect(html.match(/Em breve\./g)).toHaveLength(1);
     expect(html).toContain("Apagar a conta</button>");
   });
 
@@ -251,5 +256,59 @@ describe("accountNotice", () => {
     );
     expect(accountNotice("<script>alert(1)</script>", "google", t)).toBeNull();
     expect(accountNotice(undefined, undefined, t)).toBeNull();
+  });
+});
+
+describe("AccountScreen: Minhas playlists (T125)", () => {
+  const owned = (n: number, over: Partial<OwnedItem> = {}): OwnedItem => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    slug: `conta-${n}-aaaa1111`,
+    title: `Da conta ${n}`,
+    status: "draft",
+    audience: "link",
+    publicUrl: null,
+    trackCount: 0,
+    updatedAt: "2026-12-01T12:00:00.000Z",
+    ...over,
+  });
+  const section = (html: string) =>
+    html.match(/<section[^>]*aria-labelledby="account-mine"[\s\S]*?<\/section>/)![0];
+
+  it("sem playlists: o convite a criar a primeira, e o botão Nova playlist leva a /nova", () => {
+    const html = section(render(view()));
+    expect(html).toContain("Você ainda não tem playlists na conta.");
+    expect(html).not.toContain("<li");
+    expect(html).toMatch(/<a class="btn btn--primary" href="\/nova">Nova playlist<\/a>/);
+  });
+
+  it("com playlists: uma linha por playlist, editando por /e/<id>, e nenhum texto de lista vazia", () => {
+    const html = section(
+      render(view(), null, t, [
+        owned(1),
+        owned(2, {
+          status: "published",
+          publicUrl: "https://sereno.example.com/p/x",
+          trackCount: 4,
+        }),
+      ]),
+    );
+    expect(html.match(/<li /g)).toHaveLength(2);
+    expect(html).toContain(`href="/e/${owned(1).id}"`);
+    expect(html).toContain(`href="/e/${owned(2).id}"`);
+    expect(html).toContain("4 faixas");
+    expect(html).toContain('href="https://sereno.example.com/p/x"');
+    expect(html).not.toContain("Você ainda não tem playlists");
+    expect(html).toContain("Nova playlist");
+  });
+
+  it("“Trazer do aparelho” só existe no navegador (no servidor não há o que o aparelho guarda)", () => {
+    const html = render(view(), null, t, [owned(1)]);
+    expect(html).not.toContain("Trazer");
+    expect(html).not.toContain("deste aparelho");
+  });
+
+  it("nas três línguas", () => {
+    expect(section(render(view(), null, createT("es")))).toContain("Nueva playlist");
+    expect(section(render(view(), null, createT("en")))).toContain("New playlist");
   });
 });

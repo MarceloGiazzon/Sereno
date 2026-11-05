@@ -1,7 +1,7 @@
-import type { AccountView } from "@/server/views/account";
+import type { AccountView, OwnedItem } from "@/server/views/account";
 import { requestJson, type AuthResult } from "./auth-api";
 
-export type { AccountView };
+export type { AccountView, OwnedItem };
 
 // As chamadas da tela Conta a `/api/me/*` (12 · 9.2). Um sucesso de `GET`, `PATCH`, `POST /password` e `DELETE
 // /identities/:provider` traz a `AccountView`; o resto, só `{ ok }` ou nada.
@@ -45,3 +45,23 @@ export const deleteAccount = (
   input: { confirm: string; deletePlaylists: boolean },
   doFetch?: typeof fetch,
 ) => requestJson("DELETE", "/api/me", input, doFetch);
+
+/** A lista da conta de uma resposta de `GET /api/me/playlists`, ou `null` se ela não tem a forma esperada. */
+export function ownedOf(result: AuthResult): OwnedItem[] | null {
+  if (!result.ok || !Array.isArray(result.data.owned)) return null;
+  const ok = result.data.owned.every(
+    (item: unknown) =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as OwnedItem).id === "string" &&
+      typeof (item as OwnedItem).status === "string",
+  );
+  return ok ? (result.data.owned as OwnedItem[]) : null;
+}
+
+export const listMyPlaylists = (doFetch?: typeof fetch) =>
+  requestJson("GET", "/api/me/playlists", undefined, doFetch);
+
+/** Os links de edição que o aparelho guardava (`/e/<token>`), para virarem playlists da conta. */
+export const attachLocalPlaylists = (editTokens: string[], doFetch?: typeof fetch) =>
+  requestJson("POST", "/api/me/playlists/attach", { editTokens }, doFetch);

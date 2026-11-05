@@ -248,6 +248,14 @@ export const passwordChangeBody = z.strictObject({
 /** `POST /api/me/email`: só para conta sem e-mail. */
 export const addEmailBody = z.strictObject({ email: normalizedEmail });
 
+/**
+ * `POST /api/me/playlists/attach`: os links de edição que o aparelho tinha em “Minhas playlists”. Até 100; um item
+ * com a forma errada não derruba o lote (o serviço o ignora).
+ */
+export const attachPlaylistsBody = z.strictObject({
+  editTokens: z.array(z.string().max(100)).max(100),
+});
+
 /** `DELETE /api/me`: o que a pessoa digitou para confirmar, e se as playlists dela saem junto. */
 export const deleteAccountBody = z.strictObject({
   confirm: z.string().max(300),

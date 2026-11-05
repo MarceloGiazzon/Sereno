@@ -21,6 +21,7 @@ const ROUTES = [
   "/verificar-email",
   "/conta",
   "/api/me",
+  "/api/me/playlists",
 ];
 
 /**
@@ -38,6 +39,8 @@ const POST_ROUTES = [
   "/api/me/password",
   "/api/me/email",
   "/api/me/logout-all",
+  "/api/me/playlists/attach",
+  "/api/edit/aquecimento/attach",
 ];
 
 /** Rotas de DELETE (idem): sem sessão respondem 401, e é o bastante para compilar. */

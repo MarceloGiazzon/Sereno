@@ -1,5 +1,6 @@
 import type { TFunction } from "@/i18n";
 import type { PasswordLabels } from "./fields";
+import type { OwnedLabels } from "./OwnedList";
 
 // Os textos de cada tela de conta, tirados do dicionário no servidor (uma função `t` não atravessa a fronteira
 // servidor → cliente). Funções puras, para a página e o teste montarem o mesmo objeto.
@@ -104,8 +105,42 @@ export const resetLabels = (t: TFunction) => ({
 });
 export type ResetLabels = ReturnType<typeof resetLabels>;
 
+/** Os textos da lista de playlists da conta (a tela Conta e a página inicial). */
+export const ownedLabels = (t: TFunction): OwnedLabels => ({
+  edit: t("home.edit"),
+  open: t("home.open"),
+  editNamed: t("home.editNamed"),
+  openNamed: t("home.openNamed"),
+  untitled: t("home.untitled"),
+  status: {
+    draft: t("account.status.draft"),
+    published: t("account.status.published"),
+    paused: t("account.status.paused"),
+    removed: t("account.status.removed"),
+  },
+  inviteOnly: t("account.audienceInvite"),
+  trackOne: t("editor.trackCountOne"),
+  // `{n}` fica para quem desenha a linha.
+  trackMany: t("editor.trackCountMany", { n: "{n}" }),
+});
+
 export const accountLabels = (t: TFunction) => ({
   mine: t("account.mine"),
+  owned: ownedLabels(t),
+  mineEmpty: t("account.mineEmpty"),
+  mineNew: t("account.mineNew"),
+  attachLocal: {
+    // `{n}` fica para o cliente preencher.
+    titleOne: t("account.attachLocal.titleOne"),
+    titleMany: t("account.attachLocal.titleMany", { n: "{n}" }),
+    body: t("account.attachLocal.body"),
+    submit: t("account.attachLocal.submit"),
+    submitting: t("account.attachLocal.submitting"),
+    doneOne: t("account.attachLocal.doneOne"),
+    doneMany: t("account.attachLocal.doneMany", { n: "{n}" }),
+    none: t("account.attachLocal.none"),
+    skipped: t("account.attachLocal.skipped"),
+  },
   received: t("account.received"),
   soon: t("account.soon"),
   data: t("account.data"),

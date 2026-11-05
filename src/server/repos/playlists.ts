@@ -1,5 +1,5 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
-import { playlists, type Playlist } from "../db/schema";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { playlists, tracks, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
 export type NewPlaylist = typeof playlists.$inferInsert;
@@ -138,6 +138,50 @@ export async function countOwned(db: Executor, ownerUserId: string): Promise<num
     .from(playlists)
     .where(eq(playlists.ownerUserId, ownerUserId));
   return row?.n ?? 0;
+}
+
+/** O teto da lista da conta: ninguém tem tantas, e o que passa disso nem chega à tela. */
+export const MAX_OWNED_LIST = 200;
+
+/**
+ * As playlists da conta com o número de faixas de cada uma, a alterada por último primeiro (as removidas pela
+ * moderação também entram: são dela). Uma consulta só, sem trazer as faixas.
+ */
+export async function listOwned(
+  db: Executor,
+  ownerUserId: string,
+): Promise<Array<{ playlist: Playlist; trackCount: number }>> {
+  // Um `LEFT JOIN` com `GROUP BY` (o `id` é a chave primária, então as demais colunas vêm junto). Um subselect
+  // correlacionado perde o nome da tabela do `id` externo no Drizzle e conta as faixas de quem não é.
+  return db
+    .select({ playlist: playlists, trackCount: count(tracks.id) })
+    .from(playlists)
+    .leftJoin(tracks, eq(tracks.playlistId, playlists.id))
+    .where(eq(playlists.ownerUserId, ownerUserId))
+    .groupBy(playlists.id)
+    .orderBy(desc(playlists.updatedAt), desc(playlists.createdAt))
+    .limit(MAX_OWNED_LIST);
+}
+
+/**
+ * Dá à conta as playlists com estes hashes de token **que ainda não têm dono** (`owner_user_id IS NULL`): uma que é de
+ * outra conta, ou que não existe, simplesmente não entra na conta. Não mexe em `updatedAt` (anexar não é editar).
+ * Devolve quantas mudaram de dono.
+ */
+export async function attachByTokenHashes(
+  db: Executor,
+  ownerUserId: string,
+  editTokenHashes: readonly string[],
+): Promise<number> {
+  if (editTokenHashes.length === 0) return 0;
+  const rows = await db
+    .update(playlists)
+    .set({ ownerUserId })
+    .where(
+      and(inArray(playlists.editTokenHash, [...editTokenHashes]), isNull(playlists.ownerUserId)),
+    )
+    .returning({ id: playlists.id });
+  return rows.length;
 }
 
 /** Apaga todas as playlists da conta (apagar a conta, R26-6). Devolve quantas. */

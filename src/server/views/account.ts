@@ -1,4 +1,4 @@
-import type { AuthIdentity, User } from "../db/schema";
+import type { AuthIdentity, Playlist, User } from "../db/schema";
 
 // O que a tela Conta recebe (12 · seção 9.2). Montado campo a campo: **nunca** o objeto `User` inteiro (o hash da
 // senha, a trava de login e os ids ficam no servidor).
@@ -17,6 +17,43 @@ export type AccountView = {
   /** Quantas playlists esta conta criou: a pergunta de “apagar a conta” diz o número (R26-6). */
   ownedPlaylists: number;
 };
+
+/**
+ * Uma playlist da conta na lista “Minhas playlists” (12 · seção 9.2). O editor abre em `/e/<id>`. Só o que a lista
+ * mostra: nada do conteúdo (faixas, bilhetes) nem o hash do token de edição. `slug` é um acréscimo ao plano: a página
+ * inicial o usa para não repetir em “Neste aparelho” o que a conta já tem.
+ */
+export type OwnedItem = {
+  id: string;
+  slug: string;
+  /** Vazio num rascunho sem título. */
+  title: string;
+  status: Playlist["status"];
+  audience: Playlist["audience"];
+  /** Só publicada ou pausada tem endereço público. */
+  publicUrl: string | null;
+  trackCount: number;
+  updatedAt: string;
+};
+
+export function toOwnedItem(input: {
+  playlist: Playlist;
+  trackCount: number;
+  baseUrl: string;
+}): OwnedItem {
+  const { playlist } = input;
+  const hasPage = playlist.status === "published" || playlist.status === "paused";
+  return {
+    id: playlist.id,
+    slug: playlist.slug,
+    title: playlist.title,
+    status: playlist.status,
+    audience: playlist.audience,
+    publicUrl: hasPage ? `${input.baseUrl}/p/${playlist.slug}` : null,
+    trackCount: input.trackCount,
+    updatedAt: playlist.updatedAt.toISOString(),
+  };
+}
 
 const LOCALES: readonly string[] = ["pt-BR", "es", "en"];
 

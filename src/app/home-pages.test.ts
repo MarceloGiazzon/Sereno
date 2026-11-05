@@ -10,9 +10,18 @@ vi.mock("next/headers", () => ({
 }));
 
 // A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
+let signedIn: { id: string; displayName: string } | null = null;
+let ownedRows: unknown[] = [];
 vi.mock("@/app/_lib/session", () => ({
-  currentAccount: async () => ({ account: null, authEnabled: false }),
+  currentAccount: async () => ({
+    account: signedIn ? { displayName: signedIn.displayName } : null,
+    authEnabled: false,
+  }),
+  currentUser: async () => signedIn,
 }));
+// A lista da conta vem do banco; estes testes são da página.
+vi.mock("@/server/db/client", () => ({ db: {} }));
+vi.mock("@/server/services/accounts", () => ({ listOwned: async () => ownedRows }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
 
 import Home from "./page";
@@ -22,6 +31,8 @@ const INVITE = "segredo-da-casa-9f3k";
 
 beforeEach(() => {
   acceptLanguage = null;
+  signedIn = null;
+  ownedRows = [];
   vi.stubEnv("DATABASE_URL", "postgres://sereno:sereno@127.0.0.1:5432/sereno");
   vi.stubEnv("CREATOR_INVITE_CODE", undefined);
   resetEnvForTests();
@@ -49,6 +60,59 @@ describe("página inicial", () => {
     const html = await render(Home);
     expect(html).not.toContain("mine-title");
     expect(html).not.toContain("Minhas playlists neste aparelho");
+  });
+
+  describe("quem entrou (M9, T125)", () => {
+    const row = (n: number, over: Record<string, unknown> = {}) => ({
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      slug: `conta-${n}-aaaa1111`,
+      title: `Da conta ${n}`,
+      status: "published",
+      audience: "link",
+      publicUrl: `https://sereno.example.com/p/conta-${n}-aaaa1111`,
+      trackCount: n,
+      updatedAt: "2026-12-01T12:00:00.000Z",
+      ...over,
+    });
+    const enter = () => {
+      signedIn = { id: "u1", displayName: "Ana" };
+    };
+
+    it("as playlists da conta aparecem na página, editando por /e/<id>", async () => {
+      enter();
+      ownedRows = [row(1), row(2, { status: "draft", publicUrl: null })];
+      const html = await render(Home);
+      expect(html).toContain('id="owned-title"');
+      expect(html).toContain("<strong>Da conta 1</strong>");
+      expect(html).toContain('href="/e/00000000-0000-4000-8000-000000000001"');
+      expect(html).toContain('href="/e/00000000-0000-4000-8000-000000000002"');
+      expect(html).not.toContain("Ver todas");
+    });
+
+    it("mostra as 5 mais recentes e leva as outras a “Ver todas (N)” em /conta", async () => {
+      enter();
+      ownedRows = Array.from({ length: 8 }, (_, i) => row(i + 1));
+      const html = await render(Home);
+      expect(html.match(/Da conta \d<\/strong>/g)).toHaveLength(5);
+      expect(html).toContain("Da conta 5</strong>");
+      expect(html).not.toContain("Da conta 6</strong>");
+      expect(html).toMatch(/href="\/conta">Ver todas \(8\)<\/a>/);
+    });
+
+    it("conta sem playlists: a página é a de sempre, sem a seção da conta", async () => {
+      enter();
+      ownedRows = [];
+      const html = await render(Home);
+      expect(html).not.toContain("owned-title");
+      expect(html).not.toContain("Ver todas");
+    });
+
+    it("sem sessão a lista da conta nem é pedida", async () => {
+      ownedRows = [row(1)];
+      const html = await render(Home);
+      expect(html).not.toContain("owned-title");
+      expect(html).not.toContain("Da conta 1");
+    });
   });
 
   it("tem o cabeçalho e o rodapé do app", async () => {

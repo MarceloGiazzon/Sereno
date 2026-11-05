@@ -307,6 +307,8 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 - `.display` com `home.title`, uma frase de apoio e um botão `.btn--primary` "Criar playlist".
 - **"Como funciona"**, em 3 passos curtos: cole os links, escreva os bilhetes, mande o link.
 - **"Minhas playlists neste aparelho"** (cliente): lista `sereno-mine` com o título e os links "Editar" e "Abrir". Se estiver vazia, não mostra a seção.
+- **Quem entrou (M9, T125):** com playlists na conta, "Minhas playlists" lê da **conta** (`OwnedList`: título, selo do estado, faixas, "Editar" em `/e/<id>` e "Abrir"; as 5 mais recentes, e "Ver todas (N)" leva a `/conta` quando há mais). O bloco do aparelho vira **"Neste aparelho"** e só mostra o que a conta ainda não tem (comparado pelo `slug`; uma entrada sem `slug` fica). Conta sem playlists: a página é a de sempre.
+- **`/conta` · Minhas playlists (T125):** a mesma `OwnedList` com todas as da conta (até 200), o botão "Nova playlist" (leva a `/nova`; criar logado já grava a conta como dona) e, só no navegador, o cartão **"Trazer N playlists deste aparelho"** (`AttachLocal`): as de `sereno-mine` que a conta ainda não tem, mandadas a `POST /api/me/playlists/attach`. Diz quantas foram e, se sobraram, que "ficam só neste aparelho"; o cartão não volta com o que já foi mandado nesta visita.
 - `AppFooter`.
 
 ---
