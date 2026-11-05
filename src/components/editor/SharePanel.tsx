@@ -1,35 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { Icon } from "../icons/Icon";
-import { subscribeNever } from "../shared/browser";
 import { CopyButton } from "../shared/CopyButton";
 import { stackGap } from "../shared/css";
 import { useEditor } from "./EditorContext";
-
-/** "Enviar para mim": o menu de compartilhar do aparelho, onde existe. A pessoa envia o link de edição a si mesma. */
-function SendToMe({ url, label }: { url: string; label: string }) {
-  const canShare = useSyncExternalStore(
-    subscribeNever,
-    () => typeof navigator.share === "function",
-    () => false,
-  );
-  if (!canShare) return null;
-  return (
-    <button
-      className="btn btn--sm"
-      type="button"
-      onClick={() => {
-        // Fechar o menu sem enviar rejeita a promessa: não é erro.
-        navigator.share({ url }).catch(() => {});
-      }}
-    >
-      <Icon name="send" />
-      <span>{label}</span>
-    </button>
-  );
-}
+import { SendToMe } from "./SendToMe";
 
 /** Só existe depois de publicar: o link para quem vai ouvir e o link de edição, que é secreto. */
 export function SharePanel() {
@@ -61,6 +37,11 @@ export function SharePanel() {
             <CopyButton text={publicUrl} labels={labels} className="btn" />
           </div>
           <p className="field__hint">{t("editor.publicLinkHint")}</p>
+          {state.view.playlist.audience === "invite" ? (
+            <p className="field__hint" role="note">
+              {t("editor.shareInviteOnly")}
+            </p>
+          ) : null}
         </div>
 
         {owner ? (

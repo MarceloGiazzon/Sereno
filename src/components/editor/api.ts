@@ -119,6 +119,18 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     publish: () => call(doFetch, `${base}/publish`, "POST"),
     /** Despublicar é pausar (M9, D7); `publish` publica de novo uma pausada, no mesmo endereço. */
     unpublish: () => call(doFetch, `${base}/unpublish`, "POST"),
+    /** Gera convites (M9, T128): `{ labels }` (um por nome) ou `{ count }` (sem nome), de 1 a 50. */
+    generateInvites: (body: { labels: string[] } | { count: number }) =>
+      call(doFetch, `${base}/invites`, "POST", body),
+    /** Muda o “para quem” de um convite. */
+    labelInvite: (id: string, label: string) =>
+      call(doFetch, `${base}/invites/${encodeURIComponent(id)}`, "PATCH", { label }),
+    /** O convite deixa de valer, também para quem já abriu. */
+    revokeInvite: (id: string) =>
+      call(doFetch, `${base}/invites/${encodeURIComponent(id)}/revoke`, "POST"),
+    /** Um convite já aberto volta a pendente; quem o tinha perde o acesso. */
+    reopenInvite: (id: string) =>
+      call(doFetch, `${base}/invites/${encodeURIComponent(id)}/reopen`, "POST"),
     /** “Guardar na minha conta” (M9): dá a playlist, aberta pelo link, à conta da sessão. */
     attach: () => call(doFetch, `${base}/attach`, "POST"),
     /** Apaga a playlist e tudo que é dela (204). */

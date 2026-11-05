@@ -135,6 +135,8 @@ describe("dicionários", () => {
       "booklet.print",
       "invite.open",
       "editor.attaching",
+      "editor.inviteReopen",
+      "editor.inviteSend",
       "editor.republishing",
       "editor.unpublish",
       "editor.unpublishAction",

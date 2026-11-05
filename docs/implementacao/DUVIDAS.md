@@ -70,7 +70,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** num celular de verdade, com o teclado aberto, o "+" também falha? (Pelo que se vê, só se o "+" ficar na faixa de baixo da tela quando o teclado é fechado pelo toque.)
 - **Opções:** (a) conferir num aparelho real (Chrome Android e Safari iPhone) e, se falhar, esconder a barra por `visibility` com atraso ou ignorar o foco quando o `pointerdown` é num botão; (b) deixar como está, já que o teclado do celular tem "Ir"/Enter, que envia.
 - **Minha sugestão:** (a), em T133/T134 (passo com aparelhos reais). Se falhar, é um bug de quem cria no celular, justo o uso principal.
-- **Status:** aberta. Os E2E novos da T124 usam Enter no campo; os existentes que adicionam faixa rodam na janela larga.
+- **Status:** aberta. Os E2E novos da T124 usam Enter no campo; os existentes que adicionam faixa rodam na janela larga. **T129:** o mesmo vale para qualquer botão que o dedo toque logo depois de digitar num campo perto da borda de baixo (“Gerar convites”): o E2E de convites tira o foco do campo antes de clicar.
 
 ### D-023 · Cadastrar de novo um e-mail ainda não verificado troca a senha: dá para "sequestrar" um cadastro em andamento
 

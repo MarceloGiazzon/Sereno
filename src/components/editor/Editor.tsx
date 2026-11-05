@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { EditorView } from "@/server/views/editor";
 import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
+import { Audience } from "./Audience";
 import { AttachToAccount } from "./AttachToAccount";
 import { createListenerFormat } from "../listener/format";
 import { subscribeNever } from "../shared/browser";
@@ -207,6 +208,8 @@ export function Editor({
         </section>
 
         {published ? <SharePanel /> : null}
+
+        {readOnly ? null : <Audience />}
 
         <ThemePicker />
 

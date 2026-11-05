@@ -867,3 +867,196 @@ describe("pausar e publicar de novo (T126)", () => {
     );
   });
 });
+
+describe("quem pode ouvir e os convites (T129)", () => {
+  const invite = (n: number, over: Partial<EditorView["invites"]["items"][number]> = {}) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    label: `Pessoa ${n}`,
+    url: `http://sereno.exemplo/c/Codigo${String(n).padStart(17, "0")}`,
+    status: "pending" as const,
+    claimedAt: null,
+    claimedBy: null,
+    ...over,
+  });
+  const withInvites = (
+    items: EditorView["invites"]["items"],
+    playlist: Partial<EditorView["playlist"]> = {},
+  ): EditorView => ({
+    ...makeView([makeTrack(1)], { title: "Dezembro", ...playlist }),
+    invites: { max: 200, items },
+  });
+  const inviteOnly = { audience: "invite" as const };
+  const section = (html: string) =>
+    html.match(/<section[^>]*aria-labelledby="audience-title"[\s\S]*?<\/section>/)![0];
+
+  it("quem tiver o link: a seção nasce fechada, com o resumo, e não há convites na tela", () => {
+    const html = section(render(withInvites([])));
+    expect(html).toContain('id="audience-title"');
+    expect(html).toMatch(/aria-expanded="false"/);
+    expect(html).toContain("Quem tiver o link");
+    expect(html).toMatch(/id="audience-link"[^>]*checked=""/);
+    expect(html).not.toMatch(/id="audience-invite"[^>]*checked=""/);
+    expect(html).not.toContain("invite-names");
+    expect(html).not.toContain("Convites");
+  });
+
+  it("só convidados: os dois modos, o campo de nomes, o aviso fixo e o resumo com a contagem", () => {
+    const html = section(
+      render(
+        withInvites(
+          [
+            invite(1),
+            invite(2, {
+              status: "claimed",
+              claimedAt: "2026-12-03T14:20:00.000Z",
+              claimedBy: { kind: "device" },
+            }),
+            invite(3),
+          ],
+          inviteOnly,
+        ),
+      ),
+    );
+    expect(html).toMatch(/id="audience-invite"[^>]*checked=""/);
+    expect(html).toContain("Só quem eu convidar · 3 convites · 1 aberto");
+    expect(html).toContain('id="invite-names"');
+    expect(html).toContain("Para quem (um nome por linha)");
+    expect(html).toContain(
+      "Cada link abre para uma pessoa só. Não abra os links você mesmo: use Pré-visualizar.",
+    );
+    expect(html).toContain("Gerar 1 convite sem nome");
+    expect(html).toContain('id="invite-count"');
+  });
+
+  it("cada convite: o nome editável, o estado e só o que cabe a ele", () => {
+    const html = section(
+      render(
+        withInvites(
+          [
+            invite(1),
+            invite(2, {
+              status: "claimed",
+              claimedAt: "2026-12-03T14:20:00.000Z",
+              claimedBy: { kind: "account", displayName: "Ana Souza" },
+            }),
+            invite(3, { status: "revoked" }),
+          ],
+          inviteOnly,
+        ),
+      ),
+    );
+    const items = html.match(/<li class="card card--quiet[\s\S]*?<\/li>/g)!;
+    expect(items).toHaveLength(3);
+    // Pendente: copiar, revogar; sem reabrir.
+    expect(items[0]).toContain('value="Pessoa 1"');
+    expect(items[0]).toContain("Ainda não aberto");
+    expect(items[0]).toContain("Copiar link");
+    expect(items[0]).toContain(">Revogar<");
+    expect(items[0]).not.toContain(">Reabrir<");
+    // Aberto: também reabrir. (Sem a data no servidor: o formato só existe depois de hidratar.)
+    expect(items[1]).toContain("Aberto");
+    expect(items[1]).not.toContain("Ainda não aberto");
+    expect(items[1]).toContain(">Reabrir<");
+    expect(items[1]).toContain(">Revogar<");
+    // Revogado: só o estado.
+    expect(items[2]).toContain("Revogado");
+    for (const absent of ["Copiar link", ">Revogar<", ">Reabrir<"]) {
+      expect(items[2]).not.toContain(absent);
+    }
+  });
+
+  it("o link do convite é o do servidor, e o nome é texto (nunca marcação)", () => {
+    const html = section(
+      render(withInvites([invite(1, { label: '<img src=x onerror=alert(1)> "' })], inviteOnly)),
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+
+  it("sem convites: o convite a gerar o primeiro", () => {
+    expect(section(render(withInvites([], inviteOnly)))).toContain(
+      "Nenhum convite ainda. Gere um por pessoa.",
+    );
+  });
+
+  it("mais de 20: os 20 primeiros e “Mostrar todos (N)”; com 20, nada a mostrar", () => {
+    const html = section(
+      render(
+        withInvites(
+          Array.from({ length: 25 }, (_, i) => invite(i + 1)),
+          inviteOnly,
+        ),
+      ),
+    );
+    expect(html.match(/<li class="card card--quiet/g)).toHaveLength(20);
+    expect(html).toContain("Mostrar todos (25)");
+    expect(html).toContain('value="Pessoa 20"');
+    expect(html).not.toContain('value="Pessoa 21"');
+    const exact = section(
+      render(
+        withInvites(
+          Array.from({ length: 20 }, (_, i) => invite(i + 1)),
+          inviteOnly,
+        ),
+      ),
+    );
+    expect(exact).not.toContain("Mostrar todos");
+  });
+
+  it("no teto de 200 o botão de gerar já vem desligado, com o motivo", () => {
+    const html = section(
+      render(
+        withInvites(
+          Array.from({ length: 200 }, (_, i) => invite(i + 1)),
+          inviteOnly,
+        ),
+      ),
+    );
+    expect(html).toContain("Uma playlist tem no máximo 200 convites. Cabem mais 0.");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Gerar 1 convite sem nome<\/button>/);
+  });
+
+  it("rascunho também tem a seção; a removida pela moderação, não", () => {
+    expect(render(withInvites([], { status: "draft" }))).toContain('id="audience-title"');
+    expect(render(withInvites([], { status: "removed" }))).not.toContain('id="audience-title"');
+  });
+
+  it("a linha do estado e o painel de compartilhar avisam que é só para convidados", () => {
+    const html = render(
+      withInvites([invite(1)], {
+        ...inviteOnly,
+        status: "published",
+        slug: "dezembro-k7qx9m2p",
+        publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+      }),
+    );
+    expect(html).toContain("Publicada · 1 faixa · Só convidados");
+    expect(html).toContain("Só para convidados: o link público não abre sem um convite.");
+    const open = render(
+      withInvites([], {
+        status: "published",
+        slug: "dezembro-k7qx9m2p",
+        publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+      }),
+    );
+    expect(open).not.toContain("Só para convidados");
+  });
+
+  it("nas três línguas", () => {
+    for (const [locale, expected] of [
+      ["es", "Solo a quien invite"],
+      ["en", "Only people I invite"],
+    ] as const) {
+      const html = renderToStaticMarkup(
+        createElement(Editor, {
+          initial: withInvites([invite(1)], inviteOnly),
+          token: TOKEN,
+          editUrl: EDIT_URL,
+          messages: pickEditorMessages(getDictionary(locale)),
+          locale,
+        }),
+      );
+      expect(html).toContain(expected);
+    }
+  });
+});

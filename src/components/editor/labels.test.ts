@@ -110,6 +110,18 @@ describe("editorStatusLine (T87)", () => {
     expect(editorStatusLine(view("paused", 4), t)).toBe("Pausada · 4 faixas");
   });
 
+  it("só para convidados (T129): acrescenta “Só convidados”, também sem faixas", () => {
+    const invite = (status: "draft" | "published", n: number) =>
+      makeView(
+        Array.from({ length: n }, (_, i) => makeTrack(i + 1)),
+        { status, audience: "invite" },
+      );
+    expect(editorStatusLine(invite("published", 3), t)).toBe(
+      "Publicada · 3 faixas · Só convidados",
+    );
+    expect(editorStatusLine(invite("draft", 0), t)).toBe("Rascunho · Só convidados");
+  });
+
   it("uma faixa no singular, e nenhuma sem contagem", () => {
     expect(editorStatusLine(view("published", 1), t)).toBe("Publicada · 1 faixa");
     expect(editorStatusLine(view("draft", 0), t)).toBe("Rascunho");

@@ -56,8 +56,11 @@ export function editorStatusLine(view: EditorView, t: T): string {
           ? "editor.statusRemoved"
           : "editor.statusDraft",
   );
-  if (n === 0) return status;
-  return `${status} · ${n === 1 ? t("editor.trackCountOne") : t("editor.trackCountMany", { n })}`;
+  const parts = [status];
+  if (n > 0) parts.push(n === 1 ? t("editor.trackCountOne") : t("editor.trackCountMany", { n }));
+  // Só para convidados (M9): quem cria vê logo, sem abrir a seção.
+  if (view.playlist.audience === "invite") parts.push(t("editor.statusInviteOnly"));
+  return parts.join(" · ");
 }
 
 /** O que a pessoa lê na confirmação de publicar: quando a primeira música chega. */

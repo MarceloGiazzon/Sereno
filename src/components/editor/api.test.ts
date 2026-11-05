@@ -26,6 +26,10 @@ describe("editorApi", () => {
     await api.reorder(["a", "b"]);
     await api.publish();
     await api.unpublish();
+    await api.generateInvites({ labels: ["Ana"] });
+    await api.labelInvite("i-1", "Bia");
+    await api.revokeInvite("i-1");
+    await api.reopenInvite("i-1");
     await api.attach();
     await api.deletePlaylist();
     await api.deleteReply("r-1");
@@ -40,6 +44,10 @@ describe("editorApi", () => {
       `PUT /api/edit/${TOKEN}/tracks/order`,
       `POST /api/edit/${TOKEN}/publish`,
       `POST /api/edit/${TOKEN}/unpublish`,
+      `POST /api/edit/${TOKEN}/invites`,
+      `PATCH /api/edit/${TOKEN}/invites/i-1`,
+      `POST /api/edit/${TOKEN}/invites/i-1/revoke`,
+      `POST /api/edit/${TOKEN}/invites/i-1/reopen`,
       `POST /api/edit/${TOKEN}/attach`,
       `DELETE /api/edit/${TOKEN}`,
       `DELETE /api/edit/${TOKEN}/replies/r-1`,
@@ -166,5 +174,15 @@ describe("editorApi.duplicate (T73)", () => {
     });
     const offline = await editorApi(TOKEN, fake(new TypeError("fetch failed"))).duplicate();
     expect(offline).toMatchObject({ ok: false, status: 0, code: "NETWORK" });
+  });
+
+  it("convites: o corpo de gerar e o nome vão em JSON, e o id não escapa do caminho", async () => {
+    const doFetch = fake(reply(200, makeView()));
+    const api = editorApi(TOKEN, doFetch);
+    await api.generateInvites({ count: 3 });
+    await api.labelInvite("../x?y", "Bia");
+    expect(JSON.parse(doFetch.mock.calls[0]![1]?.body as string)).toEqual({ count: 3 });
+    expect(doFetch.mock.calls[1]![0]).toBe(`/api/edit/${TOKEN}/invites/..%2Fx%3Fy`);
+    expect(JSON.parse(doFetch.mock.calls[1]![1]?.body as string)).toEqual({ label: "Bia" });
   });
 });

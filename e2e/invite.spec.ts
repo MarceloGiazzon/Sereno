@@ -288,3 +288,182 @@ test("reabrir o convite: quem tinha perde o acesso e outra pessoa pode abrir; re
     await second.close();
   }
 });
+
+// --- Quem cria, pelo editor (T129) ---------------------------------------------------------------------------------
+
+/** Abre a seção “Quem pode ouvir”, que nasce fechada; o `next dev` hidrata tarde, então repete o clique até abrir. */
+async function openAudience(page: import("@playwright/test").Page) {
+  const toggle = page.getByRole("button", { name: "Quem pode ouvir" });
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true")
+      await toggle.click({ timeout: 2_000 });
+    await expect(page.locator("#audience-body")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+const audienceOf = async (request: APIRequestContext, token: string) =>
+  ((await (await request.get(`/api/edit/${token}`)).json()) as { playlist: { audience: string } })
+    .playlist.audience;
+
+test("quem cria: muda para só convidados (com confirmação), gera, copia, renomeia, vê quem abriu, reabre e revoga", async ({
+  browser,
+  page,
+  context,
+  request,
+}) => {
+  // Esta playlist começa para quem tiver o link (o `beforeEach` a deixou só para convidados: volta para o teste).
+  expect(
+    (
+      await request.patch(`/api/edit/${playlist.editToken}`, { data: { audience: "link" } })
+    ).status(),
+  ).toBe(200);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/e/${playlist.editToken}`);
+  await openAudience(page);
+
+  // Publicada: a mudança pede confirmação na própria página, e cancelar não muda nada.
+  await expect(page.locator("#audience-link")).toBeChecked();
+  await page.locator('label[for="audience-invite"]').click();
+  const confirmText = page.getByText(
+    "Quem já tem o link e não tem convite deixa de conseguir abrir.",
+  );
+  await expect(confirmText).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar" }).first().click();
+  await expect(confirmText).toHaveCount(0);
+  await expect(page.locator("#audience-link")).toBeChecked();
+  expect(await audienceOf(request, playlist.editToken)).toBe("link");
+
+  await page.locator('label[for="audience-invite"]').click();
+  await page.getByRole("button", { name: "Mudar para só convidados" }).click();
+  await expect(page.locator("#audience-invite")).toBeChecked({ timeout: 20_000 });
+  expect(await audienceOf(request, playlist.editToken)).toBe("invite");
+  // A linha de baixo do título e o painel de compartilhar avisam.
+  await expect(page.getByText(/Publicada · 2 faixas · Só convidados/)).toBeVisible();
+  await expect(
+    page.getByText("Só para convidados: o link público não abre sem um convite."),
+  ).toBeVisible();
+
+  // O aviso fixo, e gerar por nomes (as linhas em branco saem).
+  await expect(
+    page.getByText("Cada link abre para uma pessoa só. Não abra os links você mesmo"),
+  ).toBeVisible();
+  const names = page.locator("#invite-names");
+  await names.fill("Cris\n\n  Dani  \n");
+  await expect(page.getByRole("button", { name: "Gerar 2 convites" })).toBeVisible();
+  await names.blur(); // no celular a barra de baixo some enquanto o campo tem foco
+  await page.getByRole("button", { name: "Gerar 2 convites" }).click();
+  const rows = page.locator("#audience-body ul > li");
+  await expect(rows).toHaveCount(4, { timeout: 20_000 }); // os 2 do `beforeEach` e os 2 novos
+  await expect(rows.nth(2).locator("input")).toHaveValue("Cris");
+  await expect(rows.nth(3).locator("input")).toHaveValue("Dani");
+  await expect(rows.nth(2)).toContainText("Ainda não aberto");
+  await expect(names).toHaveValue("");
+
+  // Sem nomes, só a quantidade (o campo de quantidade aparece quando o de nomes está vazio).
+  await expect(page.getByRole("button", { name: "Gerar 1 convite sem nome" })).toBeVisible();
+  await page.locator("#invite-count").fill("3");
+  await expect(page.getByRole("button", { name: "Gerar 3 convites sem nome" })).toBeVisible();
+  await page.locator("#invite-count").blur();
+  await page.getByRole("button", { name: "Gerar 3 convites sem nome" }).click();
+  await expect(rows).toHaveCount(7, { timeout: 20_000 });
+
+  // Copiar link: o link do convite (`/c/<código>`) vai para a área de transferência.
+  const view = (await (await request.get(`/api/edit/${playlist.editToken}`)).json()) as {
+    invites: { items: { id: string; url: string; label: string }[] };
+  };
+  const first = view.invites.items[0]!;
+  await rows.nth(0).getByRole("button", { name: "Copiar link" }).click();
+  await expect(rows.nth(0).getByRole("button", { name: "Copiado" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(first.url);
+
+  // Renomear: o nome se salva ao sair do campo.
+  const label = rows.nth(0).locator("input");
+  await label.fill("Ana Maria");
+  await label.blur();
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (await request.get(`/api/edit/${playlist.editToken}`)).json()) as {
+            invites: { items: { label: string }[] };
+          }
+        ).invites.items[0]!.label,
+    )
+    .toBe("Ana Maria");
+
+  // 390 px: botões de dedo e nada que role de lado.
+  const heights = await page
+    .locator("#audience-body button:visible")
+    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+
+  // Alguém abre o primeiro convite; quem cria vê "Aberto em … às …" ao recarregar.
+  const guest = await freshContext(browser);
+  try {
+    const g = await guest.newPage();
+    await g.goto(`/c/${first.url.split("/c/")[1]}`);
+    await waitHydrated(g, "button");
+    await g.getByRole("button", { name: "Abrir neste aparelho" }).click();
+    await expect(g).toHaveURL(`${ORIGIN}/p/${playlist.slug}`, { timeout: 30_000 });
+  } finally {
+    await guest.close();
+  }
+  await page.reload();
+  await openAudience(page);
+  await expect(rows.nth(0)).toContainText(/Aberto em .+ às /, { timeout: 30_000 });
+
+  // Reabrir pede confirmação aqui mesmo; cancelar não muda nada.
+  await rows.nth(0).getByRole("button", { name: "Reabrir" }).click();
+  await expect(page.getByText(/Reabrir o convite “Ana Maria”\?/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar" }).first().click();
+  await expect(rows.nth(0)).toContainText(/Aberto em/);
+  await rows.nth(0).getByRole("button", { name: "Reabrir" }).click();
+  await rows.nth(0).getByRole("button", { name: "Reabrir", exact: true }).click();
+  await expect(rows.nth(0)).toContainText("Ainda não aberto", { timeout: 20_000 });
+
+  // Revogar também pede confirmação; revogado, a linha só mostra o estado.
+  await rows.nth(1).getByRole("button", { name: "Revogar" }).click();
+  await expect(page.getByText(/Revogar o convite “Bia”\?/)).toBeVisible();
+  await rows.nth(1).getByRole("button", { name: "Revogar", exact: true }).click();
+  await expect(rows.nth(1)).toContainText("Revogado", { timeout: 20_000 });
+  await expect(rows.nth(1).getByRole("button")).toHaveCount(0);
+});
+
+test("mais de 20 convites: os 20 primeiros e “Mostrar todos”", async ({ page, request }) => {
+  const generated = await request.post(`/api/edit/${playlist.editToken}/invites`, {
+    data: { count: 23 },
+  });
+  expect(generated.status()).toBe(201);
+  await page.goto(`/e/${playlist.editToken}`);
+  await openAudience(page);
+  const rows = page.locator("#audience-body ul > li");
+  await expect(rows).toHaveCount(20);
+  await page.getByRole("button", { name: "Mostrar todos (25)" }).click();
+  await expect(rows).toHaveCount(25);
+  await page.getByRole("button", { name: "Mostrar só os primeiros" }).click();
+  await expect(rows).toHaveCount(20);
+});
+
+test("rascunho: a audiência muda na hora, sem confirmação", async ({ page, request }) => {
+  const created = await request.post("/api/playlists", { data: { timezone: "UTC" } });
+  expect(created.status()).toBe(201);
+  const { editToken } = (await created.json()) as { editToken: string };
+  try {
+    await page.goto(`/e/${editToken}`);
+    await openAudience(page);
+    await page.locator('label[for="audience-invite"]').click();
+    await expect(page.locator("#audience-invite")).toBeChecked({ timeout: 20_000 });
+    await expect(page.getByText("Quem já tem o link e não tem convite")).toHaveCount(0);
+    expect(await audienceOf(request, editToken)).toBe("invite");
+    // Um rascunho também gera convites.
+    await page.locator("#invite-count").fill("2");
+    await page.locator("#invite-count").blur();
+    await page.getByRole("button", { name: "Gerar 2 convites sem nome" }).click();
+    await expect(page.locator("#audience-body ul > li")).toHaveCount(2, { timeout: 20_000 });
+  } finally {
+    await request.delete(`/api/edit/${editToken}`);
+  }
+});
