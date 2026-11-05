@@ -27,6 +27,13 @@ export default defineConfig({
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { SERENO_TEST_CLOCK: "1", ALLOW_SHORT_DAYS: "1", SERENO_FAKE_OEMBED: "1" },
+    env: {
+      SERENO_TEST_CLOCK: "1",
+      ALLOW_SHORT_DAYS: "1",
+      SERENO_FAKE_OEMBED: "1",
+      // Contas (M9): o e-mail vira um arquivo em `.sereno-mail/`, que os testes leem (`e2e/mail.ts`). Um servidor
+      // já no ar (`reuseExistingServer`) sem esta variável responde 404 nas rotas de conta.
+      SERENO_FAKE_MAIL: "1",
+    },
   },
 });

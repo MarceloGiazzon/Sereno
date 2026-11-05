@@ -590,6 +590,9 @@
   gap: var(--space-3);
 }
 
+/* O rótulo e um botão do lado (“Mostrar” a senha) alinham pelo meio, não pelo topo. */
+.field__row--center { align-items: center; }
+
 .input,
 .textarea,
 .select {

@@ -72,3 +72,17 @@ export function fixedPlaylist(title: string, tracks: SeedTrack[]) {
 
 /** O instante (UTC) do dia `day` de dezembro de 2026, nas horas dadas. */
 export const dec = (day: number, hour = 0, minute = 0) => Date.UTC(2026, 11, day, hour, minute);
+
+/**
+ * Apaga uma conta de teste pelo e-mail (as sessões, os tokens de e-mail e as identidades saem junto, em
+ * cascata). Os testes de conta usam e-mails únicos, mas o banco é o mesmo do desenvolvimento.
+ */
+export async function removeAccount(email: string): Promise<void> {
+  await server(); // carrega o `.env` antes de o cliente do banco ser importado
+  const [{ db }, { users }, { eq }] = await Promise.all([
+    import("../src/server/db/client"),
+    import("../src/server/db/schema"),
+    import("drizzle-orm"),
+  ]);
+  await db.delete(users).where(eq(users.email, email));
+}

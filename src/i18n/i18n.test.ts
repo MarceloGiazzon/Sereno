@@ -105,9 +105,22 @@ describe("dicionários", () => {
     "editor.platform.ytMusic",
     "editor.platform.spotify",
     "editor.platform.both",
+    // Os nomes dos provedores de entrada (M9).
+    "auth.provider.facebook",
+    "auth.provider.google",
   ];
   const sameWords = {
     es: [
+      // Palavras que se escrevem igual em espanhol e português (M9, telas de conta).
+      "auth.forgot.submitting",
+      "auth.hide",
+      "auth.login.resending",
+      "auth.login.submit",
+      "auth.login.submitting",
+      "auth.passwordHint",
+      "auth.show",
+      "auth.signup.resending",
+      "auth.verify.submitting",
       "admin.noticesNext",
       "admin.noticesRun.wake",
       "admin.noticesStatus.late",
