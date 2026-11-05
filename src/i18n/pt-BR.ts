@@ -567,6 +567,26 @@ export const messages = {
     "Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir ao operador a confirmação de que há dados seus, o acesso a eles, a correção e a eliminação.",
   "privacy.rights.how":
     "Como não há conta, o operador só encontra o que for seu se você indicar o endereço da playlist. Quem criou apaga sozinho no editor. Um registro de ouvinte é anônimo e não dá para ligá-lo a uma pessoa. Quem ouviu desativa os avisos no botão da playlist e limpa os dados do site no navegador.",
+  "mail.verify.subject": "Confirme seu e-mail no Sereno",
+  "mail.verify.intro":
+    "Para terminar de criar a sua conta no Sereno, confirme que este e-mail é seu.",
+  "mail.verify.button": "Confirmar meu e-mail",
+  "mail.verify.expires": "O link vale por 24 horas e só pode ser usado uma vez.",
+  "mail.verify.ignore":
+    "Se não foi você, é só ignorar esta mensagem: sem a confirmação, a conta não pode ser usada.",
+  "mail.reset.subject": "Nova senha no Sereno",
+  "mail.reset.intro": "Recebemos um pedido para criar uma nova senha para a sua conta no Sereno.",
+  "mail.reset.button": "Criar nova senha",
+  "mail.reset.expires": "O link vale por 1 hora e só pode ser usado uma vez.",
+  "mail.reset.ignore": "Se não foi você, é só ignorar esta mensagem: a sua senha continua a mesma.",
+  "mail.exists.subject": "Você já tem uma conta no Sereno",
+  "mail.exists.intro":
+    "Alguém (provavelmente você) tentou criar uma conta no Sereno com este e-mail, mas ele já tem uma conta.",
+  "mail.exists.hint": "Para entrar, use a sua senha. Se você a esqueceu, crie uma nova:",
+  "mail.exists.button": "Criar nova senha",
+  "mail.exists.ignore": "Se não foi você, é só ignorar esta mensagem: nada mudou na sua conta.",
+  "mail.linkFallback": "Se o botão não funcionar, copie este endereço para o navegador:",
+  "mail.footer": "Sereno · uma música por dia",
 } as const;
 
 export type MessageKey = keyof typeof messages;

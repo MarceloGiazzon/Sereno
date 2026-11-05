@@ -574,4 +574,25 @@ export const messages: Dictionary = {
     "Según la Ley General de Protección de Datos de Brasil (Ley 13.709/2018), puedes pedirle al operador la confirmación de que hay datos tuyos, el acceso a ellos, su corrección y su eliminación.",
   "privacy.rights.how":
     "Como no hay cuentas, el operador solo encuentra lo que sea tuyo si indicas la dirección de la playlist. Quien creó puede borrar por sí mismo en el editor. Un registro de oyente es anónimo y no se puede vincular a una persona. Quien escuchó desactiva los avisos con el botón de la playlist y borra los datos del sitio en el navegador.",
+  "mail.verify.subject": "Confirma tu correo en Sereno",
+  "mail.verify.intro":
+    "Para terminar de crear tu cuenta en Sereno, confirma que este correo es tuyo.",
+  "mail.verify.button": "Confirmar mi correo",
+  "mail.verify.expires": "El enlace vale por 24 horas y solo se puede usar una vez.",
+  "mail.verify.ignore":
+    "Si no fuiste tú, ignora este mensaje: sin la confirmación, la cuenta no se puede usar.",
+  "mail.reset.subject": "Nueva contraseña en Sereno",
+  "mail.reset.intro":
+    "Recibimos una solicitud para crear una nueva contraseña para tu cuenta en Sereno.",
+  "mail.reset.button": "Crear nueva contraseña",
+  "mail.reset.expires": "El enlace vale por 1 hora y solo se puede usar una vez.",
+  "mail.reset.ignore": "Si no fuiste tú, ignora este mensaje: tu contraseña sigue siendo la misma.",
+  "mail.exists.subject": "Ya tienes una cuenta en Sereno",
+  "mail.exists.intro":
+    "Alguien (probablemente tú) intentó crear una cuenta en Sereno con este correo, pero ya tiene una cuenta.",
+  "mail.exists.hint": "Para entrar, usa tu contraseña. Si la olvidaste, crea una nueva:",
+  "mail.exists.button": "Crear nueva contraseña",
+  "mail.exists.ignore": "Si no fuiste tú, ignora este mensaje: nada cambió en tu cuenta.",
+  "mail.linkFallback": "Si el botón no funciona, copia esta dirección en el navegador:",
+  "mail.footer": "Sereno · una canción por día",
 };

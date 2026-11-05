@@ -43,3 +43,6 @@ yarn-error.log*
 
 # Lighthouse CI (pnpm perf)
 /.lighthouseci
+
+# E-mails gravados no lugar de enviados (SERENO_FAKE_MAIL, só dev e teste)
+/.sereno-mail/

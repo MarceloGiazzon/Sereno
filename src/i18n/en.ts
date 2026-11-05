@@ -566,4 +566,24 @@ export const messages: Dictionary = {
     "Under Brazil's General Data Protection Law (Law 13.709/2018), you can ask the operator to confirm that data about you exists, and to give you access to it, correct it and delete it.",
   "privacy.rights.how":
     "Since there are no accounts, the operator can only find what is yours if you give the playlist's address. Creators can delete on their own in the editor. A listener record is anonymous and cannot be tied to a person. Listeners turn off notifications with the playlist's button and clear the site's data in the browser.",
+  "mail.verify.subject": "Confirm your email on Sereno",
+  "mail.verify.intro": "To finish creating your Sereno account, confirm that this email is yours.",
+  "mail.verify.button": "Confirm my email",
+  "mail.verify.expires": "The link is valid for 24 hours and can only be used once.",
+  "mail.verify.ignore":
+    "If it wasn't you, just ignore this message: without the confirmation, the account can't be used.",
+  "mail.reset.subject": "New password on Sereno",
+  "mail.reset.intro": "We received a request to create a new password for your Sereno account.",
+  "mail.reset.button": "Create a new password",
+  "mail.reset.expires": "The link is valid for 1 hour and can only be used once.",
+  "mail.reset.ignore": "If it wasn't you, just ignore this message: your password stays the same.",
+  "mail.exists.subject": "You already have a Sereno account",
+  "mail.exists.intro":
+    "Someone (probably you) tried to create a Sereno account with this email, but it already has one.",
+  "mail.exists.hint": "To sign in, use your password. If you forgot it, create a new one:",
+  "mail.exists.button": "Create a new password",
+  "mail.exists.ignore":
+    "If it wasn't you, just ignore this message: nothing changed on your account.",
+  "mail.linkFallback": "If the button doesn't work, copy this address into your browser:",
+  "mail.footer": "Sereno · one song a day",
 };
