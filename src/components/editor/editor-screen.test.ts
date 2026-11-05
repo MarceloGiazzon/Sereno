@@ -788,3 +788,82 @@ describe("seções recolhíveis (T91)", () => {
     }
   });
 });
+
+describe("pausar e publicar de novo (T126)", () => {
+  const live = {
+    title: "Dezembro",
+    slug: "dezembro-k7qx9m2p",
+    publicUrl: "http://sereno.exemplo/p/dezembro-k7qx9m2p",
+    calendarEditable: false,
+    listenerCount: 1,
+  };
+  const released = [
+    makeTrack(1, { editable: false, phase: "released", note: "Bilhete da primeira faixa aqui." }),
+    makeTrack(2),
+  ];
+  const publishedHtml = render(makeView(released, { ...live, status: "published" }));
+  const pausedHtml = render(makeView(released, { ...live, status: "paused" }));
+  const draftHtml = render(makeView([makeTrack(1)], { title: "Dez", status: "draft" }));
+  const removedHtml = render(makeView(released, { ...live, status: "removed" }));
+
+  it("publicada: “Despublicar” em “Mais opções”, com a confirmação na própria página", () => {
+    expect(publishedHtml).toMatch(/<button[^>]*>Despublicar<\/button>/);
+    expect(publishedHtml).toContain('aria-labelledby="unpublish-title"');
+    expect(publishedHtml).toContain("Despublicar “Dezembro”?");
+    expect(publishedHtml).toContain(
+      "A playlist fica pausada: quem abrir o link vê que ela está pausada",
+    );
+    expect(publishedHtml).toContain("Pausa a playlist.");
+    // E nada de pausada na tela de uma publicada.
+    expect(publishedHtml).not.toContain("Publicar de novo");
+    expect(publishedHtml).not.toContain("Pausada: quem abrir o link");
+  });
+
+  it("pausada: o aviso, o selo no cabeçalho, “Publicar de novo” sem diálogo e o painel de compartilhar", () => {
+    expect(pausedHtml).toContain("Pausada: quem abrir o link vê que ela está pausada");
+    expect(pausedHtml).toContain("Pausada · 2 faixas");
+    expect(pausedHtml).toMatch(/<button[^>]*>Publicar de novo<\/button>/);
+    expect(pausedHtml).toMatch(/<button[^>]*>Pré-visualizar<\/button>/);
+    // Sem “Publicar” (a confirmação é só do primeiro envio) nem o atalho para a playlist.
+    expect(pausedHtml).not.toContain('aria-labelledby="publish-title"');
+    expect(pausedHtml).not.toContain(">Publicar<");
+    expect(pausedHtml).not.toContain("Abrir a playlist");
+    // O endereço continua: o painel de compartilhar existe e o indicador é o de uma playlist no ar.
+    expect(pausedHtml).toContain('id="share-title"');
+    expect(pausedHtml).toContain("Alterações salvas");
+    expect(pausedHtml).not.toContain("Rascunho salvo");
+  });
+
+  it("pausada: não há mais o que despublicar", () => {
+    expect(pausedHtml).not.toContain("unpublish-title");
+    expect(pausedHtml).not.toMatch(/<button[^>]*>Despublicar<\/button>/);
+  });
+
+  it("pausada: o botão de publicar de novo não fica travado pelo título nem pelas faixas", () => {
+    expect(pausedHtml).not.toMatch(/<button[^>]*disabled=""[^>]*>Publicar de novo<\/button>/);
+    expect(pausedHtml).not.toContain("publish-hint");
+  });
+
+  it("pausada sem nenhuma faixa (todas apagadas antes da primeira chegar): também sem dica nem bloqueio", () => {
+    const html = render(makeView([], { ...live, status: "paused", calendarEditable: true }));
+    expect(html).toMatch(/<button[^>]*>Publicar de novo<\/button>/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Publicar de novo<\/button>/);
+    expect(html).not.toContain("publish-hint");
+    expect(html).not.toContain("Adicione ao menos uma faixa para publicar.");
+  });
+
+  it("rascunho e removida não têm “Despublicar” nem “Publicar de novo”", () => {
+    for (const html of [draftHtml, removedHtml]) {
+      expect(html).not.toContain("Despublicar");
+      expect(html).not.toContain("Publicar de novo");
+      expect(html).not.toContain("Pausada: quem abrir o link");
+    }
+  });
+
+  it("o calendário continua travado numa pausada, com o mesmo motivo", () => {
+    expect(pausedHtml).toMatch(/id="pl-start"[^>]*disabled=""/);
+    expect(pausedHtml).toContain(
+      "O calendário não muda depois que a primeira faixa chega a alguém.",
+    );
+  });
+});

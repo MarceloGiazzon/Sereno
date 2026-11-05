@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-026 · A moderação não remove uma playlist pausada
+
+- **Tarefa:** T126
+- **Contexto:** `moderate` (`services/reports.ts`) só remove uma playlist `published`: qualquer outro estado dá `wrong-state`. Uma playlist **pausada** que tem denúncias abertas (feitas antes da pausa) não pode ser removida na tela `/admin` enquanto estiver pausada; quem a pausou pode voltar a publicá-la e aí ela volta a ser removível. A pausa tira a página do ar (o ouvinte só vê "pausada por quem criou" e o título), então não há urgência. O caminho de volta tem um problema parecido: **restaurar** uma removida a põe sempre em `published`, e uma playlist que estava pausada antes de ser removida voltaria ao ar.
+- **Dúvida:** a moderação deve poder remover uma pausada?
+- **Opções:** (a) deixar como está (a pausa já tira a playlist do ar); (b) permitir remover de `paused`, sabendo que restaurar a põe em `published`; (c) guardar o estado anterior à remoção (uma coluna) e restaurar para ele.
+- **Minha sugestão:** (a) por ora. A (c) é a certa se a moderação passar a ser usada de verdade, mas pede migration e mexe em `/admin`, que a T126 não lista.
+- **Status:** aberta. A T126 seguiu a opção (a).
+
 ### D-025 · "Trazer do aparelho" oferece de novo um link que é de outra conta
 
 - **Tarefa:** T125

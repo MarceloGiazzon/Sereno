@@ -150,6 +150,10 @@ describe("toEditorView · a playlist", () => {
         toEditorView(input(1, { playlist: playlist({ status }) })).playlist.publicUrl,
       ).toBeNull();
     }
+    // Pausada: o endereço continua o mesmo (a página diz que está pausada).
+    const paused = toEditorView(input(1, { playlist: playlist({ status: "paused" }) }));
+    expect(paused.playlist.status).toBe("paused");
+    expect(paused.playlist.publicUrl).toBe("https://sereno.example.com/p/doze-cancoes-k7qx9m2p");
   });
 
   it("os limites e allowShortDays vêm da configuração", () => {

@@ -47,6 +47,10 @@ export default async function ListenerPage({ params }: Props) {
   // O Next não deixa uma página escolher o status HTTP, então a removida sai como 200 com a
   // mensagem (a API devolve 410). Fica fora dos buscadores pelo `robots` de `shareMetadata`.
   if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} {...header} />;
+  // Pausada por quem criou: a mensagem e o título, nada mais da playlist (12 · 8.9).
+  if (result.kind === "paused") {
+    return <MessageScreen t={t} title={t("listener.paused")} hint={result.title} {...header} />;
+  }
 
   return <ListenerScreen view={result} t={t} locale={locale} {...header} />;
 }

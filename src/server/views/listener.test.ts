@@ -7,6 +7,7 @@ import {
   calendarConfigOf,
   releasedReveal,
   toListenerView,
+  toPausedView,
   toPublicPlaylist,
   type ListenerInput,
   type ListenerTrack,
@@ -815,5 +816,21 @@ describe("toListenerView · tema (T79)", () => {
     );
     expect(waiting.kind).toBe("needs-start");
     expect(waiting.playlist.theme).toBe("eua");
+  });
+});
+
+describe("toPausedView (T126)", () => {
+  it("do que a playlist é, só o título: nenhum outro campo", () => {
+    const view = toPausedView({
+      ...({ description: "DESCRICAO", creatorName: "CRIADOR", slug: "slug-secreto" } as object),
+      title: "Doze canções",
+    } as Pick<Playlist, "title">);
+    expect(view).toEqual({ kind: "paused", title: "Doze canções" });
+    expect(Object.keys(view).sort()).toEqual(["kind", "title"]);
+    expect(JSON.stringify(view)).not.toMatch(/DESCRICAO|CRIADOR|slug-secreto/);
+  });
+
+  it("o título é só texto, do jeito que está", () => {
+    expect(toPausedView({ title: "<b>$&</b>" }).title).toBe("<b>$&</b>");
   });
 });

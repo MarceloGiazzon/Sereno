@@ -52,6 +52,16 @@ export interface PublicPlaylist {
  */
 export type ListenerEpilogue = { releaseAt: string } | { releaseAt: string; body: string };
 
+/**
+ * A playlist pausada por quem criou (M9, D7): do que ela é, o ouvinte só sabe o título. Nenhuma faixa, texto,
+ * descrição ou criador; é por aqui que a página, e só ela, fala de uma pausada.
+ */
+export type PausedView = { kind: "paused"; title: string };
+
+export function toPausedView(playlist: Pick<Playlist, "title">): PausedView {
+  return { kind: "paused", title: playlist.title };
+}
+
 export type ListenerView =
   | { kind: "needs-start"; playlist: PublicPlaylist; serverNow: string }
   | {

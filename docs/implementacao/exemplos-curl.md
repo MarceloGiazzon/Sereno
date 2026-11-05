@@ -125,6 +125,18 @@ SLUG=$(echo "$PUB" | jq -r .playlist.slug)
 
 Exige título e ao menos uma faixa (`400` com a mensagem do que falta). Gera o slug definitivo (`tres-cancoes-para-a-semana-xxxxxxxx`). Publicar de novo devolve a mesma view, sem trocar o slug.
 
+**Despublicar é pausar (M9, T126).** A playlist continua no mesmo endereço, mas quem abre o link vê que ela está pausada e a API do ouvinte, o `.ics` e o feed dão `404`, como num rascunho. Publicar de novo a devolve, com o mesmo `slug`:
+
+```bash
+curl -sS -X POST "$BASE/api/edit/$TOKEN/unpublish" | jq -c '.playlist | {status, publicUrl}'
+# {"status":"paused","publicUrl":"http://127.0.0.1:3000/p/tres-cancoes-para-a-semana-xxxxxxxx"}
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/p/$SLUG"                                   # 404
+curl -sS "$BASE/p/$SLUG" | grep -o 'Esta playlist está pausada por quem criou\.' | head -1       # a página diz que está pausada
+curl -sS -X POST "$BASE/api/edit/$TOKEN/unpublish" | jq -c '.error.code'                       # "LOCKED": já está pausada
+
+curl -sS -X POST "$BASE/api/edit/$TOKEN/publish" | jq -c '.playlist | {status, slug}'           # {"status":"published","slug":"…"} (o mesmo)
+```
+
 ## 9. Ver como o ouvinte
 
 ```bash

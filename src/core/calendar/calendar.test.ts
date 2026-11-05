@@ -285,6 +285,27 @@ describe("calendarEditable", () => {
     expect(calendarEditable("published", perListener(), 5, after, 0)).toBe(true);
     expect(calendarEditable("published", perListener(), 5, after, 1)).toBe(false);
   });
+
+  it("pausada trava exatamente como publicada (D7): quem já ouviu viu as faixas", () => {
+    const instants = [
+      new Date("2026-11-29T12:00:00.000Z"),
+      new Date("2026-11-30T10:59:59.999Z"),
+      new Date("2026-11-30T11:00:00.000Z"),
+      new Date("2026-12-01T09:00:00.000Z"),
+      after,
+    ];
+    for (const now of instants) {
+      for (const count of [0, 5]) {
+        expect(calendarEditable("paused", fixed(), count, now, 0)).toBe(
+          calendarEditable("published", fixed(), count, now, 0),
+        );
+      }
+    }
+    expect(calendarEditable("paused", fixed(), 5, after, 0)).toBe(false);
+    expect(calendarEditable("paused", fixed(), 5, before, 0)).toBe(true);
+    expect(calendarEditable("paused", perListener(), 5, after, 0)).toBe(true);
+    expect(calendarEditable("paused", perListener(), 5, after, 1)).toBe(false);
+  });
 });
 
 describe("propriedade: o horário de parede por dia dá o mesmo que somar dias a partir do dia 1 (T108)", () => {

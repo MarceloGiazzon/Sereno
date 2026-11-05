@@ -8,7 +8,7 @@ import { getNow } from "@/server/clock";
 import { isSlug } from "@/server/http/respond";
 import { getListenerPage } from "@/server/services/listener";
 import { coveredCodePoints } from "./og-glyphs";
-import { OgCard, ogCardText } from "./share";
+import { OgCard, ogCardText, playlistForCard } from "./share";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -33,7 +33,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   if (result.kind === "not-found") notFound();
 
   const t = createT(getLocale(requestHeaders));
-  const playlist = result.kind === "gone" ? null : result.playlist;
+  const playlist = playlistForCard(result);
 
   return new ImageResponse(<OgCard text={ogCardText(playlist, t, coverage)} />, {
     ...size,

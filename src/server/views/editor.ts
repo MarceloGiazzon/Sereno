@@ -64,7 +64,6 @@ export interface EditorView {
   playlist: {
     id: string;
     slug: string;
-    // T126: `paused` ainda vale como `published` nas regras abaixo.
     status: "draft" | "published" | "paused" | "removed";
     title: string;
     description: string | null;
@@ -74,7 +73,7 @@ export interface EditorView {
     startDate: string;
     calendarMode: "fixed" | "per_listener";
     dayLengthSeconds: number;
-    publicUrl: string | null; // só enquanto publicada
+    publicUrl: string | null; // só publicada ou pausada (o endereço fica o mesmo)
     calendarEditable: boolean;
     listenerCount: number;
     /** O epílogo (T76): "" se não houver. */
@@ -235,7 +234,10 @@ export function toEditorView(input: EditorInput): EditorView {
       startDate: playlist.startDate,
       calendarMode: playlist.calendarMode,
       dayLengthSeconds: playlist.dayLengthSeconds,
-      publicUrl: playlist.status === "published" ? `${input.baseUrl}/p/${playlist.slug}` : null,
+      publicUrl:
+        playlist.status === "published" || playlist.status === "paused"
+          ? `${input.baseUrl}/p/${playlist.slug}`
+          : null,
       calendarEditable:
         playlist.status !== "removed" &&
         calendarEditable(playlist.status, config, tracks.length, now, listenerCount),

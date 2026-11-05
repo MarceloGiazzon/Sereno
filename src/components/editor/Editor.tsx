@@ -11,6 +11,7 @@ import { Icon } from "../icons/Icon";
 import { ActionBar } from "./ActionBar";
 import { AddTrack } from "./AddTrack";
 import { DeletePlaylist } from "./DeletePlaylist";
+import { UnpublishPlaylist } from "./UnpublishPlaylist";
 import { EditorSection } from "./EditorSection";
 import { EpilogueField } from "./EpilogueField";
 import { EditorContext, type Bound, type EditorContextValue } from "./EditorContext";
@@ -108,7 +109,9 @@ export function Editor({
 
   const { playlist, tracks } = state.view;
   const readOnly = playlist.status === "removed";
-  const published = playlist.status === "published";
+  const paused = playlist.status === "paused";
+  // No ar ou pausada: já tem endereço, o cabeçalho diz o que ela é e o painel de compartilhar existe.
+  const published = playlist.status === "published" || paused;
   const context: EditorContextValue = {
     t,
     token,
@@ -176,6 +179,13 @@ export function Editor({
           </div>
         ) : null}
 
+        {paused ? (
+          <div className="callout callout--warn" role="note">
+            <Icon name="info" />
+            <span>{t("editor.pausedNotice")}</span>
+          </div>
+        ) : null}
+
         {readOnly ? null : <AttachToAccount />}
 
         <PlaylistForm autoFocusTitle={isNewDraft(initial)} />
@@ -204,6 +214,7 @@ export function Editor({
 
         <EditorSection id="more" title={t("editor.more")}>
           <PlaylistFile />
+          {playlist.status === "published" ? <UnpublishPlaylist /> : null}
           {readOnly ? null : <DeletePlaylist />}
         </EditorSection>
       </main>

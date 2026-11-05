@@ -282,7 +282,8 @@ export function mineEntryOf(view: EditorView, token: string, now: Date): MineEnt
     title: playlist.title,
     slug: playlist.slug,
     editUrl: editPath(token),
-    published: playlist.status === "published",
+    // Pausada já foi publicada: a página existe (e diz que está pausada), então não é “Rascunho”.
+    published: playlist.status === "published" || playlist.status === "paused",
     updatedAt: now.toISOString(),
   };
 }

@@ -788,4 +788,19 @@ export const messages: Dictionary = {
     "The others already belong to another account, or no longer exist, and stay only on this device.",
   "home.thisDevice": "On this device",
   "home.seeAll": "See all",
+  "listener.paused": "This playlist is paused by its creator.",
+  "editor.statusPaused": "Paused",
+  "editor.pausedNotice":
+    "Paused: anyone who opens the link sees that it is paused, and notifications have stopped. Publish it again whenever you like, at the same address.",
+  "editor.republish": "Publish again",
+  "editor.republishing": "Publishing…",
+  "editor.unpublishSection": "Unpublish",
+  "editor.unpublish": "Unpublish",
+  "editor.unpublishHint":
+    "Pauses the playlist. You can publish it again whenever you like, at the same address.",
+  "editor.unpublishTitle": "Unpublish “{title}”?",
+  "editor.unpublishBody":
+    "The playlist is paused: anyone who opens the link sees that it is paused, and notifications stop. You can publish it again whenever you like, at the same address. Tracks that would have arrived during the pause show as released when it comes back.",
+  "editor.unpublishAction": "Unpublish",
+  "editor.unpublishing": "Unpublishing…",
 };

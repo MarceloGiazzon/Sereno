@@ -28,6 +28,8 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  // Pausada: o calendário não existe enquanto a playlist está fora do ar (igual a rascunho).
+  if (result.kind === "paused") throw notFound();
 
   const t = createT(getLocale(request.headers));
   const { playlist } = result;

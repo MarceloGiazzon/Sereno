@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createT } from "@/i18n";
 import type { ListenerTrack, ListenerView, PublicPlaylist } from "@/server/views/listener";
 import { coveredCodePoints } from "./og-glyphs";
-import { OgCard, ogCardText, shareMetadata, type OgCardText } from "./share";
+import { OgCard, ogCardText, playlistForCard, shareMetadata, type OgCardText } from "./share";
 
 const t = createT("pt-BR");
 
@@ -129,6 +129,24 @@ describe("shareMetadata", () => {
   it("removida: só o aviso; inexistente: nada além da base", () => {
     expect(shareMetadata({ kind: "gone" }, t)).toMatchObject({ title: t("listener.gone") });
     expect(shareMetadata({ kind: "not-found" }, t)).toEqual({ robots: { index: false } });
+  });
+
+  it("pausada: só o aviso, sem título, descrição, imagem nem feed (T126)", () => {
+    const metadata = shareMetadata({ kind: "paused", title: "Advento" }, t);
+    expect(metadata).toEqual({ robots: { index: false }, title: t("listener.paused") });
+    expect(JSON.stringify(metadata)).not.toContain("Advento");
+  });
+});
+
+describe("playlistForCard (T126)", () => {
+  it("a playlist de uma página inteira, e nada para removida, pausada ou inexistente", () => {
+    expect(playlistForCard(view)).toBe(view.playlist);
+    expect(playlistForCard({ kind: "needs-start", playlist, serverNow: view.serverNow })).toBe(
+      playlist,
+    );
+    expect(playlistForCard({ kind: "gone" })).toBeNull();
+    expect(playlistForCard({ kind: "paused", title: "Advento" })).toBeNull();
+    expect(playlistForCard({ kind: "not-found" })).toBeNull();
   });
 });
 

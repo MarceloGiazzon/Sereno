@@ -97,7 +97,7 @@ describe("firstReleaseText", () => {
 });
 
 describe("editorStatusLine (T87)", () => {
-  const view = (status: "draft" | "published" | "removed", n: number) =>
+  const view = (status: "draft" | "published" | "paused" | "removed", n: number) =>
     makeView(
       Array.from({ length: n }, (_, i) => makeTrack(i + 1)),
       { status },
@@ -107,6 +107,7 @@ describe("editorStatusLine (T87)", () => {
     expect(editorStatusLine(view("published", 6), t)).toBe("Publicada · 6 faixas");
     expect(editorStatusLine(view("draft", 3), t)).toBe("Rascunho · 3 faixas");
     expect(editorStatusLine(view("removed", 2), t)).toBe("Removida · 2 faixas");
+    expect(editorStatusLine(view("paused", 4), t)).toBe("Pausada · 4 faixas");
   });
 
   it("uma faixa no singular, e nenhuma sem contagem", () => {

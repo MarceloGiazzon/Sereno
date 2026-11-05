@@ -152,7 +152,7 @@ type EditorView = {
     title: string; description: string | null; creatorName: string | null;
     timezone: string; releaseTime: string; startDate: string;
     calendarMode: "fixed" | "per_listener"; dayLengthSeconds: number;
-    publicUrl: string | null;           // null enquanto rascunho
+    publicUrl: string | null;           // null num rascunho ou removida; publicada e pausada têm o mesmo endereço
     calendarEditable: boolean;
     listenerCount: number;
     epilogue: string;                   // T76: "" se não houver
@@ -272,8 +272,26 @@ Saída: `EditorView`.
 - Exige título não vazio e pelo menos 1 faixa; senão 400 com uma mensagem específica.
 - Gera o slug definitivo com `makeSlug(title)`, define `status = published` e `publishedAt = now`.
 - Republicar uma playlist já publicada não faz nada (idempotente).
+- **Publicar de novo uma pausada (M9, T126, D7):** volta a `published` **mantendo** o `slug` e o `publishedAt`; não confere título nem faixas de novo (o título de uma pausada nunca fica vazio). Depois de publicar, a fila de avisos é acordada (`wakeAfterChange`): quem pediu aviso pode ter uma faixa devida.
 
 Saída: `EditorView` (com `publicUrl`).
+
+### `POST /api/edit/:token/unpublish`: despublicar é pausar (M9, T126)
+
+- Sem corpo. Só de uma **publicada**: passa a `paused`, no mesmo endereço, com as mesmas travas de edição de uma publicada (o calendário e as faixas já liberadas continuam travados: quem já ouviu viu o que foi liberado).
+- Um rascunho ou uma pausada responde **409 `LOCKED`** (`error.cannotUnpublish`); uma removida pela moderação, **410 `GONE`**; token errado, 404. Pedido de outro site, 403.
+- Saída: `EditorView`, com `status: "paused"` e `publicUrl` (o endereço continua).
+- O relógio **não para** (R26-11): as faixas que chegariam durante a pausa aparecem liberadas quando a playlist volta.
+
+**O que o ouvinte vê de uma pausada** (igual a um rascunho, menos a página):
+
+| Rota | Resposta |
+|---|---|
+| `/p/<slug>` e `/p/<slug>/encarte` | a mensagem "Esta playlist está pausada por quem criou." e o **título**, nada mais (nem faixa, descrição ou quem criou); meta tags só com o aviso e a imagem de compartilhamento só com a marca |
+| `GET /api/p/<slug>`, a nota, `start`, `push` (assinar), a resposta ao bilhete, a denúncia, `calendario.ics` e `feed.xml` | **404** |
+| `DELETE /api/p/<slug>/push` (cancelar o aviso) | continua funcionando |
+
+Os avisos param (`notifyReleases` só olha `published`). Um feed que um cache público já guardava vence em até 1 h.
 
 ### `DELETE /api/edit/:token`
 

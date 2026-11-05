@@ -12,12 +12,14 @@ import { BusyButton } from "../shared/BusyButton";
 /**
  * A barra fixa do rodapé. Antes de publicar: "Pré-visualizar" e "Publicar", que pede confirmação
  * mostrando quando a primeira música chega. Depois (com a playlist no ar, que o cabeçalho e o painel de compartilhar já dizem): "Pré-visualizar" e o atalho para a playlist.
+ * Pausada (M9, D7): "Pré-visualizar" e "Publicar de novo", sem confirmação (é voltar ao que já estava no ar).
  */
 export function ActionBar() {
   const { t, state, queue, api, format } = useEditor();
   const router = useRouter();
   const { playlist } = state.view;
   const published = playlist.status === "published";
+  const paused = playlist.status === "paused";
   const blocker = publishBlocker(state.view);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,17 @@ export function ActionBar() {
     }, 0);
   }
 
+  /** Pausada: volta ao ar no mesmo endereço, sem pedir confirmação. */
+  async function republish() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    await queue.drain();
+    const result = await queue.exec(() => api.publish());
+    setBusy(false);
+    if (!result.ok) setError(errorMessage(result, t));
+  }
+
   /**
    * Manda o que está esperando antes de sair (a prévia lê do servidor, e o aviso de "alteração não
    * salva" não deve aparecer). O caminho sai do endereço atual, `/e/<token>`: o token não entra no HTML.
@@ -70,13 +83,14 @@ export function ActionBar() {
     router.push(`${window.location.pathname.replace(/\/$/, "")}/previa`);
   }
 
-  const hint = published
-    ? null
-    : blocker === "title"
-      ? t("editor.needTitle")
-      : blocker === "tracks"
-        ? t("editor.needTracks")
-        : null;
+  const hint =
+    published || paused
+      ? null
+      : blocker === "title"
+        ? t("editor.needTitle")
+        : blocker === "tracks"
+          ? t("editor.needTracks")
+          : null;
 
   return (
     <>
@@ -90,11 +104,31 @@ export function ActionBar() {
             {hint}
           </p>
         ) : null}
+        {paused && error ? (
+          <p
+            className="field-result center"
+            data-state="error"
+            role="alert"
+            style={{ marginBottom: "var(--space-2)" }}
+          >
+            {error}
+          </p>
+        ) : null}
         <div className="action-bar__inner">
           <button className="btn" type="button" onClick={() => void openPreview()}>
             {t("editor.preview")}
           </button>
-          {published && playlist.publicUrl ? (
+          {paused ? (
+            <BusyButton
+              className="btn btn--primary"
+              type="button"
+              busy={busy}
+              busyLabel={t("editor.republishing")}
+              onClick={() => void republish()}
+            >
+              {t("editor.republish")}
+            </BusyButton>
+          ) : published && playlist.publicUrl ? (
             <a
               className="btn btn--primary"
               href={playlist.publicUrl}
@@ -117,7 +151,7 @@ export function ActionBar() {
         </div>
       </section>
 
-      {published ? null : (
+      {published || paused ? null : (
         <dialog
           ref={dialog}
           className="dialog"

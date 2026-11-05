@@ -242,7 +242,9 @@ export async function updatePlaylist(
         throw locked(released ? "error.calendarReleased" : "error.calendarRevealing");
       }
     }
-    if (playlist.status === "published" && patch.title !== undefined && blank(patch.title)) {
+    // No ar (publicada ou pausada) a playlist tem sempre um título.
+    const live = playlist.status === "published" || playlist.status === "paused";
+    if (live && patch.title !== undefined && blank(patch.title)) {
       throw validation("error.titleRequired");
     }
     // O epílogo trava como uma faixa liberada: depois que chegou para alguém, não muda.
@@ -288,6 +290,13 @@ export async function publish(key: EditorKey, now: Date): Promise<EditorView> {
     assertNotRemoved(playlist);
     // Idempotente: publicar de novo não troca o slug nem a data.
     if (playlist.status === "published") return readView(tx, playlist, now, key);
+    // Publicar de novo uma pausada (D7): o mesmo endereço e a mesma data de publicação. O relógio não parou (R26-11):
+    // o que chegaria durante a pausa já aparece liberado.
+    if (playlist.status === "paused") {
+      const resumed = await playlistsRepo.update(tx, playlist.id, { status: "published" });
+      if (!resumed) throw notFound();
+      return readView(tx, resumed, now, key);
+    }
 
     if (blank(playlist.title)) throw validation("error.publishTitle");
     if ((await tracksRepo.countByPlaylist(tx, playlist.id)) === 0) {
@@ -300,6 +309,22 @@ export async function publish(key: EditorKey, now: Date): Promise<EditorView> {
     });
     if (!published) throw notFound();
     return readView(tx, published, now, key);
+  });
+}
+
+/**
+ * Despublicar é pausar (D7): o endereço e as travas de edição ficam como estão, quem abre o link vê que a playlist está
+ * pausada e os avisos param. Só de uma publicada; um rascunho ou uma pausada dá 409 (`error.cannotUnpublish`), e uma
+ * removida pela moderação, 410.
+ */
+export async function unpublish(key: EditorKey, now: Date): Promise<EditorView> {
+  return db.transaction(async (tx) => {
+    const playlist = await lockPlaylist(tx, key);
+    assertNotRemoved(playlist);
+    if (playlist.status !== "published") throw locked("error.cannotUnpublish");
+    const paused = await playlistsRepo.update(tx, playlist.id, { status: "paused" });
+    if (!paused) throw notFound();
+    return readView(tx, paused, now, key);
   });
 }
 

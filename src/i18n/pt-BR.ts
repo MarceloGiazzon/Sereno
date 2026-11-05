@@ -788,6 +788,21 @@ export const messages = {
     "As outras já são de outra conta, ou não existem mais, e ficam só neste aparelho.",
   "home.thisDevice": "Neste aparelho",
   "home.seeAll": "Ver todas",
+  "listener.paused": "Esta playlist está pausada por quem criou.",
+  "editor.statusPaused": "Pausada",
+  "editor.pausedNotice":
+    "Pausada: quem abrir o link vê que ela está pausada, e os avisos pararam. Publique de novo quando quiser, no mesmo endereço.",
+  "editor.republish": "Publicar de novo",
+  "editor.republishing": "Publicando…",
+  "editor.unpublishSection": "Despublicar",
+  "editor.unpublish": "Despublicar",
+  "editor.unpublishHint":
+    "Pausa a playlist. Você pode publicar de novo quando quiser, no mesmo endereço.",
+  "editor.unpublishTitle": "Despublicar “{title}”?",
+  "editor.unpublishBody":
+    "A playlist fica pausada: quem abrir o link vê que ela está pausada, e os avisos param. Você pode publicar de novo quando quiser, no mesmo endereço. As faixas que chegariam durante a pausa aparecem liberadas quando ela voltar.",
+  "editor.unpublishAction": "Despublicar",
+  "editor.unpublishing": "Despublicando…",
 } as const;
 
 export type MessageKey = keyof typeof messages;

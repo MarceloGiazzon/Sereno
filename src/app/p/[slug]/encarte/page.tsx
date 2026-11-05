@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base: Metadata = { robots: { index: false } };
   if (result.kind === "not-found") return base;
   if (result.kind === "gone") return { ...base, title: t("listener.gone") };
+  if (result.kind === "paused") return { ...base, title: t("listener.paused") };
   return { ...base, title: t("booklet.metaTitle", { title: result.playlist.title }) };
 }
 
@@ -50,6 +51,9 @@ export default async function BookletPage({ params }: Props) {
   const t = createT(locale);
   const header = await currentAccount();
   if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} {...header} />;
+  if (result.kind === "paused") {
+    return <MessageScreen t={t} title={t("listener.paused")} hint={result.title} {...header} />;
+  }
   if (result.kind === "needs-start")
     return <ListenerScreen view={result} t={t} locale={locale} {...header} />;
 

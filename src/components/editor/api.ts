@@ -117,6 +117,8 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     deleteTrack: (id: string) => call(doFetch, track(id), "DELETE"),
     reorder: (trackIds: string[]) => call(doFetch, `${base}/tracks/order`, "PUT", { trackIds }),
     publish: () => call(doFetch, `${base}/publish`, "POST"),
+    /** Despublicar é pausar (M9, D7); `publish` publica de novo uma pausada, no mesmo endereço. */
+    unpublish: () => call(doFetch, `${base}/unpublish`, "POST"),
     /** “Guardar na minha conta” (M9): dá a playlist, aberta pelo link, à conta da sessão. */
     attach: () => call(doFetch, `${base}/attach`, "POST"),
     /** Apaga a playlist e tudo que é dela (204). */

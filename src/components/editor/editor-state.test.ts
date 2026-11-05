@@ -528,6 +528,14 @@ describe("mineEntryOf", () => {
     });
   });
 
+  it("pausada já foi publicada: published verdadeiro, com o slug (a página existe)", () => {
+    const view = makeView([T1], { status: "paused", slug: "dezembro-k7qx9m2p" });
+    expect(mineEntryOf(view, TOKEN, now)).toMatchObject({
+      published: true,
+      slug: "dezembro-k7qx9m2p",
+    });
+  });
+
   it("removida: não grava nada (a lista fica como estava)", () => {
     expect(mineEntryOf(makeView([T1], { status: "removed" }), TOKEN, now)).toBeNull();
   });

@@ -13,13 +13,16 @@ import {
   calendarConfigOf,
   releasedReveal,
   toListenerView,
+  toPausedView,
   type ListenerView,
+  type PausedView,
 } from "../views/listener";
 
 // Este serviço não conhece HTTP: devolve resultados tipados e a rota traduz (not-found → 404,
 // gone → 410). Tudo o que sai para o ouvinte passa por `toListenerView`.
 
-export type ListenerPageResult = ListenerView | { kind: "not-found" } | { kind: "gone" };
+export type ListenerPageResult =
+  ListenerView | PausedView | { kind: "not-found" } | { kind: "gone" };
 
 /** Estado do bilhete de uma faixa, como o endpoint de 05-api.md devolve. */
 export type NoteState =
@@ -43,12 +46,25 @@ const TOKEN_SHAPE = /^[0-9a-zA-Z]{24}$/;
 
 type Loaded = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" };
 
-/** Rascunho não existe para o ouvinte (404) e playlist removida pela moderação dá 410. */
-export async function loadPlaylist(slug: string): Promise<Loaded> {
+/**
+ * A playlist de um slug como o ouvinte a encontra. Rascunho não existe para ele (404) e playlist removida pela
+ * moderação dá 410. A pausada ainda é achada, mas só a página e o encarte falam dela (`paused`).
+ */
+async function find(slug: string): Promise<Loaded | PausedView> {
   const playlist = await playlistsRepo.findBySlug(db, slug);
   if (!playlist || playlist.status === "draft") return { kind: "not-found" };
   if (playlist.status === "removed") return { kind: "gone" };
+  if (playlist.status === "paused") return toPausedView(playlist);
   return { playlist };
+}
+
+/**
+ * Tudo o que age sobre a playlist (nota, começar, avisos, resposta, denúncia, feed, .ics) a trata como rascunho
+ * enquanto ela está pausada: 404 (12 · 8.9). Quem mostra a mensagem de pausada é `getListenerPage`.
+ */
+export async function loadPlaylist(slug: string): Promise<Loaded> {
+  const found = await find(slug);
+  return "kind" in found && found.kind === "paused" ? { kind: "not-found" } : found;
 }
 
 /** O ouvinte do cookie, só no modo presente e só se for desta playlist. */
@@ -60,7 +76,7 @@ export async function findListener(playlist: Playlist, token?: string | null) {
 }
 
 async function loadView(slug: string, now: Date, listenerToken?: string | null) {
-  const loaded = await loadPlaylist(slug);
+  const loaded = await find(slug);
   if (!("playlist" in loaded)) return loaded;
   const { playlist } = loaded;
 
@@ -108,7 +124,8 @@ export async function getNoteState(
   listenerToken?: string | null,
 ): Promise<NoteStateResult> {
   const loaded = await loadView(slug, now, listenerToken);
-  if (!("view" in loaded)) return loaded;
+  // Pausada: a nota, como o resto, é 404 (só a página fala da pausa).
+  if (!("view" in loaded)) return loaded.kind === "paused" ? { kind: "not-found" } : loaded;
   const { view, playlist, listenerStartedAt, tracks, notes } = loaded;
 
   // Modo presente sem início: não há faixa nenhuma para consultar.

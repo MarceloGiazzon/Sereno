@@ -20,5 +20,7 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  // Pausada: a API não conta nada dela (a página mostra a mensagem); igual a rascunho.
+  if (result.kind === "paused") throw notFound();
   return json(result);
 });

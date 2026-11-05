@@ -25,6 +25,9 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   const result = await getListenerPage(slug, getNow(request.headers), undefined);
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  // Pausada: sem feed enquanto a playlist está fora do ar (igual a rascunho). Um feed já guardado num cache público
+  // vence em até 1 h.
+  if (result.kind === "paused") throw notFound();
 
   // O leitor de feed não manda cookie, e o `Vary` só cobre o `Accept-Language`: com o cookie
   // `sereno_locale` lido, um navegador em espanhol poria no cache público um feed em espanhol que depois

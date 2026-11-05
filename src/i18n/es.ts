@@ -796,4 +796,19 @@ export const messages: Dictionary = {
     "Las demás ya son de otra cuenta, o ya no existen, y quedan solo en este dispositivo.",
   "home.thisDevice": "En este dispositivo",
   "home.seeAll": "Ver todas",
+  "listener.paused": "Esta playlist está en pausa por quien la creó.",
+  "editor.statusPaused": "En pausa",
+  "editor.pausedNotice":
+    "En pausa: quien abra el enlace verá que está en pausa, y los avisos se detuvieron. Publícala de nuevo cuando quieras, en la misma dirección.",
+  "editor.republish": "Publicar de nuevo",
+  "editor.republishing": "Publicando…",
+  "editor.unpublishSection": "Despublicar",
+  "editor.unpublish": "Despublicar",
+  "editor.unpublishHint":
+    "Pone la playlist en pausa. Puedes publicarla de nuevo cuando quieras, en la misma dirección.",
+  "editor.unpublishTitle": "¿Despublicar “{title}”?",
+  "editor.unpublishBody":
+    "La playlist queda en pausa: quien abra el enlace verá que está en pausa, y los avisos se detienen. Puedes publicarla de nuevo cuando quieras, en la misma dirección. Las canciones que habrían llegado durante la pausa aparecen liberadas cuando vuelva.",
+  "editor.unpublishAction": "Despublicar",
+  "editor.unpublishing": "Despublicando…",
 };

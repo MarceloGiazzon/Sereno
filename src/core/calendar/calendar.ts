@@ -174,7 +174,7 @@ export function calendarEditable(
   listenerCount: number,
 ): boolean {
   if (status === "draft") return true;
-  // T126: `paused` trava como `published` (D7), porque quem já ouviu viu as faixas. Cai neste caminho.
+  // `paused` trava como `published` (D7), porque quem já ouviu viu as faixas. Cai neste caminho.
   if (cfg.mode === "per_listener") return listenerCount === 0;
   return trackCount === 0 || maxRevealStartedPosition(cfg, trackCount, now, []) === 0;
 }

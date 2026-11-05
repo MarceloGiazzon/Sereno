@@ -50,9 +50,11 @@ export function editorStatusLine(view: EditorView, t: T): string {
   const status = t(
     view.playlist.status === "published"
       ? "editor.statusPublished"
-      : view.playlist.status === "removed"
-        ? "editor.statusRemoved"
-        : "editor.statusDraft",
+      : view.playlist.status === "paused"
+        ? "editor.statusPaused"
+        : view.playlist.status === "removed"
+          ? "editor.statusRemoved"
+          : "editor.statusDraft",
   );
   if (n === 0) return status;
   return `${status} · ${n === 1 ? t("editor.trackCountOne") : t("editor.trackCountMany", { n })}`;

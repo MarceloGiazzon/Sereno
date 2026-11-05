@@ -15,6 +15,8 @@ export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadat
   const base: Metadata = { robots: { index: false } };
   if (result.kind === "not-found") return base;
   if (result.kind === "gone") return { ...base, title: t("listener.gone") };
+  // Pausada: nada da playlist nas meta tags, nem o título (a mensagem é a mesma da página).
+  if (result.kind === "paused") return { ...base, title: t("listener.paused") };
 
   const { title, description: own } = result.playlist;
   const description = own ?? t("app.tagline");
@@ -40,6 +42,16 @@ export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadat
     openGraph: { type: "website", siteName: t("app.name"), title, description },
     twitter: { card: "summary_large_image", title, description },
   };
+}
+
+/**
+ * O que a imagem de compartilhamento pode saber da playlist: nada de uma removida ou pausada (a imagem fica só com a
+ * marca, nem o título sai). `null` diz isso a `ogCardText`.
+ */
+export function playlistForCard(result: ListenerPageResult): PublicPlaylist | null {
+  return result.kind === "gone" || result.kind === "paused" || result.kind === "not-found"
+    ? null
+    : result.playlist;
 }
 
 export interface OgCardText {
