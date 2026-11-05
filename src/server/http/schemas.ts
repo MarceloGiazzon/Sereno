@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  MAX_DISPLAY_NAME,
+  MAX_EMAIL,
+  MAX_PASSWORD,
+  MIN_PASSWORD,
+  normalizeEmail,
+} from "../../core/auth";
 import { isRealDate, isValidTimezone } from "../../core/calendar";
 import {
   MAX_CREATOR_NAME,
@@ -176,3 +183,52 @@ export type TrackPatch = z.infer<typeof trackPatch>;
 export type ReportInput = z.infer<typeof reportBody>;
 export type ReplyInput = z.infer<typeof replyBody>;
 export type AdminAction = z.infer<typeof adminAction>;
+
+// --- Conta (M9, 12 · seção 9.2) ---
+
+/** Um e-mail já normalizado (`normalizeEmail`); o que não tem a forma de um e-mail é 400. */
+const normalizedEmail = z
+  .string()
+  .max(MAX_EMAIL)
+  .transform((value, ctx) => {
+    const email = normalizeEmail(value);
+    if (email === null) {
+      ctx.addIssue({ code: "custom", message: "e-mail inválido" });
+      return z.NEVER;
+    }
+    return email;
+  });
+
+const newPassword = z.string().min(MIN_PASSWORD).max(MAX_PASSWORD);
+
+/** `next` é só um caminho deste site: quem usa passa por `safeNextPath`, aqui só se limita o tamanho. */
+const nextPath = z.string().max(300).optional();
+
+/** `POST /api/auth/signup` */
+export const signupBody = z.strictObject({
+  email: normalizedEmail,
+  password: newPassword,
+  displayName: text(MAX_DISPLAY_NAME)
+    .transform((value) => value.trim())
+    .pipe(z.string().min(1)),
+  next: nextPath,
+});
+
+/** `POST /api/auth/resend` e `POST /api/auth/forgot` */
+export const emailBody = z.strictObject({ email: normalizedEmail });
+
+/** `POST /api/auth/verify`: o token com a forma errada não é erro de validação, é `TOKEN_INVALID`. */
+export const verifyBody = z.strictObject({ token: z.string().max(200), next: nextPath });
+
+/** `POST /api/auth/login`: o e-mail sem forma de e-mail é só "credenciais erradas", não 400. */
+export const loginBody = z.strictObject({
+  email: z.string().max(MAX_EMAIL),
+  password: z.string().min(1).max(MAX_PASSWORD),
+  next: nextPath,
+});
+
+/** `POST /api/auth/reset` */
+export const resetBody = z.strictObject({ token: z.string().max(200), password: newPassword });
+
+export type SignupInput = z.infer<typeof signupBody>;
+export type LoginInput = z.infer<typeof loginBody>;

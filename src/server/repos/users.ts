@@ -37,6 +37,19 @@ export async function insert(db: Executor, values: NewUser): Promise<User> {
   return row!;
 }
 
+/**
+ * Cria a conta **se o e-mail ainda não existe**; se já existe (dois cadastros ao mesmo tempo), não faz nada e
+ * devolve `undefined` em vez de abortar a transação com uma violação de unicidade.
+ */
+export async function insertIfAbsent(db: Executor, values: NewUser): Promise<User | undefined> {
+  const [row] = await db
+    .insert(users)
+    .values(values)
+    .onConflictDoNothing({ target: users.email })
+    .returning();
+  return row;
+}
+
 /** Atualiza `updatedAt` sozinho. Devolve `undefined` se a conta não existe. */
 export async function update(
   db: Executor,

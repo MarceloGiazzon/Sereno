@@ -589,6 +589,20 @@ export const messages = {
   "mail.footer": "Sereno · uma música por dia",
   "auth.signIn": "Entrar",
   "auth.account": "Conta",
+  "error.unauthenticated": "Entre na sua conta para continuar.",
+  "error.invalidCredentials": "E-mail ou senha incorretos.",
+  "error.emailUnverified": "Confirme o seu e-mail antes de entrar: procure o link que enviamos.",
+  "error.accountLocked": "Muitas tentativas de entrar. Tente de novo em {minutes} min.",
+  "error.tokenInvalid": "Este link venceu ou já foi usado. Peça um novo.",
+  "error.accessRequired": "Esta playlist é só para convidados.",
+  "error.inviteUsed": "Este convite já foi aberto.",
+  "error.accountRequired":
+    "Esta instância só deixa criar playlists com uma conta. Entre para continuar.",
+  "error.lastLoginMethod":
+    "Esta é a sua única forma de entrar: ligue outra antes de desligar esta.",
+  "error.inviteLimit": "Uma playlist tem no máximo {max} convites.",
+  "error.notPublished": "Esta playlist ainda não foi publicada.",
+  "error.cannotUnpublish": "Só uma playlist publicada pode ser despublicada.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

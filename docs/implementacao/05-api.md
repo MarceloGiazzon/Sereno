@@ -25,6 +25,14 @@ Todas as rotas ficam em `src/app/api/**/route.ts` (Route Handlers), com `export 
 | `LINK_UNSUPPORTED` | 422 | O link não é de faixa do YouTube nem do Spotify |
 | `LINK_UNREACHABLE` | 502 | O oEmbed não respondeu ou respondeu com erro (vídeo privado ou removido) |
 | `RATE_LIMITED` | 429 | Limite por IP (`Retry-After` em segundos) |
+| `UNAUTHENTICATED` | 401 | Rota de `/api/me/*` sem sessão válida (M9, T123) |
+| `INVALID_CREDENTIALS` | 401 | E-mail ou senha errados, **sem distinguir** (M9) |
+| `EMAIL_UNVERIFIED` | 403 | Senha certa, e-mail ainda não confirmado (M9) |
+| `ACCOUNT_LOCKED` | 429 | Conta travada por 10 senhas erradas seguidas, 15 minutos (`Retry-After` em segundos; M9) |
+| `TOKEN_INVALID` | 400 | Token de e-mail vencido, já usado ou inexistente (M9) |
+| `ACCESS_REQUIRED` | 403 | Playlist só para convidados, sem acesso (M9, T127) |
+| `INVITE_USED` | 409 | Convite já resgatado por outra pessoa (M9, T128) |
+| `ACCOUNT_REQUIRED` | 403 | `CREATE_REQUIRES_ACCOUNT=1` e sem sessão (M9, T124) |
 | `INTERNAL` | 500 | Erro inesperado (registre o log; não exponha o stack trace) |
 
 ```ts
@@ -67,6 +75,9 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 | `POST /api/p/:slug/tracks/:position/reply` | 5 por hora |
 | `POST /api/p/:slug/start` | 30 por hora |
 | `POST /api/p/:slug/push` | 20 por hora |
+| `POST /api/auth/signup`, `resend` e `forgot` (cada um) | 5 por hora |
+| `POST /api/auth/verify` e `reset` (cada um) | 20 por hora |
+| `POST /api/auth/login` | 10 por 15 minutos |
 
 Implementação: janela deslizante simples num `Map<string, number[]>` (timestamps), limpo a cada 10 minutos. Documente que, com várias réplicas, o limite é por réplica.
 
@@ -363,6 +374,31 @@ Entrada: `{ "slug": string, "reason": "copyright" | "offensive" | "spam" | "othe
 - **Uma denúncia não muda a playlist.** Só a moderação a remove.
 
 ---
+
+## Conta (M9)
+
+O plano completo está em [12 · seção 9.2](12-contas-e-convites.md#92-conta-e-autenticação). **Cada rota de `/api/auth/*` só existe se o método dela estiver ligado**: sem SMTP (ou `SERENO_FAKE_MAIL=1` em dev e teste), `signup`, `resend`, `verify`, `login`, `forgot` e `reset` respondem `404 NOT_FOUND`, como se não existissem. Todas as de e-mail e senha:
+
+- só aceitam `Content-Type: application/json` (texto simples, formulário ou sem tipo dão `400 VALIDATION`: um formulário de outro site não consegue mandar JSON, e isso fecha o CSRF de login e de cadastro) e corpo de até 8 KB;
+- recusam pedido de outro site (`403 FORBIDDEN`, `rejectCrossSite`) e têm limite por IP (tabela acima);
+- respondem com `Cache-Control: private, no-store`;
+- **nunca registram** e-mail, senha ou token em log; uma falha de envio registra só `mail: falhou { kind }`.
+
+| Rota | Entrada | Saída |
+|---|---|---|
+| `POST /api/auth/signup` | `{ email, password: 8..128, displayName: 1..60, next? }` | `202 { "ok": true }` **sempre**, para e-mail novo, ainda não verificado ou já verificado |
+| `POST /api/auth/resend` | `{ email }` | `202 { "ok": true }` sempre |
+| `POST /api/auth/verify` | `{ token, next? }` | `200 { "next" }` + `Set-Cookie` da sessão; `400 TOKEN_INVALID` |
+| `POST /api/auth/login` | `{ email, password, next? }` | `200 { "next" }` + `Set-Cookie`; `401 INVALID_CREDENTIALS`; `403 EMAIL_UNVERIFIED`; `429 ACCOUNT_LOCKED` |
+| `POST /api/auth/forgot` | `{ email }` | `202 { "ok": true }` sempre |
+| `POST /api/auth/reset` | `{ token, password: 8..128 }` | `200 { "next": "/conta" }` + `Set-Cookie`; `400 TOKEN_INVALID` |
+| `POST /api/auth/logout` | — | `204` + cookie apagado; **sempre**, tenha ou não sessão, e funciona mesmo sem nenhuma forma de entrar configurada |
+
+- **O que o e-mail faz.** O cadastro de um e-mail novo cria a conta sem verificar e manda o link de verificação (24 h). O de uma conta **não verificada** troca a senha e o nome e manda outro link (o anterior deixa de valer). O de uma conta **verificada** não muda nada e manda "você já tem uma conta", com o link de nova senha (1 h). Mais de 3 e-mails do mesmo tipo por conta numa hora: o quarto não sai, e a resposta é a mesma. O envio acontece **depois** do commit e **depois** de a resposta sair (`after` do Next; nos testes, na hora), para o tempo de resposta não revelar quem tem conta.
+- **O token só se gasta no POST.** O link do e-mail (`/verificar-email?token=…`, `/redefinir-senha?token=…`) abre uma página com um botão; um robô de prévia ou um antivírus que abre o link não gasta nada (D10). O `next` do cadastro vai no link e volta em `verify`, sempre passando por `safeNextPath`.
+- **Sessão.** `Set-Cookie: sereno_session=<token>; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax` (mais `Secure` com `PUBLIC_URL` em https). Todo login e toda verificação abrem uma sessão **nova**; a nova senha derruba todas as outras da conta. Cada sessão que nasce também anexa à conta os convites dos cookies `sereno_i_*` do aparelho (T128 cria esses cookies).
+- **Trava.** 10 senhas erradas seguidas travam a conta por 15 minutos, **mesmo para a senha certa**; a trava vale entre réplicas porque está no banco. O contador zera num acerto e ao travar.
+- **Mesmo erro, mesmo tempo.** E-mail que não existe, e-mail sem forma de e-mail, conta que só entra por Google ou Facebook e senha errada dão o mesmo `401 INVALID_CREDENTIALS`, e as quatro gastam o tempo de uma conferência de senha.
 
 ## Sistema
 

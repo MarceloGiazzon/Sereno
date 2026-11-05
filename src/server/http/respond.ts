@@ -100,6 +100,21 @@ export async function readJson<T>(
   return schema.parse(raw);
 }
 
+/** O maior corpo de uma rota de conta: senha, e-mail e nome somam bem menos de 1 KB. */
+export const MAX_ACCOUNT_BODY_BYTES = 8 * 1024;
+
+/**
+ * Como `readJson`, mas só aceita `Content-Type: application/json`. Um formulário de outro site só consegue
+ * mandar `text/plain` ou `x-www-form-urlencoded` sem o navegador pedir permissão antes; recusar esses tipos
+ * fecha a porta do CSRF de login e de cadastro, além do `rejectCrossSite` e do `SameSite=Lax` (7.3).
+ */
+export async function readAccountJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) {
+    throw validation("error.badJson");
+  }
+  return readJson(request, schema, MAX_ACCOUNT_BODY_BYTES);
+}
+
 /**
  * O navegador avisa quando o pedido nasce em outro site. O editor só fala com a própria origem;
  * um pedido de fora gastaria o limite por IP de quem visita a página alheia. `curl` e os testes

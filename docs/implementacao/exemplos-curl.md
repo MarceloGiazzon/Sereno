@@ -200,6 +200,120 @@ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/edit/$TOKEN"
 
 O primeiro imprime `204` (sem corpo) e o segundo, `404`. Apagar leva junto as faixas, os bilhetes, os textos e os ouvintes.
 
+## 13. Conta (M9)
+
+Cadastro, verificação do e-mail, entrar, esqueci a senha, a trava e sair. As rotas estão em [05 · Conta](05-api.md#conta-m9). **Exige o app com o e-mail falso**: `SERENO_FAKE_MAIL=1 pnpm dev` (só fora de produção). Em vez de mandar e-mail, o servidor grava cada um como JSON em `.sereno-mail/`, na pasta onde o app roda. Sem essa variável (e sem `SMTP_URL`), todas as rotas abaixo dão `404`. Este bloco é independente dos anteriores; rode-o da raiz do projeto.
+
+```bash
+BASE=http://127.0.0.1:3000
+JAR=$(mktemp)                       # onde o curl guarda o cookie da sessão
+EMAIL="teste-$RANDOM@exemplo.com"
+SENHA="uma senha boa"
+# Os limites por IP são de 5 cadastros por hora e 10 entradas por 15 minutos: um IP novo a cada rodada
+# deixa repetir o roteiro (o servidor lê o primeiro valor de x-forwarded-for).
+IP="x-forwarded-for: 10.77.$((RANDOM % 250)).$((RANDOM % 250))"
+JSON='Content-Type: application/json'
+
+# O e-mail sai DEPOIS da resposta (para o tempo de resposta não revelar quem tem conta), então esta função
+# espera por ele: imprime o link do e-mail mais novo para o endereço ($1) com o tipo de link ($2:
+# verificar-email ou redefinir-senha). Os JSON de .sereno-mail/ têm o instante no nome, então `ls -r` os
+# lista do mais novo para o mais antigo.
+link_para() {
+  for _ in $(seq 1 50); do
+    for f in $(ls -r .sereno-mail/*.json 2>/dev/null); do
+      if grep -q "\"to\": \"$1\"" "$f" && grep -q "/$2?" "$f"; then
+        jq -r .text "$f" | grep -oE 'https?://[^ ]+' | head -1
+        return 0
+      fi
+    done
+    sleep 0.1
+  done
+  echo "nenhum e-mail ($2) para $1" >&2
+  return 1
+}
+token_do() { sed -E 's/.*[?&]token=([^&]+).*/\1/'; }
+```
+
+**Cadastrar.** A resposta é `202 {"ok":true}` **sempre**, com e-mail novo ou já cadastrado: não dá para descobrir quem tem conta.
+
+```bash
+curl -sS -i -X POST "$BASE/api/auth/signup" -H "$JSON" -H "$IP" \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$SENHA\",\"displayName\":\"Ana\"}" | sed -n '1p;/^cache-control/Ip;$p'
+# HTTP/1.1 202 Accepted
+# cache-control: private, no-store
+# {"ok":true}
+
+LINK=$(link_para "$EMAIL" verificar-email); echo "$LINK"      # http://127.0.0.1:3000/verificar-email?token=…
+VERIFICA=$(echo "$LINK" | token_do)
+```
+
+**Sem confirmar o e-mail, entrar não funciona** (`403 EMAIL_UNVERIFIED`, só com a senha certa; com a errada seria `401`):
+
+```bash
+curl -sS -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$SENHA\"}" | jq -c .error.code        # "EMAIL_UNVERIFIED"
+```
+
+**Confirmar.** O link do e-mail só abre uma página com um botão; quem gasta o token é este `POST`, e ele **abre a sessão** (cookie `HttpOnly`):
+
+```bash
+curl -sS -c "$JAR" -X POST "$BASE/api/auth/verify" -H "$JSON" -H "$IP" -d "{\"token\":\"$VERIFICA\"}"
+# {"next":"/conta"}
+grep -o 'HttpOnly.*sereno_session' "$JAR" | head -1                                      # o cookie é HttpOnly
+
+# A página inicial, com esse cookie, já mostra o nome da conta no cabeçalho:
+curl -sS -b "$JAR" "$BASE/" | grep -o 'href="/conta"[^>]*>[^<]*'                         # …>Ana
+
+# O token vale uma vez só:
+curl -sS -X POST "$BASE/api/auth/verify" -H "$JSON" -H "$IP" -d "{\"token\":\"$VERIFICA\"}" | jq -c .error.code   # "TOKEN_INVALID"
+```
+
+**Entrar, com a senha errada e com a certa.** E-mail que não existe dá exatamente o mesmo erro da senha errada:
+
+```bash
+curl -sS -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" -d "{\"email\":\"$EMAIL\",\"password\":\"errada!!\"}" | jq -c .error
+curl -sS -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" -d '{"email":"ninguem@exemplo.com","password":"errada!!"}' | jq -c .error
+# os dois: {"code":"INVALID_CREDENTIALS","message":"E-mail ou senha incorretos."}
+
+curl -sS -c "$JAR" -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$SENHA\",\"next\":\"/p/uma-playlist\"}"
+# {"next":"/p/uma-playlist"}   (um `next` que não é um caminho deste site, como https://mal.com, volta como "/conta")
+```
+
+**Esqueci a senha.** `202` com ou sem conta; o e-mail só sai se houver. Gravar a senha nova **derruba as outras sessões** e abre uma só, neste aparelho:
+
+```bash
+curl -sS -X POST "$BASE/api/auth/forgot" -H "$JSON" -H "$IP" -d "{\"email\":\"$EMAIL\"}"   # {"ok":true}
+RESET=$(link_para "$EMAIL" redefinir-senha | token_do)
+curl -sS -c "$JAR" -X POST "$BASE/api/auth/reset" -H "$JSON" -H "$IP" \
+  -d "{\"token\":\"$RESET\",\"password\":\"uma senha novinha\"}"                    # {"next":"/conta"}
+curl -sS -X POST "$BASE/api/auth/login" -H "$JSON" -H "$IP" -d "{\"email\":\"$EMAIL\",\"password\":\"$SENHA\"}" | jq -c .error.code   # a antiga: "INVALID_CREDENTIALS"
+```
+
+**A trava.** Dez senhas erradas seguidas travam a conta por 15 minutos, até para a senha certa (`429 ACCOUNT_LOCKED`, com `Retry-After` em segundos). O IP muda a cada tentativa só para não esbarrar no limite de 10 por 15 minutos de um IP:
+
+```bash
+for i in $(seq 1 10); do
+  curl -sS -o /dev/null -X POST "$BASE/api/auth/login" -H "$JSON" -H "x-forwarded-for: 10.88.0.$i" \
+    -d "{\"email\":\"$EMAIL\",\"password\":\"errada $i\"}"
+done
+curl -sS -i -X POST "$BASE/api/auth/login" -H "$JSON" -H "x-forwarded-for: 10.88.0.99" \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"uma senha novinha\"}" | sed -n '1p;/^retry-after/Ip;$p'
+# HTTP/1.1 429 Too Many Requests
+# retry-after: 900
+# {"error":{"code":"ACCOUNT_LOCKED","message":"Muitas tentativas de entrar. Tente de novo em 15 min."}}
+```
+
+**Sair.** `204` e o cookie apagado; sair duas vezes não é erro:
+
+```bash
+curl -sS -i -b "$JAR" -c "$JAR" -X POST "$BASE/api/auth/logout" | sed -n '1p;/^set-cookie/Ip'
+# HTTP/1.1 204 No Content
+# set-cookie: sereno_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
+```
+
+Para apagar o que o roteiro deixou: `rm -f "$JAR"` e `rm -rf .sereno-mail`. A conta de teste fica no banco (a página Conta, T123, passa a ter "apagar a conta").
+
 ---
 
 ## Erros que você vai ver
@@ -219,6 +333,11 @@ Todo erro tem o mesmo formato, `{"error":{"code","message","details"}}`:
 | Playlist removida pela moderação | `410 GONE` (o `GET` ainda funciona) |
 | Moderação sem o `Bearer` certo | `401 UNAUTHORIZED` (sem `ADMIN_TOKEN` na instância, `404`) |
 | Limite por IP estourado | `429 RATE_LIMITED` com `Retry-After` (segundos) |
+| E-mail ou senha errados | `401 INVALID_CREDENTIALS` (o mesmo para e-mail que não existe) |
+| Senha certa, e-mail não confirmado | `403 EMAIL_UNVERIFIED` |
+| Dez senhas erradas seguidas | `429 ACCOUNT_LOCKED` com `Retry-After` (segundos) |
+| Token de e-mail vencido, usado ou desconhecido | `400 TOKEN_INVALID` |
+| Rota de conta sem SMTP configurado | `404 NOT_FOUND` |
 
 ```bash
 # Um erro de verdade, para ver o formato (e o cabeçalho):

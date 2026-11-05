@@ -13,7 +13,16 @@ import {
   notFound,
   rateLimited,
   validation,
+  accessRequired,
+  accountLocked,
+  accountRequired,
+  emailUnverified,
+  invalidCredentials,
+  inviteUsed,
+  tokenInvalid,
+  unauthenticated,
 } from "./errors";
+import { createT } from "../../i18n";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -33,6 +42,14 @@ describe("os erros da tabela de 05-api.md", () => {
     [linkUnsupported("error.linkPaste"), 422, "LINK_UNSUPPORTED"],
     [linkUnreachable("error.serviceDown", { service: "YouTube" }), 502, "LINK_UNREACHABLE"],
     [rateLimited(7), 429, "RATE_LIMITED"],
+    [unauthenticated(), 401, "UNAUTHENTICATED"],
+    [invalidCredentials(), 401, "INVALID_CREDENTIALS"],
+    [emailUnverified(), 403, "EMAIL_UNVERIFIED"],
+    [accountLocked(900), 429, "ACCOUNT_LOCKED"],
+    [tokenInvalid(), 400, "TOKEN_INVALID"],
+    [accessRequired(), 403, "ACCESS_REQUIRED"],
+    [inviteUsed(), 409, "INVITE_USED"],
+    [accountRequired(), 403, "ACCOUNT_REQUIRED"],
   ])("%#: HTTP %i, código %s", (error, status, code) => {
     expect(error).toBeInstanceOf(HttpError);
     expect(error.status).toBe(status);
@@ -41,6 +58,38 @@ describe("os erros da tabela de 05-api.md", () => {
 
   it("rateLimited leva o Retry-After", () => {
     expect(rateLimited(42).headers).toEqual({ "Retry-After": "42" });
+  });
+
+  it("accountLocked leva o Retry-After em segundos e os minutos arredondados para cima no texto", () => {
+    expect(accountLocked(890).headers).toEqual({ "Retry-After": "890" });
+    expect(accountLocked(890).vars).toEqual({ minutes: 15 });
+    expect(accountLocked(900).vars).toEqual({ minutes: 15 });
+    expect(accountLocked(901).vars).toEqual({ minutes: 16 });
+    expect(accountLocked(61).vars).toEqual({ minutes: 2 });
+    expect(accountLocked(1).vars).toEqual({ minutes: 1 }); // nunca "0 min"
+    expect(accountLocked(0).vars).toEqual({ minutes: 1 });
+    expect(accountLocked(890).message).toBe(
+      "Muitas tentativas de entrar. Tente de novo em 15 min.",
+    );
+    expect(accountLocked(890).text("en")).toBe("Too many sign-in attempts. Try again in 15 min.");
+  });
+
+  it("os erros da conta têm texto nas três línguas, e as três diferem", () => {
+    for (const error of [
+      unauthenticated(),
+      invalidCredentials(),
+      emailUnverified(),
+      accountLocked(60),
+      tokenInvalid(),
+      accessRequired(),
+      inviteUsed(),
+      accountRequired(),
+    ]) {
+      const texts = (["pt-BR", "es", "en"] as const).map((locale) => error.text(locale));
+      expect(new Set(texts).size, error.code).toBe(3);
+      for (const text of texts) expect(text, error.code).not.toMatch(/^error\./);
+    }
+    expect(createT("pt-BR")("error.invalidCredentials")).toBe("E-mail ou senha incorretos.");
   });
 });
 

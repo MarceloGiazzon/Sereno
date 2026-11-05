@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-023 · Cadastrar de novo um e-mail ainda não verificado troca a senha: dá para "sequestrar" um cadastro em andamento
+
+- **Tarefa:** T119 (o plano, 12 · seções 7.3 e 8.1, manda assim)
+- **Contexto:** o plano resolve o ataque de quem cadastra o e-mail **alheio** antes da dona: se a dona se cadastra depois, a senha dela **substitui** a do atacante e o link de verificação novo é o dela. O mesmo mecanismo abre o caminho inverso. Alguém que saiba que a pessoa acabou de se cadastrar (e ainda não confirmou) cadastra o mesmo e-mail com **outra** senha; a conta passa a ter a senha do atacante e a pessoa recebe um segundo e-mail de confirmação, igual ao primeiro. Se ela clicar nesse, confirma uma conta cuja senha é do atacante. Exige que o atacante acerte a janela entre o cadastro e a confirmação (e saiba o e-mail), e que a vítima clique no e-mail errado: é raro, mas é real. O limite de 5 cadastros por hora por IP e de 3 e-mails por hora por conta não impede, só limita.
+- **Dúvida:** vale trocar a regra do plano?
+- **Opções:** (a) manter como está (decisão do plano, 12 · 7.3); (b) só trocar a senha e o nome de uma conta não verificada se o cadastro anterior tem mais de uma hora (dentro dela, manda outro link sem mexer na senha); (c) nunca trocar: quem cadastra de novo recebe o link de verificação e, para trocar a senha, usa "esqueci a senha", que também verifica o e-mail; (d) a verificação pede a senha de novo.
+- **Minha sugestão:** (c), porque "esqueci a senha" já cobre a dona legítima (o link prova o e-mail e troca a senha) e nenhum cadastro novo mexe na conta de ninguém. Custo: quem se cadastra duas vezes com senhas diferentes fica com a primeira até pedir a nova senha, e a tela de cadastro deveria dizer "se você já tentou, confirme o e-mail que enviamos ou peça uma nova senha".
+- **Status:** aberta. A T119 seguiu o plano (opção a), com teste e documentada em 05-api. Trocar é uma mudança pequena em `signup` (`services/accounts.ts`, o ramo `!created`) e no teste "e-mail de conta não verificada".
+
 ### D-022 · O que a revisão do M8 achou e ainda não foi corrigido
 
 - **Tarefa:** M8 (T94 a T108), revisão de 2026-11-03 por dois agentes só de leitura; cada achado foi conferido no código.

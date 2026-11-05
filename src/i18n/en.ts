@@ -588,4 +588,18 @@ export const messages: Dictionary = {
   "mail.footer": "Sereno · one song a day",
   "auth.signIn": "Sign in",
   "auth.account": "Account",
+  "error.unauthenticated": "Sign in to your account to continue.",
+  "error.invalidCredentials": "Wrong email or password.",
+  "error.emailUnverified": "Confirm your email before signing in: look for the link we sent.",
+  "error.accountLocked": "Too many sign-in attempts. Try again in {minutes} min.",
+  "error.tokenInvalid": "This link has expired or was already used. Ask for a new one.",
+  "error.accessRequired": "This playlist is for invited guests only.",
+  "error.inviteUsed": "This invitation has already been opened.",
+  "error.accountRequired":
+    "This instance only allows creating playlists with an account. Sign in to continue.",
+  "error.lastLoginMethod":
+    "This is your only way to sign in: add another before removing this one.",
+  "error.inviteLimit": "A playlist can have at most {max} invitations.",
+  "error.notPublished": "This playlist hasn't been published yet.",
+  "error.cannotUnpublish": "Only a published playlist can be unpublished.",
 };

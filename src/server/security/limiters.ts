@@ -6,6 +6,7 @@ import { createRateLimiter, type RateLimiter } from "./rate-limit";
 // réplicas, o limite é por réplica.
 
 const HOUR_MS = 60 * 60 * 1000;
+const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
 function build() {
   return {
@@ -16,6 +17,14 @@ function build() {
      * de uma faixa): 60 por hora no total. É um limite só, dividido entre as rotas.
      */
     linkLookup: createRateLimiter({ limit: 60, windowMs: HOUR_MS }),
+    // Conta (M9, 12 · seção 9.2). Cada rota tem o seu: o login é o que freia a força bruta por IP (a trava por
+    // conta, no banco, vale entre réplicas); os que mandam e-mail não deixam um IP encher a caixa de ninguém.
+    signup: createRateLimiter({ limit: 5, windowMs: HOUR_MS }),
+    resend: createRateLimiter({ limit: 5, windowMs: HOUR_MS }),
+    verify: createRateLimiter({ limit: 20, windowMs: HOUR_MS }),
+    login: createRateLimiter({ limit: 10, windowMs: FIFTEEN_MIN_MS }),
+    forgot: createRateLimiter({ limit: 5, windowMs: HOUR_MS }),
+    reset: createRateLimiter({ limit: 20, windowMs: HOUR_MS }),
   };
 }
 

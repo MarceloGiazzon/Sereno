@@ -54,6 +54,35 @@ export const linkUnsupported = (key: ErrorKey, vars?: TranslateVars) =>
   new HttpError(422, "LINK_UNSUPPORTED", key, vars);
 export const linkUnreachable = (key: ErrorKey, vars?: TranslateVars) =>
   new HttpError(502, "LINK_UNREACHABLE", key, vars);
+// --- Conta e convites (M9, 12 · seção 9.1) ---
+/** Rota de `/api/me/*` sem sessão válida. */
+export const unauthenticated = () => new HttpError(401, "UNAUTHENTICATED", "error.unauthenticated");
+/** E-mail ou senha errados: o mesmo erro para e-mail que não existe, para não revelar quem tem conta. */
+export const invalidCredentials = () =>
+  new HttpError(401, "INVALID_CREDENTIALS", "error.invalidCredentials");
+/** Senha certa, e-mail ainda não confirmado. */
+export const emailUnverified = () =>
+  new HttpError(403, "EMAIL_UNVERIFIED", "error.emailUnverified");
+/** Conta travada por senhas erradas; `Retry-After` em segundos. */
+export const accountLocked = (retryAfterSec: number) =>
+  new HttpError(
+    429,
+    "ACCOUNT_LOCKED",
+    "error.accountLocked",
+    { minutes: Math.max(1, Math.ceil(retryAfterSec / 60)) },
+    undefined,
+    { "Retry-After": String(retryAfterSec) },
+  );
+/** Token de e-mail vencido, já usado ou que não existe: os três casos saem iguais. */
+export const tokenInvalid = () => new HttpError(400, "TOKEN_INVALID", "error.tokenInvalid");
+/** Playlist só para convidados, e quem pede não tem acesso. */
+export const accessRequired = () => new HttpError(403, "ACCESS_REQUIRED", "error.accessRequired");
+/** Convite já resgatado por outra pessoa. */
+export const inviteUsed = () => new HttpError(409, "INVITE_USED", "error.inviteUsed");
+/** `CREATE_REQUIRES_ACCOUNT=1` e sem sessão. */
+export const accountRequired = () =>
+  new HttpError(403, "ACCOUNT_REQUIRED", "error.accountRequired");
+
 export const rateLimited = (retryAfterSec: number) =>
   new HttpError(429, "RATE_LIMITED", "error.rateLimited", undefined, undefined, {
     "Retry-After": String(retryAfterSec),
