@@ -678,6 +678,15 @@ export const messages = {
   "auth.provider.facebook": "Facebook",
   "auth.continueWith": "Continuar com {provider}",
   "auth.or": "ou",
+  "privacy.delete.title": "Como apagar seus dados",
+  "privacy.delete.playlist":
+    "Playlists: quem criou apaga a playlist no editor, em “Mais opções”, e somem junto as faixas, os bilhetes, as respostas e os registros de quem ouviu.",
+  "privacy.delete.account":
+    "Conta: quando a instância tem contas, “Apagar a conta”, na tela Conta, tira o seu nome, e-mail, senha, as ligações com o Google e o Facebook e as sessões, e pergunta se as playlists que você criou saem junto.",
+  "privacy.delete.facebook":
+    "Entrou com o Facebook: guardamos só o identificador que ele nos manda, o seu nome e, se veio, o e-mail. Para apagar, use “Apagar a conta” em Conta, ou escreva ao operador (contato acima); tirar o Sereno nas configurações do Facebook não apaga nada daqui.",
+  "privacy.delete.request":
+    "Sem acesso à conta ou à playlist: escreva ao operador e diga o e-mail da conta ou o endereço da playlist.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

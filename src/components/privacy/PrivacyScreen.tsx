@@ -4,7 +4,7 @@ import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
 import type { MessageKey, TFunction } from "@/i18n";
 
 /** Data da última mudança no texto: muda junto com ele. */
-export const PRIVACY_UPDATED = "2026-11-02";
+export const PRIVACY_UPDATED = "2026-11-05";
 
 export type PrivacyOperator = {
   name: string | null;
@@ -44,9 +44,20 @@ const SLOT = "\u0000";
 
 const list = { listStyle: "disc", paddingInlineStart: "1.25em", margin: 0 } as const;
 
-function Block({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
+function Block({
+  title,
+  id,
+  anchor,
+  children,
+}: {
+  title: string;
+  id: string;
+  /** O `id` da seção, para um endereço com `#` (o Facebook exige `/privacidade#apagar`). */
+  anchor?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="stack" style={stackGap(3)} aria-labelledby={`privacy-${id}`}>
+    <section id={anchor} className="stack" style={stackGap(3)} aria-labelledby={`privacy-${id}`}>
       <h2 className="section-title" id={`privacy-${id}`}>
         {title}
       </h2>
@@ -145,6 +156,16 @@ export function PrivacyScreen({
         <Block id="rights" title={t("privacy.rights.title")}>
           <p>{t("privacy.rights.body")}</p>
           <p>{t("privacy.rights.how")}</p>
+        </Block>
+
+        {/* O Facebook pede um endereço de “instruções de exclusão de dados”: /privacidade#apagar (12 · 14.2). */}
+        <Block id="apagar" anchor="apagar" title={t("privacy.delete.title")}>
+          <ul className="stack" style={{ ...stackGap(2), ...list }}>
+            <li>{t("privacy.delete.playlist")}</li>
+            <li>{t("privacy.delete.account")}</li>
+            <li>{t("privacy.delete.facebook")}</li>
+            <li>{t("privacy.delete.request")}</li>
+          </ul>
         </Block>
       </main>
       <AppFooter t={t} />

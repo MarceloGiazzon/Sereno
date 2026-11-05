@@ -3,8 +3,8 @@ import { ALLOW, MIN_FIELD_FONT, MIN_TARGET, WIDTH, audit } from "./mobile-audit"
 import { removeAccount, removeAccountBySub } from "./helpers";
 import { waitForMailTo } from "./mail";
 
-// Entrar com Google (T121) com o provedor FALSO (`SERENO_FAKE_OAUTH=1`): a "tela do Google" é um formulário local
-// que o teste preenche como uma pessoa faria. Cobre as regras 1, 2, 3 e 5 de 12 · 8.4, no navegador.
+// Entrar com Google (T121) e com Facebook (T122) com o provedor FALSO (`SERENO_FAKE_OAUTH=1`): a "tela do Google" é um formulário local
+// que o teste preenche como uma pessoa faria. Cobre as regras de 12 · 8.4 (1, 2, 3 e 5 do Google; 4 e 5 do Facebook), no navegador.
 
 test.use({
   viewport: { width: WIDTH, height: 844 },
@@ -40,15 +40,18 @@ test.afterAll(async () => {
 /** O aviso do formulário. O anunciador de rotas do Next também é `role="alert"` (vazio): fica de fora. */
 const alertOf = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
 
-/** Toca em “Continuar com Google”, preenche a tela falsa do Google e continua. */
-async function continueWithGoogle(
+/** Toca em “Continuar com Google” (ou Facebook), preenche a tela falsa do provedor e continua. */
+async function continueWith(
   page: Page,
+  provider: "Google" | "Facebook",
   profile: { sub: string; email: string; name: string; verified?: boolean },
   next = "/",
 ) {
   await page.goto(`/entrar?next=${encodeURIComponent(next)}`);
-  await page.getByRole("link", { name: "Continuar com Google" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Google (provedor falso");
+  await page.getByRole("link", { name: `Continuar com ${provider}` }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    `${provider} (provedor falso`,
+  );
   await page.locator('input[name="sub"]').fill(profile.sub);
   await page.locator('input[name="email"]').fill(profile.email);
   await page.locator('input[name="name"]').fill(profile.name);
@@ -56,6 +59,9 @@ async function continueWithGoogle(
   if ((profile.verified ?? true) !== (await verified.isChecked())) await verified.click();
   await page.getByRole("button", { name: "Continuar" }).click();
 }
+
+const continueWithGoogle = (page: Page, profile: Parameters<typeof continueWith>[2], next = "/") =>
+  continueWith(page, "Google", profile, next);
 
 const headerAccount = (page: Page, name: string) =>
   page.locator(".app-header").getByRole("link", { name });
@@ -213,3 +219,54 @@ test("os botões e a tela falsa cabem a 390 px, no claro e no escuro, com alvos 
     expect(failures, `/entrar (${scheme}): ${JSON.stringify(failures)}`).toEqual([]);
   }
 });
+
+test("Facebook novo: a conta nasce e voltar com a mesma pessoa entra nela", async ({
+  page,
+  context,
+}) => {
+  const { email, sub, ip } = identity();
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": ip });
+
+  await continueWith(page, "Facebook", { sub, email, name: "Ana do Facebook" });
+  await expect(page).toHaveURL(`${ORIGIN}/`);
+  await expect(headerAccount(page, "Ana do Facebook")).toBeVisible();
+
+  await page.request.post(`${ORIGIN}/api/auth/logout`);
+  await context.clearCookies();
+  await continueWith(page, "Facebook", { sub, email, name: "Outro Nome" });
+  await expect(headerAccount(page, "Ana do Facebook")).toBeVisible();
+});
+
+test("Facebook com o e-mail de uma conta que já existe: não liga, avisa e não entra (regra 4)", async ({
+  page,
+  context,
+}) => {
+  const { email, sub, ip } = identity();
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": ip });
+  await apiSignUpVerified(page, email, "Ana da Senha", ip);
+
+  await continueWith(page, "Facebook", { sub, email, name: "Nome do Facebook" });
+  await expect(page).toHaveURL(`${ORIGIN}/entrar?erro=email-em-uso&provedor=facebook`);
+  await expect(alertOf(page)).toContainText("Já existe uma conta com o e-mail do Facebook.");
+  await expect(alertOf(page)).toContainText("ligue o Facebook em Conta");
+  // Nada foi ligado nem aberto: nenhuma conta no cabeçalho, e o botão de entrar continua lá.
+  await page.goto("/");
+  await expect(page.locator(".app-header").getByRole("link", { name: "Entrar" })).toBeVisible();
+  await expect(headerAccount(page, "Ana da Senha")).toHaveCount(0);
+  await expect(headerAccount(page, "Nome do Facebook")).toHaveCount(0);
+});
+
+for (const [locale, title, line] of [
+  ["pt-BR", "Como apagar seus dados", "Apagar a conta"],
+  ["es", "Cómo borrar tus datos", "Borrar la cuenta"],
+  ["en", "How to delete your data", "Delete account"],
+] as const) {
+  test(`/privacidade#apagar existe em ${locale} e a página rola até a seção`, async ({ page }) => {
+    await page.context().addCookies([{ name: "sereno_locale", value: locale, url: ORIGIN }]);
+    await page.goto("/privacidade#apagar");
+    const heading = page.getByRole("heading", { level: 2, name: title });
+    await expect(heading).toBeVisible();
+    await expect(page.locator("section#apagar")).toContainText(line);
+    await expect(heading).toBeInViewport();
+  });
+}

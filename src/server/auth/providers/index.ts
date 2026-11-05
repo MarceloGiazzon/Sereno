@@ -1,5 +1,6 @@
 import { env } from "../../env";
 import type { Provider, ProviderId } from "../oauth";
+import { facebookProvider } from "./facebook";
 import { fakeProvider } from "./fake";
 import { googleProvider } from "./google";
 
@@ -15,6 +16,6 @@ export function providerFor(id: string): Provider | null {
   const e = env();
   if (e.fakeOauth) return fakeProvider(id);
   if (id === "google" && e.AUTH_GOOGLE_ID && e.AUTH_GOOGLE_SECRET) return googleProvider();
-  // O Facebook de verdade chega na T122.
+  if (id === "facebook" && e.AUTH_FACEBOOK_ID && e.AUTH_FACEBOOK_SECRET) return facebookProvider();
   return null;
 }

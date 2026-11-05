@@ -200,6 +200,13 @@ describe("/entrar: os botões de Google e Facebook", () => {
     expect(html).not.toContain(">ou</p>");
   });
 
+  it("só o Facebook configurado, sem SMTP: um botão do Facebook, sem formulário", async () => {
+    configure({ AUTH_FACEBOOK_ID: "id", AUTH_FACEBOOK_SECRET: "segredo" });
+    const html = await render(LoginPage(search()));
+    expect(buttons(html).map((m) => m[2])).toEqual(["Continuar com Facebook"]);
+    expect(html).not.toContain('id="login-email"');
+  });
+
   it("o `next` que não presta não vai ao botão", async () => {
     configure({ SERENO_FAKE_OAUTH: "1" });
     const html = await render(LoginPage(search({ next: "//mal.com" })));

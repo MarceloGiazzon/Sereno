@@ -687,4 +687,13 @@ export const messages: Dictionary = {
   "auth.provider.facebook": "Facebook",
   "auth.continueWith": "Continuar con {provider}",
   "auth.or": "o",
+  "privacy.delete.title": "Cómo borrar tus datos",
+  "privacy.delete.playlist":
+    "Playlists: quien la creó la borra en el editor, en “Más opciones”, y desaparecen las canciones, las notas, las respuestas y los registros de quienes escucharon.",
+  "privacy.delete.account":
+    "Cuenta: cuando la instancia tiene cuentas, “Borrar la cuenta”, en la pantalla Cuenta, quita tu nombre, correo, contraseña, las conexiones con Google y Facebook y las sesiones, y pregunta si las playlists que creaste se borran también.",
+  "privacy.delete.facebook":
+    "Si entraste con Facebook: guardamos solo el identificador que nos manda, tu nombre y, si llegó, el correo. Para borrarlo, usa “Borrar la cuenta” en Cuenta, o escribe al operador (contacto arriba); quitar Sereno en la configuración de Facebook no borra nada de aquí.",
+  "privacy.delete.request":
+    "Sin acceso a la cuenta o a la playlist: escribe al operador e indica el correo de la cuenta o la dirección de la playlist.",
 };

@@ -679,4 +679,13 @@ export const messages: Dictionary = {
   "auth.provider.facebook": "Facebook",
   "auth.continueWith": "Continue with {provider}",
   "auth.or": "or",
+  "privacy.delete.title": "How to delete your data",
+  "privacy.delete.playlist":
+    "Playlists: whoever created it deletes the playlist in the editor, under “More options”, and the tracks, notes, replies and records of listeners go with it.",
+  "privacy.delete.account":
+    "Account: when the instance has accounts, “Delete account”, on the Account screen, removes your name, email, password, the links to Google and Facebook and your sessions, and asks whether the playlists you created go too.",
+  "privacy.delete.facebook":
+    "If you signed in with Facebook: we keep only the identifier it sends us, your name and, if it came, the email. To delete it, use “Delete account” in Account, or write to the operator (contact above); removing Sereno in Facebook's settings does not delete anything here.",
+  "privacy.delete.request":
+    "Without access to the account or the playlist: write to the operator and give the account's email or the playlist's address.",
 };

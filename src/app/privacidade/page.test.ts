@@ -43,10 +43,29 @@ describe("/privacidade", () => {
     expect(dynamic).toBe("force-dynamic");
   });
 
-  it("um h1 e as seis seções, com o que se guarda e o que não se guarda", async () => {
+  it.each([
+    ["pt-BR", "Como apagar seus dados", "Apagar a conta"],
+    ["es", "Cómo borrar tus datos", "Borrar la cuenta"],
+    ["en", "How to delete your data", "Delete account"],
+  ])(
+    "/privacidade#apagar existe em %s: a seção que o Facebook pede como instruções de exclusão",
+    async (locale, title, account) => {
+      acceptLanguage = locale;
+      const html = await render(Privacy);
+      expect(html).toMatch(/<section id="apagar"[^>]*aria-labelledby="privacy-apagar"/);
+      expect(html).toContain(`<h2 class="section-title" id="privacy-apagar">${title}</h2>`);
+      const section = html.match(/<section id="apagar"[\s\S]*?<\/section>/)![0];
+      expect(section).toContain(account);
+      expect(section.match(/<li>/g)).toHaveLength(4);
+      // A âncora é única na página.
+      expect(html.match(/id="apagar"/g)).toHaveLength(1);
+    },
+  );
+
+  it("um h1 e as sete seções, com o que se guarda e o que não se guarda", async () => {
     const html = await render(Privacy);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html.match(/<h2[ >]/g)).toHaveLength(6);
+    expect(html.match(/<h2[ >]/g)).toHaveLength(7);
     expect(html).toContain("O Sereno não tem conta, anúncio nem estatística de uso.");
     expect(html).toContain("impressão digital irreversível, nunca o próprio link");
     expect(html).toContain("Não guardam quem denunciou.");
@@ -128,15 +147,15 @@ describe("/privacidade", () => {
       "es",
       "es",
       "Sereno no tiene cuentas, anuncios ni estadísticas de uso.",
-      "Actualizada el 2 de noviembre de 2026.",
+      "Actualizada el 5 de noviembre de 2026.",
     ],
     [
       "en",
       "en",
       "Sereno has no accounts, ads or usage statistics.",
-      "Updated on November 2, 2026.",
+      "Updated on November 5, 2026.",
     ],
-    ["pt-BR", "pt-BR", "O Sereno não tem conta", "Atualizada em 2 de novembro de 2026."],
+    ["pt-BR", "pt-BR", "O Sereno não tem conta", "Atualizada em 5 de novembro de 2026."],
   ])("em %s: texto e data na língua do pedido", async (_name, language, lead, updated) => {
     acceptLanguage = language;
     const html = await render(Privacy);
