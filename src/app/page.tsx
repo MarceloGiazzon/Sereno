@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { currentAccount, currentUser } from "@/app/_lib/session";
+import { receivedLabels } from "@/components/account/labels";
 import { buildHomeAccount } from "@/components/home/home-account";
+import { Received } from "@/components/home/Received";
 import { MyPlaylists } from "@/components/home/MyPlaylists";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -59,6 +61,16 @@ export default async function Home() {
           }}
           account={account}
         />
+        {/* Quem não entrou vê os convites que este aparelho abriu; quem entrou os vê em /conta. */}
+        {user ? null : (
+          <Received
+            labels={{
+              ...receivedLabels(t),
+              title: t("home.received"),
+              hint: t("home.receivedHint"),
+            }}
+          />
+        )}
       </main>
       <AppFooter t={t} />
     </>

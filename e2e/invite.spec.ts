@@ -467,3 +467,136 @@ test("rascunho: a audiência muda na hora, sem confirmação", async ({ page, re
     await request.delete(`/api/edit/${editToken}`);
   }
 });
+
+// --- Recebidas: anexar à conta e listar (T130) ---------------------------------------------------------------------
+
+/** Abre o convite 1 num aparelho sem conta, até a playlist abrir. */
+async function openWithoutAccount(context: BrowserContext) {
+  const page = await context.newPage();
+  await page.goto(`/c/${codes[0]!.code}`);
+  await waitHydrated(page, "button");
+  await page.getByRole("button", { name: "Abrir neste aparelho" }).click();
+  await expect(page).toHaveURL(`${ORIGIN}/p/${playlist.slug}`, { timeout: 30_000 });
+  return page;
+}
+
+test("sem conta: a página inicial lista os convites abertos neste aparelho; logado, não", async ({
+  browser,
+}) => {
+  const context = await freshContext(browser);
+  try {
+    const page = await openWithoutAccount(context);
+    await page.goto("/");
+    const section = page.getByRole("region", { name: "Recebidas neste aparelho" });
+    await expect(section.getByText(TITLE)).toBeVisible({ timeout: 30_000 });
+    await expect(section.getByText("Esta lista fica só neste aparelho.")).toBeVisible();
+    await section.getByRole("link", { name: `Abrir “${TITLE}”` }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/p/${playlist.slug}`, { timeout: 30_000 });
+
+    // Com uma conta (o convite passa para ela pelo cookie ao entrar), a lista da página inicial some: está em /conta.
+    const { email, ip } = identity();
+    await context.setExtraHTTPHeaders({ ...clockAt(dec(2, 12)), "x-forwarded-for": ip });
+    await makeAccount(context, email, ip, "Ana Souza");
+    await page.goto("/");
+    await expect(
+      page
+        .getByRole("link", { name: "Conta" })
+        .or(page.getByRole("link", { name: /Ana/ }))
+        .first(),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("region", { name: "Recebidas neste aparelho" })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("criar a conta leva o convite do aparelho para ela (pelo cookie): a mesma conta abre em outro aparelho e vê em Recebidas", async ({
+  browser,
+  request,
+}) => {
+  const { email, ip } = identity();
+  const phone = await freshContext(browser);
+  const laptop = await freshContext(browser);
+  try {
+    await openWithoutAccount(phone);
+    await phone.setExtraHTTPHeaders({ ...clockAt(dec(2, 12)), "x-forwarded-for": ip });
+    await makeAccount(phone, email, ip, "Ana Souza");
+
+    // O convite passou para a conta: quem cria vê o nome dela.
+    const view = (await (await request.get(`/api/edit/${playlist.editToken}`)).json()) as {
+      invites: { items: { claimedBy: unknown }[] };
+    };
+    expect(view.invites.items[0]!.claimedBy).toEqual({ kind: "account", displayName: "Ana Souza" });
+
+    // Em outro aparelho, sem cookie de convite, a conta abre a playlist e a vê em Recebidas.
+    await laptop.setExtraHTTPHeaders({ ...clockAt(dec(2, 12)), "x-forwarded-for": ip });
+    await loginIn(laptop, email, ip);
+    const page = await laptop.newPage();
+    await page.goto(`/p/${playlist.slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE, { timeout: 30_000 });
+    expect(await cookieOf(laptop)).toBeUndefined();
+    await page.goto("/conta");
+    const received = page.getByRole("region", { name: "Recebidas" });
+    await expect(received.getByText(TITLE)).toBeVisible({ timeout: 30_000 });
+    await expect(received.getByText("de Ana")).toBeVisible();
+    await expect(received.getByRole("link", { name: `Abrir “${TITLE}”` })).toHaveAttribute(
+      "href",
+      `/p/${playlist.slug}`,
+    );
+  } finally {
+    await phone.close();
+    await laptop.close();
+  }
+});
+
+test("o cookie foi apagado e o localStorage não: entrar e abrir /conta leva o convite para a conta", async ({
+  browser,
+  request,
+}) => {
+  const { email, ip } = identity();
+  const phone = await freshContext(browser);
+  const laptop = await freshContext(browser);
+  try {
+    const page = await openWithoutAccount(phone);
+    expect(await page.evaluate(() => localStorage.getItem("sereno-received"))).toContain(
+      playlist.slug,
+    );
+
+    // O cookie do aparelho some (o navegador o apagou); o `localStorage` fica.
+    const rest = (await phone.cookies()).filter((c) => c.name !== `sereno_i_${playlist.slug}`);
+    await phone.clearCookies();
+    await phone.addCookies(rest);
+    expect(await cookieOf(phone)).toBeUndefined();
+
+    // Cria a conta (sem o cookie, nada passa pela entrada) e abre /conta: o `localStorage` manda os tokens.
+    await phone.setExtraHTTPHeaders({ ...clockAt(dec(2, 12)), "x-forwarded-for": ip });
+    await makeAccount(phone, email, ip, "Ana Souza");
+    const before = (await (await request.get(`/api/edit/${playlist.editToken}`)).json()) as {
+      invites: { items: { claimedBy: unknown }[] };
+    };
+    expect(before.invites.items[0]!.claimedBy).toEqual({ kind: "device" });
+
+    await page.goto("/conta");
+    await expect(page.getByText("1 convite deste aparelho foi para a sua conta.")).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("region", { name: "Recebidas" }).getByText(TITLE)).toBeVisible();
+    const after = (await (await request.get(`/api/edit/${playlist.editToken}`)).json()) as {
+      invites: { items: { claimedBy: unknown }[] };
+    };
+    expect(after.invites.items[0]!.claimedBy).toEqual({
+      kind: "account",
+      displayName: "Ana Souza",
+    });
+
+    // E a conta abre a playlist em outro aparelho.
+    await laptop.setExtraHTTPHeaders({ ...clockAt(dec(2, 12)), "x-forwarded-for": ip });
+    await loginIn(laptop, email, ip);
+    const other = await laptop.newPage();
+    await other.goto(`/p/${playlist.slug}`);
+    await expect(other.getByRole("heading", { level: 1 })).toHaveText(TITLE, { timeout: 30_000 });
+  } finally {
+    await phone.close();
+    await laptop.close();
+  }
+});

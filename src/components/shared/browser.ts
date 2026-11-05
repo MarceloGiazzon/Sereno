@@ -45,6 +45,33 @@ export function writeStored(key: string, value: string): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/** Lê uma chave do `sessionStorage` (vale até fechar a aba); `null` se não existe ou se o armazenamento está indisponível. */
+export function readSession(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Grava no `sessionStorage`. Sem armazenamento, não faz nada. */
+export function writeSession(key: string, value: string): void {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // Sem armazenamento a marca vale só nesta visita.
+  }
+}
+
+/** Apaga uma chave do `sessionStorage`. */
+export function removeSession(key: string): void {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // idem
+  }
+}
+
 /** `subscribe` do `useSyncExternalStore` para valores do `localStorage`. */
 export function subscribeStored(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);

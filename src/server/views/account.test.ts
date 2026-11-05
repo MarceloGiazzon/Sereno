@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthIdentity, Playlist, User } from "../db/schema";
-import { toAccountView, toOwnedItem } from "./account";
+import { toAccountView, toOwnedItem, toReceivedItem } from "./account";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 
@@ -192,5 +192,46 @@ describe("toOwnedItem", () => {
       baseUrl: base,
     });
     expect(item).toMatchObject({ status: "paused", audience: "invite", title: "", trackCount: 2 });
+  });
+});
+
+describe("toReceivedItem", () => {
+  it("monta cada campo, e só os que a lista usa", () => {
+    expect(
+      toReceivedItem({ playlist: playlist(), claimedAt: new Date("2026-12-03T14:20:00Z") }),
+    ).toEqual({
+      slug: "dezembro-k7qx9m2p",
+      title: "Dezembro",
+      creatorName: "Ana",
+      status: "published",
+      claimedAt: "2026-12-03T14:20:00.000Z",
+    });
+  });
+
+  it("pausada vira paused; o resto vira published (o repositório só deixa entrar essas duas)", () => {
+    const status = (s: Playlist["status"]) =>
+      toReceivedItem({ playlist: playlist({ status: s }), claimedAt: NOW }).status;
+    expect(status("paused")).toBe("paused");
+    expect(status("published")).toBe("published");
+  });
+
+  it("nada das faixas nem do dono, do hash do token ou do conteúdo", () => {
+    const text = JSON.stringify(toReceivedItem({ playlist: playlist(), claimedAt: NOW }));
+    for (const secret of [
+      "EDIT_TOKEN_HASH",
+      "USER_ID_SEGREDO",
+      "DESCRICAO",
+      "EPILOGO",
+      "ownerUserId",
+      "audience",
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("sem o nome de quem criou: null", () => {
+    expect(
+      toReceivedItem({ playlist: playlist({ creatorName: null }), claimedAt: NOW }).creatorName,
+    ).toBeNull();
   });
 });

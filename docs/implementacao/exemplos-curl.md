@@ -399,6 +399,23 @@ curl -sS -b "$JAR" "$BASE/api/me/playlists" | jq -c '.owned | length'           
 curl -sS -X POST "$BASE/api/me/playlists/attach" -H "$JSON" -H "$IP" -d '{"editTokens":[]}' | jq -c .error.code   # "UNAUTHENTICATED"
 ```
 
+**Convites abertos sem conta passam para a conta (T130).** `POST /api/me/claims` traz os convites que o aparelho abriu antes de a pessoa entrar (os tokens que a página guarda em `sereno-received`); a lista "Recebidas" sai em `GET /api/me/playlists`. O trecho cria uma playlist só para convidados (precisa de rede, como nas seções 3 a 5), abre o convite **sem conta** e depois passa o token do aparelho para a conta de `$JAR`:
+
+```bash
+NOVA=$(curl -sS -X POST "$BASE/api/playlists" -H "$JSON" -H "$IP" -d '{"timezone":"UTC"}' | jq -r .editToken)
+curl -sS -X PATCH "$BASE/api/edit/$NOVA" -H "$JSON" -d '{"title":"Para quem recebeu","audience":"invite"}' -o /dev/null
+curl -sS -X POST "$BASE/api/edit/$NOVA/tracks" -H "$JSON" -H "$IP" -d '{"url":"https://youtu.be/dQw4w9WgXcQ"}' -o /dev/null
+curl -sS -X POST "$BASE/api/edit/$NOVA/publish" -o /dev/null
+CONVITE=$(curl -sS -X POST "$BASE/api/edit/$NOVA/invites" -H "$JSON" -d '{"count":1}' | jq -r '.invites.items[0].url' | sed 's|.*/c/||')
+APARELHO=$(curl -sS -X POST "$BASE/api/c/$CONVITE/claim" | jq -r .claimToken)        # aberto sem conta: o token do aparelho
+
+curl -sS -b "$JAR" -X POST "$BASE/api/me/claims" -H "$JSON" -H "$IP" -d "{\"tokens\":[\"$APARELHO\",\"curto\",\"$APARELHO\"]}"   # {"attached":1} (o lixo e o repetido não contam)
+curl -sS -b "$JAR" "$BASE/api/me/playlists" | jq -c '.received | map({title, status, creatorName})'  # [{"title":"Para quem recebeu","status":"published","creatorName":null}]
+curl -sS -b "$JAR" -X POST "$BASE/api/me/claims" -H "$JSON" -H "$IP" -d "{\"tokens\":[\"$APARELHO\"]}"                         # {"attached":0}: já é da conta
+curl -sS -X POST "$BASE/api/me/claims" -H "$JSON" -H "$IP" -d '{"tokens":[]}' | jq -c .error.code                                # "UNAUTHENTICATED"
+curl -sS -X DELETE "$BASE/api/edit/$NOVA" -o /dev/null
+```
+
 **A trava.** Dez senhas erradas seguidas travam a conta por 15 minutos, até para a senha certa (`429 ACCOUNT_LOCKED`, com `Retry-After` em segundos). O IP muda a cada tentativa só para não esbarrar no limite de 10 por 15 minutos de um IP:
 
 ```bash

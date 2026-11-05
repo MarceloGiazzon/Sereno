@@ -1,5 +1,6 @@
 import type { TFunction } from "@/i18n";
 import type { PasswordLabels } from "./fields";
+import type { ReceivedLabels } from "../invite/ReceivedList";
 import type { OwnedLabels } from "./OwnedList";
 
 // Os textos de cada tela de conta, tirados do dicionário no servidor (uma função `t` não atravessa a fronteira
@@ -124,8 +125,25 @@ export const ownedLabels = (t: TFunction): OwnedLabels => ({
   trackMany: t("editor.trackCountMany", { n: "{n}" }),
 });
 
+/** Os textos da lista de playlists recebidas por convite (a tela Conta e a página inicial). `{name}` fica para a linha. */
+export const receivedLabels = (t: TFunction): ReceivedLabels => ({
+  open: t("home.open"),
+  openNamed: t("home.openNamed"),
+  untitled: t("home.untitled"),
+  from: t("account.receivedFrom", { name: "{name}" }),
+  someone: t("account.receivedSomeone"),
+  paused: t("account.status.paused"),
+});
+
 export const accountLabels = (t: TFunction) => ({
   mine: t("account.mine"),
+  receivedList: receivedLabels(t),
+  receivedEmpty: t("account.receivedEmpty"),
+  claimsAttached: {
+    one: t("account.claimsAttachedOne"),
+    // `{n}` fica para o cliente preencher.
+    many: t("account.claimsAttachedMany", { n: "{n}" }),
+  },
   owned: ownedLabels(t),
   mineEmpty: t("account.mineEmpty"),
   mineNew: t("account.mineNew"),

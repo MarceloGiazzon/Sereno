@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { createT } from "@/i18n";
 import type { MineEntry } from "../editor/myPlaylistsStore";
-import { attachOutcome, pendingEntries, tokenOf, type AttachMessages } from "./attach-local";
+import {
+  CLAIMS_MARK,
+  attachOutcome,
+  claimsMark,
+  claimsOutcome,
+  claimsToSend,
+  pendingEntries,
+  tokenOf,
+  type AttachMessages,
+} from "./attach-local";
 import { accountLabels } from "./labels";
 
 const TOKEN = "k7Qx9mPz2LwRa1B2c3D4e5F6";
@@ -85,5 +94,68 @@ describe("attachOutcome", () => {
         expect(text.length).toBeGreaterThan(10);
       }
     }
+  });
+});
+
+describe("claimsToSend (os convites do aparelho, uma vez por sessão)", () => {
+  const A = "k7Qx9mPz2LwRa1B2c3D4e5F6";
+  const B = "AbCdEfGhIjKlMnOpQrStUvWx";
+  const received = (items: Array<{ slug: string; claimToken: string; claimedAt?: string }>) =>
+    JSON.stringify(items.map((i) => ({ title: "T", claimedAt: "2026-12-01T12:00:00.000Z", ...i })));
+
+  it("nada guardado, ou lista vazia, ou só lixo: nada a mandar", () => {
+    expect(claimsToSend(null, null)).toBeNull();
+    expect(claimsToSend("", null)).toBeNull();
+    expect(claimsToSend("[]", null)).toBeNull();
+    expect(claimsToSend(received([{ slug: "a-aaaa1111", claimToken: "curto" }]), null)).toBeNull();
+  });
+
+  it("sem marca: manda os tokens, na ordem da lista (a mais recente primeiro)", () => {
+    const raw = received([
+      { slug: "a-aaaa1111", claimToken: A, claimedAt: "2026-12-01T00:00:00.000Z" },
+      { slug: "b-bbbb2222", claimToken: B, claimedAt: "2026-12-02T00:00:00.000Z" },
+    ]);
+    expect(claimsToSend(raw, null)).toEqual([B, A]);
+  });
+
+  it("com a marca da mesma lista: já foi nesta sessão, não manda de novo", () => {
+    const raw = received([{ slug: "a-aaaa1111", claimToken: A }]);
+    expect(claimsToSend(raw, claimsMark([A]))).toBeNull();
+  });
+
+  it("um convite novo na lista (marca diferente): manda de novo", () => {
+    const raw = received([
+      { slug: "a-aaaa1111", claimToken: A, claimedAt: "2026-12-01T00:00:00.000Z" },
+      { slug: "b-bbbb2222", claimToken: B, claimedAt: "2026-12-02T00:00:00.000Z" },
+    ]);
+    expect(claimsToSend(raw, claimsMark([A]))).toEqual([B, A]);
+  });
+
+  it("o armazém guarda no máximo 100, bem abaixo dos 200 que a rota aceita", () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      slug: `lista-${i}-aaaa1111`,
+      claimToken: String(i).padStart(24, "a"),
+    }));
+    expect(claimsToSend(received(many), null)).toHaveLength(100); // o armazém guarda no máximo 100
+  });
+
+  it("a marca é a lista dos tokens, e a chave é a de sempre", () => {
+    expect(claimsMark([A, B])).toBe(`${A},${B}`);
+    expect(claimsMark([])).toBe("");
+    expect(CLAIMS_MARK).toBe("sereno-claims-sent");
+  });
+});
+
+describe("claimsOutcome", () => {
+  const messages = { one: "UM convite foi.", many: "{n} convites foram." };
+
+  it("nada a dizer se nenhum passou", () => {
+    expect(claimsOutcome(0, messages)).toBeNull();
+    expect(claimsOutcome(-1, messages)).toBeNull();
+  });
+
+  it("um ou vários", () => {
+    expect(claimsOutcome(1, messages)).toBe("UM convite foi.");
+    expect(claimsOutcome(3, messages)).toBe("3 convites foram.");
   });
 });

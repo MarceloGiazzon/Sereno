@@ -1,3 +1,4 @@
+import { parseReceived, tokensOf as receivedTokensOf } from "../invite/receivedStore";
 import type { MineEntry } from "../editor/myPlaylistsStore";
 
 // As regras de “Trazer do aparelho” (T125), sem React nem navegador, para serem testadas.
@@ -41,4 +42,30 @@ export function attachOutcome(
   const done =
     attached === 1 ? messages.doneOne : messages.doneMany.replace("{n}", String(attached));
   return sentCount > attached ? `${done} ${messages.skipped}` : done;
+}
+
+/** A marca de `sessionStorage` com o que já foi mandado a `POST /api/me/claims` nesta sessão. */
+export const CLAIMS_MARK = "sereno-claims-sent";
+
+/** O valor da marca para uma lista de tokens já mandada: a própria lista. */
+export const claimsMark = (tokens: readonly string[]): string => tokens.join(",");
+
+/**
+ * Os tokens de convite do aparelho (`sereno-received`) que ainda valem mandar à conta: nenhum se a lista é a mesma
+ * da última vez nesta sessão (a marca é a própria lista), ou se está vazia. Se um convite novo entrou na lista, manda
+ * de novo. O armazém já guarda no máximo 100, bem abaixo dos 200 que a rota aceita.
+ */
+export function claimsToSend(receivedRaw: string | null, mark: string | null): string[] | null {
+  const tokens = receivedTokensOf(parseReceived(receivedRaw));
+  if (tokens.length === 0) return null;
+  return mark === claimsMark(tokens) ? null : tokens;
+}
+
+/** O que dizer depois de passar `attached` convites para a conta (nada se nenhum). */
+export function claimsOutcome(
+  attached: number,
+  messages: { one: string; many: string },
+): string | null {
+  if (attached <= 0) return null;
+  return attached === 1 ? messages.one : messages.many.replace("{n}", String(attached));
 }

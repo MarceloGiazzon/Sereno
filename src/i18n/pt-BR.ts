@@ -882,6 +882,15 @@ export const messages = {
   "editor.inviteCountMany": "{n} convites",
   "editor.inviteOpenedOne": "1 aberto",
   "editor.inviteOpenedMany": "{n} abertos",
+  "account.receivedEmpty":
+    "Os convites que você abrir aparecem aqui, em qualquer aparelho em que você entrar.",
+  "account.receivedFrom": "de {name}",
+  "account.receivedSomeone": "de alguém",
+  "account.claimsAttachedOne": "1 convite deste aparelho foi para a sua conta.",
+  "account.claimsAttachedMany": "{n} convites deste aparelho foram para a sua conta.",
+  "home.received": "Recebidas neste aparelho",
+  "home.receivedHint":
+    "Esta lista fica só neste aparelho. Com uma conta, você ouve em qualquer aparelho.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

@@ -883,4 +883,12 @@ export const messages: Dictionary = {
   "editor.inviteCountMany": "{n} invitations",
   "editor.inviteOpenedOne": "1 opened",
   "editor.inviteOpenedMany": "{n} opened",
+  "account.receivedEmpty": "Invitations you open appear here, on any device you sign in on.",
+  "account.receivedFrom": "from {name}",
+  "account.receivedSomeone": "from someone",
+  "account.claimsAttachedOne": "1 invitation from this device moved to your account.",
+  "account.claimsAttachedMany": "{n} invitations from this device moved to your account.",
+  "home.received": "Received on this device",
+  "home.receivedHint":
+    "This list stays only on this device. With an account, you listen on any device.",
 };

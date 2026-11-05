@@ -216,6 +216,47 @@ describe("signInWithProfile: Google", () => {
     expect(await identitiesOf(user.id)).toHaveLength(1);
   });
 
+  it("a mesma disputa, várias rodadas (a perdedora lia a identidade do vencedor entre as duas consultas e dava `provider-taken`)", async () => {
+    for (let round = 0; round < 6; round++) {
+      const user = await usersRepo.insert(db, {
+        email: `rodada${round}@exemplo.com`,
+        displayName: "Ana",
+        emailVerifiedAt: NOW,
+      });
+      const sub = `sub-rodada-${round}`;
+      const results = await Promise.all(
+        Array.from({ length: 8 }, () =>
+          linkIdentity(user.id, "google", profile({ providerUserId: sub }), NOW),
+        ),
+      );
+      expect(
+        results.filter((r) => r === "linked"),
+        `rodada ${round}`,
+      ).toHaveLength(1);
+      expect(
+        results.filter((r) => r === "already-linked"),
+        `rodada ${round}`,
+      ).toHaveLength(7);
+    }
+  });
+
+  it("outra identidade do mesmo provedor continua sendo `provider-taken`", async () => {
+    const user = await usersRepo.insert(db, {
+      email: "ana2@exemplo.com",
+      displayName: "Ana",
+      emailVerifiedAt: NOW,
+    });
+    expect(await linkIdentity(user.id, "google", profile({ providerUserId: "um" }), NOW)).toBe(
+      "linked",
+    );
+    expect(await linkIdentity(user.id, "google", profile({ providerUserId: "um" }), NOW)).toBe(
+      "already-linked",
+    );
+    expect(await linkIdentity(user.id, "google", profile({ providerUserId: "dois" }), NOW)).toBe(
+      "provider-taken",
+    );
+  });
+
   it("anexa os convites que o aparelho resgatou sem conta, só os que ainda não são de ninguém", async () => {
     const playlist = await seedPlaylist({ audience: "invite" });
     const mine = newToken();

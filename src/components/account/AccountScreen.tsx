@@ -15,11 +15,14 @@ import {
   logout,
   logoutAll,
   ownedOf,
+  receivedOf,
   type AccountView,
   type OwnedItem,
+  type ReceivedItem,
 } from "./me-api";
 import { MethodsSection } from "./MethodsSection";
 import { navigate } from "./navigate";
+import { ReceivedList } from "../invite/ReceivedList";
 import { OwnedList } from "./OwnedList";
 import { ProfileSection } from "./ProfileSection";
 
@@ -50,29 +53,39 @@ function Section({
 export function AccountScreen({
   initial,
   initialOwned,
+  initialReceived,
   labels,
   notice,
 }: {
   initial: AccountView;
   initialOwned: OwnedItem[];
+  initialReceived: ReceivedItem[];
   labels: AccountLabels;
   /** O motivo de ter voltado de um “Ligar” que não deu certo (`?erro=`), já traduzido. */
   notice: string | null;
 }) {
   const [view, setView] = useState(initial);
   const [owned, setOwned] = useState(initialOwned);
+  const [received, setReceived] = useState(initialReceived);
   const [busy, setBusy] = useState<"out" | "all" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // A sessão acabou (outra aba saiu, ou venceu): volta a Entrar e depois a esta tela.
   const signedOut = () => navigate(`/entrar?next=${encodeURIComponent("/conta")}`);
 
-  /** Depois de trazer playlists do aparelho: a lista da conta de novo, e o número da pergunta de apagar a conta. */
-  async function refreshOwned() {
-    const list = ownedOf(await listMyPlaylists());
-    if (!list) return;
-    setOwned(list);
-    setView((current) => ({ ...current, ownedPlaylists: list.length }));
+  /**
+   * Depois de trazer playlists ou convites do aparelho: as duas listas da conta de novo, e o número da pergunta de
+   * apagar a conta.
+   */
+  async function refreshLists() {
+    const result = await listMyPlaylists();
+    const list = ownedOf(result);
+    if (list) {
+      setOwned(list);
+      setView((current) => ({ ...current, ownedPlaylists: list.length }));
+    }
+    const got = receivedOf(result);
+    if (got) setReceived(got);
   }
 
   async function leave(all: boolean) {
@@ -101,7 +114,7 @@ export function AccountScreen({
         <AttachLocal
           ownedSlugs={owned.map((item) => item.slug)}
           labels={labels}
-          onAttached={() => void refreshOwned()}
+          onAttached={() => void refreshLists()}
           onSignedOut={signedOut}
         />
         <div>
@@ -112,7 +125,19 @@ export function AccountScreen({
       </Section>
 
       <Section id="account-received" title={labels.received}>
-        <p className="muted">{labels.soon}</p>
+        {received.length > 0 ? (
+          <ReceivedList
+            rows={received.map((item) => ({
+              slug: item.slug,
+              title: item.title,
+              from: item.creatorName,
+              paused: item.status === "paused",
+            }))}
+            labels={labels.receivedList}
+          />
+        ) : (
+          <p className="muted">{labels.receivedEmpty}</p>
+        )}
       </Section>
 
       <Section id="account-data" title={labels.data}>

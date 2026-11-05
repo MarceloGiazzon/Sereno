@@ -10,7 +10,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { stackGap } from "@/components/shared/css";
 import { createT, getLocale } from "@/i18n";
 import { db } from "@/server/db/client";
-import { listOwned, readAccountView } from "@/server/services/accounts";
+import { listOwned, listReceived, readAccountView } from "@/server/services/accounts";
 
 // Depende do cookie da sessão e do banco: nada daqui pode ser guardado pronto.
 export const dynamic = "force-dynamic";
@@ -35,7 +35,11 @@ export default async function AccountPage({ searchParams }: Props) {
 
   const params = await searchParams;
   const t = createT(getLocale(await headers()));
-  const [view, owned] = await Promise.all([readAccountView(db, user), listOwned(db, user.id)]);
+  const [view, owned, received] = await Promise.all([
+    readAccountView(db, user),
+    listOwned(db, user.id),
+    listReceived(db, user.id),
+  ]);
   const notice = accountNotice(firstParam(params.erro), firstParam(params.provedor), t);
 
   return (
@@ -50,6 +54,7 @@ export default async function AccountPage({ searchParams }: Props) {
         <AccountScreen
           initial={view}
           initialOwned={owned}
+          initialReceived={received}
           labels={accountLabels(t)}
           notice={notice}
         />

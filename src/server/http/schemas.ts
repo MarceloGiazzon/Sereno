@@ -270,6 +270,14 @@ export const passwordChangeBody = z.strictObject({
 export const addEmailBody = z.strictObject({ email: normalizedEmail });
 
 /**
+ * `POST /api/me/claims` (T130): os tokens de convite que o aparelho guardava em `sereno-received`. Até 200; um item
+ * com a forma errada não derruba o lote (o serviço o ignora).
+ */
+export const claimsBody = z.strictObject({
+  tokens: z.array(z.string().max(100)).max(200),
+});
+
+/**
  * `POST /api/me/playlists/attach`: os links de edição que o aparelho tinha em “Minhas playlists”. Até 100; um item
  * com a forma errada não derruba o lote (o serviço o ignora).
  */

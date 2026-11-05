@@ -55,6 +55,33 @@ export function toOwnedItem(input: {
   };
 }
 
+/**
+ * Uma playlist que a conta recebeu por convite, na lista “Recebidas” (12 · seção 9.2). **Nada das faixas**: só o que
+ * identifica a playlist e quando o convite foi aberto. `creatorName` é o nome que quem criou deu a si mesmo.
+ */
+export type ReceivedItem = {
+  slug: string;
+  title: string;
+  creatorName: string | null;
+  status: "published" | "paused";
+  claimedAt: string;
+};
+
+export function toReceivedItem(input: {
+  playlist: Pick<Playlist, "slug" | "title" | "creatorName" | "status">;
+  claimedAt: Date;
+}): ReceivedItem {
+  const { playlist } = input;
+  return {
+    slug: playlist.slug,
+    title: playlist.title,
+    creatorName: playlist.creatorName,
+    // Só playlists no ar entram na lista (o repositório filtra); o rascunho e a removida nunca chegam aqui.
+    status: playlist.status === "paused" ? "paused" : "published",
+    claimedAt: input.claimedAt.toISOString(),
+  };
+}
+
 const LOCALES: readonly string[] = ["pt-BR", "es", "en"];
 
 export function toAccountView(input: {

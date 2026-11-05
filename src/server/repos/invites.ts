@@ -1,5 +1,5 @@
-import { and, asc, count, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
-import { invites, users, type Invite } from "../db/schema";
+import { and, asc, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { invites, playlists, users, type Invite, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
 /**
@@ -143,4 +143,39 @@ export async function listByPlaylist(
     .where(eq(invites.playlistId, playlistId))
     .orderBy(asc(invites.createdAt), asc(invites.id));
   return rows;
+}
+
+/** O teto da lista “Recebidas”: ninguém tem tantas, e o que passa disso nem chega à tela. */
+export const MAX_RECEIVED_LIST = 200;
+
+/**
+ * Os convites **abertos** por esta conta, de playlists **no ar** (publicada ou pausada), com a playlist, o mais recente
+ * primeiro. Revogado não entra (já não vale), nem o de rascunho ou removida. Uma playlist com dois convites desta conta
+ * (D-028) aparece uma vez, com o mais recente.
+ */
+export async function listReceivedBy(
+  db: Executor,
+  userId: string,
+): Promise<Array<{ playlist: Playlist; claimedAt: Date }>> {
+  const rows = await db
+    .select({ playlist: playlists, claimedAt: invites.claimedAt })
+    .from(invites)
+    .innerJoin(playlists, eq(playlists.id, invites.playlistId))
+    .where(
+      and(
+        eq(invites.claimedUserId, userId),
+        eq(invites.status, "claimed"),
+        inArray(playlists.status, ["published", "paused"]),
+      ),
+    )
+    .orderBy(desc(invites.claimedAt), desc(invites.id))
+    .limit(MAX_RECEIVED_LIST);
+  const seen = new Set<string>();
+  const list: Array<{ playlist: Playlist; claimedAt: Date }> = [];
+  for (const row of rows) {
+    if (seen.has(row.playlist.id) || row.claimedAt === null) continue;
+    seen.add(row.playlist.id);
+    list.push({ playlist: row.playlist, claimedAt: row.claimedAt });
+  }
+  return list;
 }

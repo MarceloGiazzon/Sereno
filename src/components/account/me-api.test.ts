@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AuthResult } from "./auth-api";
-import { attachLocalPlaylists, listMyPlaylists, ownedOf } from "./me-api";
+import {
+  attachClaimTokens,
+  attachLocalPlaylists,
+  listMyPlaylists,
+  ownedOf,
+  receivedOf,
+} from "./me-api";
 
 const fakeFetch = (body: unknown, status = 200) =>
   vi.fn(
@@ -63,5 +69,51 @@ describe("as chamadas", () => {
       fakeFetch({ error: { code: "UNAUTHENTICATED", message: "x" } }, 401),
     );
     expect(result).toMatchObject({ ok: false, status: 401, code: "UNAUTHENTICATED" });
+  });
+});
+
+describe("receivedOf", () => {
+  const item = {
+    slug: "a-aaaa1111",
+    title: "A",
+    creatorName: null,
+    status: "published",
+    claimedAt: "x",
+  };
+
+  it("a lista de uma resposta com a forma certa", () => {
+    expect(
+      receivedOf(ok({ owned: [], received: [item, { ...item, status: "paused" }] })),
+    ).toHaveLength(2);
+    expect(receivedOf(ok({ received: [] }))).toEqual([]);
+  });
+
+  it("resposta de erro, sem lista ou com itens sem a forma: null", () => {
+    expect(
+      receivedOf({ ok: false, status: 401, code: "UNAUTHENTICATED", message: null }),
+    ).toBeNull();
+    expect(receivedOf(ok({}))).toBeNull();
+    expect(receivedOf(ok({ received: "x" }))).toBeNull();
+    expect(receivedOf(ok({ received: [item, null] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ ...item, status: "draft" }] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ ...item, slug: 1 }] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ slug: "a", title: "b" }] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ slug: "a", status: "published" }] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ title: "b", status: "published" }] }))).toBeNull();
+    expect(receivedOf(ok({ received: [{ slug: "a", title: 5, status: "paused" }] }))).toBeNull();
+  });
+});
+
+describe("attachClaimTokens", () => {
+  it("POST /api/me/claims com os tokens em JSON", async () => {
+    const doFetch = fakeFetch({ attached: 1 });
+    const result = await attachClaimTokens(["AAAAAAAAAAAAAAAAAAAAAAAA"], doFetch);
+    expect(result).toEqual({ ok: true, status: 200, data: { attached: 1 } });
+    expect(doFetch).toHaveBeenCalledWith("/api/me/claims", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tokens: ["AAAAAAAAAAAAAAAAAAAAAAAA"] }),
+      credentials: "same-origin",
+    });
   });
 });

@@ -5,7 +5,7 @@ import { createT } from "@/i18n";
 import { AccountScreen } from "./AccountScreen";
 import { confirmWhat } from "./DeleteAccount";
 import { accountLabels, accountNotice } from "./labels";
-import type { AccountView, OwnedItem } from "./me-api";
+import type { AccountView, OwnedItem, ReceivedItem } from "./me-api";
 
 const t = createT("pt-BR");
 const view = (over: Partial<AccountView> = {}): AccountView => ({
@@ -19,11 +19,18 @@ const view = (over: Partial<AccountView> = {}): AccountView => ({
   ownedPlaylists: 3,
   ...over,
 });
-const render = (v: AccountView, notice: string | null = null, tr = t, owned: OwnedItem[] = []) =>
+const render = (
+  v: AccountView,
+  notice: string | null = null,
+  tr = t,
+  owned: OwnedItem[] = [],
+  received: ReceivedItem[] = [],
+) =>
   renderToStaticMarkup(
     createElement(AccountScreen, {
       initial: v,
       initialOwned: owned,
+      initialReceived: received,
       labels: accountLabels(tr),
       notice,
     }),
@@ -32,7 +39,7 @@ const render = (v: AccountView, notice: string | null = null, tr = t, owned: Own
 describe("AccountScreen: as seções", () => {
   const html = render(view());
 
-  it("Minhas playlists, Recebidas (por enquanto “Em breve”), dados, formas de entrar, sessão e apagar", () => {
+  it("Minhas playlists, Recebidas, dados, formas de entrar, sessão e apagar", () => {
     for (const title of [
       "Minhas playlists",
       "Recebidas",
@@ -42,7 +49,7 @@ describe("AccountScreen: as seções", () => {
     ]) {
       expect(html).toContain(`>${title}</h2>`);
     }
-    expect(html.match(/Em breve\./g)).toHaveLength(1);
+    expect(html).not.toContain("Em breve.");
     expect(html).toContain("Apagar a conta</button>");
   });
 
@@ -310,5 +317,60 @@ describe("AccountScreen: Minhas playlists (T125)", () => {
   it("nas três línguas", () => {
     expect(section(render(view(), null, createT("es")))).toContain("Nueva playlist");
     expect(section(render(view(), null, createT("en")))).toContain("New playlist");
+  });
+});
+
+describe("AccountScreen: Recebidas (T130)", () => {
+  const item = (n: number, over: Partial<ReceivedItem> = {}): ReceivedItem => ({
+    slug: `lista-${n}-aaaa1111`,
+    title: `Recebida ${n}`,
+    creatorName: "Beto",
+    status: "published",
+    claimedAt: "2026-12-01T12:00:00.000Z",
+    ...over,
+  });
+  const section = (html: string) =>
+    html.match(/<section[^>]*aria-labelledby="account-received"[\s\S]*?<\/section>/)![0];
+
+  it("sem nenhuma: o texto de que os convites abertos aparecem aqui", () => {
+    const html = section(render(view()));
+    expect(html).toContain(
+      "Os convites que você abrir aparecem aqui, em qualquer aparelho em que você entrar.",
+    );
+    expect(html).not.toContain("<li");
+  });
+
+  it("com convites: uma linha cada, de quem veio, “Abrir” na playlist e “Pausada” se for o caso", () => {
+    const html = section(
+      render(view(), null, t, [], [item(1), item(2, { status: "paused", creatorName: null })]),
+    );
+    expect(html.match(/<li /g)).toHaveLength(2);
+    expect(html).toContain("<strong>Recebida 1</strong>");
+    expect(html).toContain("de Beto");
+    expect(html).toContain("de alguém");
+    expect(html).toContain('href="/p/lista-1-aaaa1111"');
+    expect(html).toContain('aria-label="Abrir “Recebida 1”"');
+    expect(html.match(/Pausada/g)).toHaveLength(1);
+    expect(html).not.toContain("aparecem aqui");
+  });
+
+  it("o título e o nome são texto: marcação não passa", () => {
+    const html = section(
+      render(
+        view(),
+        null,
+        t,
+        [],
+        [item(1, { title: "<img src=x onerror=alert(1)>", creatorName: "<b>x</b>" })],
+      ),
+    );
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>x</b>");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+
+  it("nas três línguas", () => {
+    expect(section(render(view(), null, createT("es")))).toContain("Las invitaciones que abras");
+    expect(section(render(view(), null, createT("en"), [], [item(1)]))).toContain("from Beto");
   });
 });

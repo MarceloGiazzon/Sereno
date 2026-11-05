@@ -78,7 +78,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 | `POST /api/auth/signup`, `resend` e `forgot` (cada um) | 5 por hora |
 | `POST /api/auth/verify` e `reset` (cada um) | 20 por hora |
 | `POST /api/auth/login` | 10 por 15 minutos |
-| `POST /api/me/playlists/attach` | 20 por hora |
+| `POST /api/me/playlists/attach` e `POST /api/me/claims` (cada um) | 20 por hora |
 | `POST /api/c/:code/claim` | 30 por hora |
 
 Implementação: janela deslizante simples num `Map<string, number[]>` (timestamps), limpo a cada 10 minutos. Documente que, com várias réplicas, o limite é por réplica.
@@ -502,8 +502,9 @@ Toda rota daqui exige a sessão (**401 `UNAUTHENTICATED`** sem ela) e funciona m
 | `DELETE /api/me/identities/:provider` | — | `AccountView`; `409` se for a última forma de entrar |
 | `POST /api/me/logout-all` | — | `204` |
 | `DELETE /api/me` | `{ confirm, deletePlaylists }` | `204` + cookie apagado |
-| `GET /api/me/playlists` | — | `{ owned: OwnedItem[], received: [] }` (T125; `received` chega na T130) |
+| `GET /api/me/playlists` | — | `{ owned: OwnedItem[], received: ReceivedItem[] }` (T125 e T130) |
 | `POST /api/me/playlists/attach` | `{ editTokens: string[] ≤100 }` | `{ attached: number }` (T125) |
+| `POST /api/me/claims` | `{ tokens: string[] ≤200 }` | `{ attached: number }` (T130) |
 
 ```ts
 type OwnedItem = {
@@ -518,6 +519,18 @@ type OwnedItem = {
 };
 ```
 
+```ts
+type ReceivedItem = {
+  slug: string;
+  title: string;
+  creatorName: string | null;   // o nome que quem criou deu a si mesmo
+  status: "published" | "paused";
+  claimedAt: string;            // quando o convite foi aberto
+};
+```
+
+- **`received`** (T130): as playlists **no ar** (publicadas ou pausadas) cujo convite **esta conta abriu**, a aberta por último primeiro, no máximo 200, uma vez por playlist (com dois convites, vale o mais recente). Convite revogado, reaberto ou de rascunho ou playlist removida não entra. **Nada das faixas.**
+- **`POST /api/me/claims`** passa para a conta os convites que o aparelho abriu sem ela, pelos tokens que a página `/conta` lê do `localStorage` (`sereno-received`). É o mesmo `attachClaims` que roda quando uma sessão nasce com os cookies `sereno_i_*`; este cobre o cookie apagado com o `localStorage` ainda lá. **Só passa o convite resgatado que ainda não é de ninguém**: um que é de outra conta nunca muda de dono, e a resposta não diz quais ficaram de fora. Repetidos contam uma vez, token com a forma errada é ignorado; mais de 200, campo desconhecido ou item que não é texto: `400 VALIDATION`.
 - **`GET /api/me/playlists`** lista as playlists que a conta criou (as removidas pela moderação também: são dela), a alterada por último primeiro, **no máximo 200**. Não traz faixas, bilhetes, o hash do token nem o id da conta.
 - **`POST /api/me/playlists/attach`** traz para a conta as playlists cujos links de edição o aparelho guardava (`sereno-mine`). **Só ganha dono quem ainda não tem**: o que é de outra conta, não existe ou chega com a forma errada não conta, e a resposta **não diz quais** links ficaram de fora. Repetidos contam uma vez; só os 100 primeiros valem. Não muda `updated_at` (anexar não é editar). Mais de 100 itens, campo desconhecido ou item que não é texto: `400 VALIDATION`. Conta no limite de 20 por hora por IP (cada pedido testa até 100 links).
 

@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copyText, readStored, subscribeStored, writeStored } from "./browser";
+import {
+  copyText,
+  readSession,
+  readStored,
+  removeSession,
+  subscribeStored,
+  writeSession,
+  writeStored,
+} from "./browser";
 
 /** Um `window` mínimo: só o que `browser.ts` usa, com eventos de verdade (`EventTarget`). */
 function fakeWindow(secure = true) {
@@ -197,5 +205,29 @@ describe("isStorageAvailable", () => {
     check();
     check();
     expect(setItem).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sessionStorage (T130)", () => {
+  it("lê, grava e apaga; o que não existe dá null", () => {
+    vi.stubGlobal("sessionStorage", fakeStorage({ a: "1" }));
+    expect(readSession("a")).toBe("1");
+    expect(readSession("b")).toBeNull();
+    writeSession("b", "2");
+    expect(readSession("b")).toBe("2");
+    removeSession("a");
+    expect(readSession("a")).toBeNull();
+  });
+
+  it("com o armazenamento bloqueado, nada lança: ler dá null e gravar e apagar não fazem nada", () => {
+    vi.stubGlobal("sessionStorage", {
+      ...blockedStorage,
+      removeItem: () => {
+        throw new DOMException("bloqueado", "SecurityError");
+      },
+    });
+    expect(readSession("a")).toBeNull();
+    expect(() => writeSession("a", "1")).not.toThrow();
+    expect(() => removeSession("a")).not.toThrow();
   });
 });

@@ -1,7 +1,7 @@
-import type { AccountView, OwnedItem } from "@/server/views/account";
+import type { AccountView, OwnedItem, ReceivedItem } from "@/server/views/account";
 import { requestJson, type AuthResult } from "./auth-api";
 
-export type { AccountView, OwnedItem };
+export type { AccountView, OwnedItem, ReceivedItem };
 
 // As chamadas da tela Conta a `/api/me/*` (12 · 9.2). Um sucesso de `GET`, `PATCH`, `POST /password` e `DELETE
 // /identities/:provider` traz a `AccountView`; o resto, só `{ ok }` ou nada.
@@ -65,3 +65,21 @@ export const listMyPlaylists = (doFetch?: typeof fetch) =>
 /** Os links de edição que o aparelho guardava (`/e/<token>`), para virarem playlists da conta. */
 export const attachLocalPlaylists = (editTokens: string[], doFetch?: typeof fetch) =>
   requestJson("POST", "/api/me/playlists/attach", { editTokens }, doFetch);
+
+/** As “Recebidas” de uma resposta de `GET /api/me/playlists`, ou `null` se ela não tem a forma esperada. */
+export function receivedOf(result: AuthResult): ReceivedItem[] | null {
+  if (!result.ok || !Array.isArray(result.data.received)) return null;
+  const ok = result.data.received.every(
+    (item: unknown) =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as ReceivedItem).slug === "string" &&
+      typeof (item as ReceivedItem).title === "string" &&
+      ((item as ReceivedItem).status === "published" || (item as ReceivedItem).status === "paused"),
+  );
+  return ok ? (result.data.received as ReceivedItem[]) : null;
+}
+
+/** Os tokens dos convites que o aparelho guardava (`sereno-received`), para virarem convites da conta (12 · 8.5). */
+export const attachClaimTokens = (tokens: string[], doFetch?: typeof fetch) =>
+  requestJson("POST", "/api/me/claims", { tokens }, doFetch);

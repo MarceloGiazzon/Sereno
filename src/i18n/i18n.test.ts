@@ -134,6 +134,7 @@ describe("dicionários", () => {
       "admin.statusPublished",
       "booklet.print",
       "invite.open",
+      "account.receivedFrom",
       "editor.attaching",
       "editor.inviteReopen",
       "editor.inviteSend",

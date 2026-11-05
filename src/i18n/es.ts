@@ -891,4 +891,13 @@ export const messages: Dictionary = {
   "editor.inviteCountMany": "{n} invitaciones",
   "editor.inviteOpenedOne": "1 abierta",
   "editor.inviteOpenedMany": "{n} abiertas",
+  "account.receivedEmpty":
+    "Las invitaciones que abras aparecen aquí, en cualquier dispositivo en el que entres.",
+  "account.receivedFrom": "de {name}",
+  "account.receivedSomeone": "de alguien",
+  "account.claimsAttachedOne": "1 invitación de este dispositivo pasó a tu cuenta.",
+  "account.claimsAttachedMany": "{n} invitaciones de este dispositivo pasaron a tu cuenta.",
+  "home.received": "Recibidas en este dispositivo",
+  "home.receivedHint":
+    "Esta lista queda solo en este dispositivo. Con una cuenta, escuchas en cualquier dispositivo.",
 };

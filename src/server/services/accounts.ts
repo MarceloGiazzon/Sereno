@@ -15,7 +15,14 @@ import {
   validation,
 } from "../http/errors";
 import type { SignupInput } from "../http/schemas";
-import { toAccountView, toOwnedItem, type AccountView, type OwnedItem } from "../views/account";
+import {
+  toAccountView,
+  toOwnedItem,
+  toReceivedItem,
+  type AccountView,
+  type OwnedItem,
+  type ReceivedItem,
+} from "../views/account";
 import { env } from "../env";
 import * as playlistsRepo from "../repos/playlists";
 import type { Mail } from "../mail/transport";
@@ -462,7 +469,14 @@ export async function linkIdentity(
       const found = await identitiesRepo.findByProvider(tx, provider, profile.providerUserId);
       if (found) return found.userId === userId ? "already-linked" : "in-use";
       const mine = await identitiesRepo.listByUser(tx, userId);
-      if (mine.some((identity) => identity.provider === provider)) return "provider-taken";
+      const sameProvider = mine.find((identity) => identity.provider === provider);
+      // Se a identidade que a leitura acima não viu (outra ligação igual acabou de confirmar) é **esta mesma**, a conta já a
+      // tem: é `already-linked`, e não "outra do mesmo provedor".
+      if (sameProvider) {
+        return sameProvider.providerUserId === profile.providerUserId
+          ? "already-linked"
+          : "provider-taken";
+      }
       await identitiesRepo.insert(tx, {
         userId,
         provider,
@@ -489,6 +503,12 @@ export async function readAccountView(x: Executor, user: User): Promise<AccountV
     playlistsRepo.countOwned(x, user.id),
   ]);
   return toAccountView({ user, identities, available: authMethods(), ownedPlaylists });
+}
+
+/** “Recebidas” da conta (12 · 9.2): as playlists no ar cujo convite esta conta abriu, a mais recente primeiro. */
+export async function listReceived(x: Executor, userId: string): Promise<ReceivedItem[]> {
+  const rows = await invitesRepo.listReceivedBy(x, userId);
+  return rows.map(toReceivedItem);
 }
 
 /** Quantos links de edição um pedido pode trazer do aparelho (a forma errada fica de fora). */
