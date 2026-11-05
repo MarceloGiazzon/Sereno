@@ -145,6 +145,20 @@ curl -sS "$BASE/api/p/$SLUG" | jq '{kind, playlist: .playlist | {title, trackCou
 
 Antes da primeira liberação, cada faixa traz só `position`, `phase` e `releaseAt`: nenhum título, artista ou link. É a verificação rápida de que o anti-spoiler vale também para o que acabou de ser criado.
 
+**Só para convidados (M9, T127).** Com `audience: "invite"` a playlist não abre para ninguém sem um convite resgatado, e nada dela (nem o título) sai. A API responde `403 ACCESS_REQUIRED`; o `.ics` e o feed, `404`; e a página, "Esta playlist é só para convidados." Sem ter como resgatar um convite ainda (a página `/c/<código>` vem na T128), o roteiro só confere a negativa e a volta:
+
+```bash
+curl -sS -X PATCH "$BASE/api/edit/$TOKEN" -H 'Content-Type: application/json' -d '{"audience":"invite"}' | jq -c .playlist.audience   # "invite"
+curl -sS -i "$BASE/api/p/$SLUG" | sed -n '1p;$p'                                      # HTTP/1.1 403 Forbidden … {"error":{"code":"ACCESS_REQUIRED",…}}
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/p/$SLUG/calendario.ics"               # 404
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/p/$SLUG/feed.xml"                     # 404
+curl -sS "$BASE/p/$SLUG" | grep -o 'Esta playlist é só para convidados\.' | head -1     # a página nega, sem o título
+curl -sS "$BASE/p/$SLUG" | grep -c "$(echo "$PUB" | jq -r .playlist.title)"            # 0: nem o título aparece
+
+curl -sS -X PATCH "$BASE/api/edit/$TOKEN" -H 'Content-Type: application/json' -d '{"audience":"link"}' | jq -c .playlist.audience     # "link"
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/p/$SLUG"                           # 200 de novo
+```
+
 ## 10. Depois da liberação (simulando o tempo)
 
 Para ver uma faixa travar depois de liberada sem esperar um dia, suba o app com `SERENO_TEST_CLOCK=1 pnpm dev` e mande o cabeçalho `x-sereno-now` com um instante ISO. **Sem essa variável o cabeçalho é ignorado** (e nunca vale em produção).

@@ -146,8 +146,8 @@ export function ScrambleNote({
           cache: "no-store",
         });
         if (stopped) return;
-        // A playlist sumiu ou foi removida: não há mais o que buscar.
-        if (response.status === 404 || response.status === 410) return;
+        // A playlist sumiu, foi removida, pausada ou o convite foi revogado (403): não há mais o que buscar.
+        if ([403, 404, 410].includes(response.status)) return;
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = (await response.json()) as NoteResponse;
         if (stopped) return;

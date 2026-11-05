@@ -1,7 +1,15 @@
 import { getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
-import { gone, handle, notFound, rateLimited, validation } from "@/server/http/errors";
+import {
+  accessRequired,
+  gone,
+  handle,
+  notFound,
+  rateLimited,
+  validation,
+} from "@/server/http/errors";
 import { clientIp } from "@/server/http/ip";
+import { listenerWhoFrom } from "@/server/http/listener-who";
 import {
   isSlug,
   json,
@@ -34,15 +42,18 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   if (!isSlug(slug)) throw notFound();
   const input = await readJson(request, pushSubscriptionBody);
 
+  const now = getNow(request.headers);
   const result = await subscribe(
     slug,
     input,
-    getNow(request.headers),
+    now,
     readListenerToken(request.headers, slug),
     getLocale(request.headers),
+    await listenerWhoFrom(request.headers, slug, now),
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  if (result.kind === "forbidden") throw accessRequired();
   if (result.kind === "needs-start") {
     throw validation("error.startFirst");
   }
@@ -57,7 +68,9 @@ export const DELETE = handle(async (request: Request, { params }: Context) => {
   if (!isSlug(slug)) throw notFound();
   const { endpoint } = await readJson(request, pushUnsubscribeBody);
 
-  const result = await unsubscribe(slug, endpoint);
+  const who = await listenerWhoFrom(request.headers, slug, getNow(request.headers));
+  const result = await unsubscribe(slug, endpoint, who);
   if (result.kind === "not-found") throw notFound();
+  if (result.kind === "forbidden") throw accessRequired();
   return noContent();
 });

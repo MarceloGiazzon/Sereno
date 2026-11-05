@@ -59,6 +59,7 @@ export function makeView(
       epilogueEditable: true,
       repliesEnabled: false,
       theme: "sereno",
+      audience: "link",
       repliesBlocked: false,
       ...playlist,
     },

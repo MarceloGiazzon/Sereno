@@ -803,4 +803,8 @@ export const messages: Dictionary = {
     "The playlist is paused: anyone who opens the link sees that it is paused, and notifications stop. You can publish it again whenever you like, at the same address. Tracks that would have arrived during the pause show as released when it comes back.",
   "editor.unpublishAction": "Unpublish",
   "editor.unpublishing": "Unpublishing…",
+  "listener.inviteOnly": "This playlist is for invited guests only.",
+  "listener.inviteOnlyHint":
+    "Open the invitation link you were sent. If you already opened it on another device, sign in to your account.",
+  "listener.privateMeta": "A playlist on Sereno",
 };

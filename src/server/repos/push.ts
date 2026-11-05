@@ -52,6 +52,15 @@ export async function removeByEndpoint(
   return rows.length > 0;
 }
 
+/** Tira todas as assinaturas de aviso de uma playlist (ela passou a ser só para convidados). Devolve quantas. */
+export async function removeByPlaylist(db: Executor, playlistId: string): Promise<number> {
+  const rows = await db
+    .delete(pushSubscriptions)
+    .where(eq(pushSubscriptions.playlistId, playlistId))
+    .returning({ id: pushSubscriptions.id });
+  return rows.length;
+}
+
 export async function removeById(db: Executor, id: string): Promise<void> {
   await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
 }

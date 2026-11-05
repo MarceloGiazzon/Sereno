@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { invites } from "../db/schema";
+import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { invites, type Invite } from "../db/schema";
 import type { Executor } from "./executor";
 
 /**
@@ -26,4 +26,33 @@ export async function attachClaims(
     )
     .returning({ id: invites.id });
   return rows.length;
+}
+
+export type NewInvite = typeof invites.$inferInsert;
+
+export async function insert(db: Executor, values: NewInvite): Promise<Invite> {
+  const [row] = await db.insert(invites).values(values).returning();
+  return row!;
+}
+
+/**
+ * O convite **resgatado** desta playlist que dá acesso a quem pede: o da conta logada (`claimedUserId`) ou o do aparelho
+ * (`claimTokenHash`, o hash do cookie `sereno_i_<slug>`). Revogado ou ainda pendente não vale, e um convite de outra
+ * playlist nunca casa (`playlist_id`). O `OR` só leva os lados que existem; sem nenhum, não há o que procurar.
+ */
+export async function findClaimedFor(
+  db: Executor,
+  playlistId: string,
+  who: { userId: string | null; claimTokenHash: string | null },
+): Promise<Invite | undefined> {
+  const sides: SQL[] = [];
+  if (who.userId) sides.push(eq(invites.claimedUserId, who.userId));
+  if (who.claimTokenHash) sides.push(eq(invites.claimTokenHash, who.claimTokenHash));
+  if (sides.length === 0) return undefined;
+  const [row] = await db
+    .select()
+    .from(invites)
+    .where(and(eq(invites.playlistId, playlistId), eq(invites.status, "claimed"), or(...sides)))
+    .limit(1);
+  return row;
 }

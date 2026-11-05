@@ -5,12 +5,14 @@ import type { ReplyInput } from "../http/schemas";
 import * as repliesRepo from "../repos/replies";
 import * as tracksRepo from "../repos/tracks";
 import { calendarConfigOf } from "../views/listener";
-import { findListener, loadPlaylist } from "./listener";
+import { ANONYMOUS, type ListenerWho } from "./access";
+import { findListener, loadPlaylist, type Forbidden } from "./listener";
 
 // Responder ao bilhete (T78). O serviço não conhece HTTP: devolve resultados tipados e a rota traduz
 // (not-found → 404, gone → 410). Quem cria lê as respostas pelo link de edição (services/editor.ts).
 
-export type CreateReplyResult = { kind: "not-found" } | { kind: "gone" } | { kind: "created" };
+export type CreateReplyResult =
+  { kind: "not-found" } | { kind: "gone" } | Forbidden | { kind: "created" };
 
 /** As respostas estão abertas nesta playlist? A chave de quem cria e o bloqueio do operador. */
 export const repliesOpen = (repliesEnabled: boolean): boolean =>
@@ -29,8 +31,9 @@ export async function createReply(
   input: ReplyInput,
   now: Date,
   listenerToken?: string | null,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<CreateReplyResult> {
-  const loaded = await loadPlaylist(slug);
+  const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
   const { playlist } = loaded;
   if (!repliesOpen(playlist.repliesEnabled)) return { kind: "not-found" };

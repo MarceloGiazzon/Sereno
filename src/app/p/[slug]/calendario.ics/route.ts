@@ -3,6 +3,7 @@ import { createT, getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
 import { env } from "@/server/env";
 import { gone, handle, notFound } from "@/server/http/errors";
+import { listenerWhoFrom } from "@/server/http/listener-who";
 import { NO_STORE, isSlug, readListenerToken } from "@/server/http/respond";
 import { getListenerPage } from "@/server/services/listener";
 
@@ -21,15 +22,18 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   const { slug } = await params;
   if (!isSlug(slug)) throw notFound();
 
+  const now = getNow(request.headers);
   const result = await getListenerPage(
     slug,
-    getNow(request.headers),
+    now,
     readListenerToken(request.headers, slug),
+    await listenerWhoFrom(request.headers, slug, now),
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
-  // Pausada: o calendário não existe enquanto a playlist está fora do ar (igual a rascunho).
-  if (result.kind === "paused") throw notFound();
+  // Pausada: o calendário não existe enquanto a playlist está fora do ar (igual a rascunho). Só para convidados e
+  // sem acesso, também 404: o calendário leva o título, então a rota não confirma nada (12 · 8.6).
+  if (result.kind === "paused" || result.kind === "forbidden") throw notFound();
 
   const t = createT(getLocale(request.headers));
   const { playlist } = result;

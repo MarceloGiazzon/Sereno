@@ -5,13 +5,15 @@ import { readNoticeHealth } from "../jobs/health";
 import * as playlistsRepo from "../repos/playlists";
 import * as reportsRepo from "../repos/reports";
 import { toAdminNotices, toAdminView, type AdminNotices, type AdminView } from "../views/admin";
-import { loadPlaylist } from "./listener";
+import { ANONYMOUS, type ListenerWho } from "./access";
+import { loadPlaylist, type Forbidden } from "./listener";
 
 // Denúncias e moderação. O serviço não conhece HTTP: devolve resultados tipados e a rota traduz
 // (not-found → 404, gone → 410). Uma denúncia não muda nada sozinha: só quem tem o `ADMIN_TOKEN`
 // remove uma playlist, e só a moderação a devolve (03-modelo-de-dados.md, regra 6).
 
-export type CreateReportResult = { kind: "not-found" } | { kind: "gone" } | { kind: "created" };
+export type CreateReportResult =
+  { kind: "not-found" } | { kind: "gone" } | Forbidden | { kind: "created" };
 
 /**
  * Registra a denúncia de uma playlist publicada. Rascunho e slug inexistente são 404 (não confirma
@@ -20,8 +22,9 @@ export type CreateReportResult = { kind: "not-found" } | { kind: "gone" } | { ki
 export async function createReport(
   slug: string,
   input: Pick<ReportInput, "reason" | "details">,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<CreateReportResult> {
-  const loaded = await loadPlaylist(slug);
+  const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
   const details = input.details?.trim();
   await reportsRepo.insert(db, {

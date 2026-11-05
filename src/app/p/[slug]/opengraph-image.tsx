@@ -6,7 +6,7 @@ import { ImageResponse } from "next/og";
 import { createT, getLocale } from "@/i18n";
 import { getNow } from "@/server/clock";
 import { isSlug } from "@/server/http/respond";
-import { getListenerPage } from "@/server/services/listener";
+import { getSharePreview } from "@/server/services/listener";
 import { coveredCodePoints } from "./og-glyphs";
 import { OgCard, ogCardText, playlistForCard } from "./share";
 
@@ -27,9 +27,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   if (!isSlug(slug)) notFound();
 
-  // Sem cookie de ouvinte: quem pede a imagem é o pré-visualizador, e ela só usa o `PublicPlaylist`.
+  // Sem cookie de ouvinte: quem pede a imagem é o pré-visualizador, e ela só usa o `PublicPlaylist` (e nada de uma
+  // playlist só para convidados, nem para quem tem acesso).
   const requestHeaders = await headers();
-  const result = await getListenerPage(slug, getNow(requestHeaders));
+  const result = await getSharePreview(slug, getNow(requestHeaders));
   if (result.kind === "not-found") notFound();
 
   const t = createT(getLocale(requestHeaders));

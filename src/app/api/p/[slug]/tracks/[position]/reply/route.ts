@@ -1,6 +1,7 @@
 import { getNow } from "@/server/clock";
-import { gone, handle, notFound, rateLimited } from "@/server/http/errors";
+import { accessRequired, gone, handle, notFound, rateLimited } from "@/server/http/errors";
 import { clientIp } from "@/server/http/ip";
+import { listenerWhoFrom } from "@/server/http/listener-who";
 import { isSlug, json, readJson, readListenerToken, rejectCrossSite } from "@/server/http/respond";
 import { replyBody } from "@/server/http/schemas";
 import { createRateLimiter } from "@/server/security/rate-limit";
@@ -27,15 +28,18 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   const { slug, position: rawPosition } = await params;
   if (!isSlug(slug) || !/^\d{1,3}$/.test(rawPosition)) throw notFound();
   const input = await readJson(request, replyBody);
+  const now = getNow(request.headers);
 
   const result = await createReply(
     slug,
     Number(rawPosition),
     input,
-    getNow(request.headers),
+    now,
     readListenerToken(request.headers, slug),
+    await listenerWhoFrom(request.headers, slug, now),
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  if (result.kind === "forbidden") throw accessRequired();
   return json({ ok: true }, { status: 201 });
 });

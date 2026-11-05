@@ -141,6 +141,7 @@ describe("toEditorView · a playlist", () => {
       repliesEnabled: false,
       repliesBlocked: false,
       theme: "sereno",
+      audience: "link",
     });
     expect(
       toEditorView(input(1, { playlist: playlist({ theme: "deserto" }) })).playlist.theme,

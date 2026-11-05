@@ -3,6 +3,7 @@ import {
   clockAt,
   dec,
   fixedPlaylist,
+  inviteOnlyWithGuest,
   removePlaylist,
   seedPlaylist,
   type SeededPlaylist,
@@ -137,4 +138,164 @@ test("depois da liberação os mesmos dados aparecem", async ({ request }) => {
       expect(body, `${door} vazou: ${secret}`).not.toContain(secret);
     }
   }
+});
+
+// --- Playlist só para convidados (M9, T127) ---------------------------------------------------------------------
+// Sem um convite resgatado, nenhuma porta entrega nada da playlist, nem o título. Com o convite, a playlist abre como
+// qualquer outra (as faixas futuras continuam fechadas), mas as meta tags e a imagem continuam genéricas.
+
+const PRIVATE_TITLE = "Para a Ana, trinta anos";
+const PRIVATE_TRACKS: SeedTrack[] = [
+  {
+    id: "Privada0001",
+    title: "Primeira Reservada",
+    artist: "Banda Discreta",
+    note: "Quando eu te vi pela primeira vez.",
+  },
+  {
+    id: "Privada0002",
+    title: "Segunda Reservada",
+    artist: "Coral Particular",
+    note: "Meu abraço guardado numa tarde de domingo.",
+  },
+  {
+    id: "Privada0003",
+    title: "Terceira Reservada",
+    artist: "Duo Escondido",
+    note: "Cartas antigas dentro da caixa azul.",
+  },
+];
+
+/** Tudo o que um navegador pode baixar de uma playlist, no relógio dado, com os cookies dados. */
+async function doorsOf(request: APIRequestContext, slug: string, now: number, cookie?: string) {
+  const headers = { ...clockAt(now), ...(cookie ? { cookie } : {}) };
+  // A imagem é binária: `latin1` lê byte a byte, sem inventar caracteres; o resto é UTF-8.
+  const get = async (path: string, extra: Record<string, string> = {}, encoding?: "latin1") => {
+    const response = await request.get(path, { headers: { ...headers, ...extra } });
+    return {
+      status: response.status(),
+      body: (await response.body()).toString(encoding ?? "utf8"),
+    };
+  };
+  return {
+    html: await get(`/p/${slug}`),
+    rsc: await get(`/p/${slug}`, { RSC: "1" }),
+    api: await get(`/api/p/${slug}`),
+    note2: await get(`/api/p/${slug}/tracks/2/note`),
+    ics: await get(`/p/${slug}/calendario.ics`),
+    og: await get(`/p/${slug}/opengraph-image`, {}, "latin1"),
+    booklet: await get(`/p/${slug}/encarte`),
+    bookletRsc: await get(`/p/${slug}/encarte`, { RSC: "1" }),
+    feed: await get(`/p/${slug}/feed.xml`),
+  };
+}
+
+test.describe("playlist só para convidados", () => {
+  let inviteOnly: SeededPlaylist;
+  let claimToken: string;
+
+  test.beforeAll(async () => {
+    inviteOnly = await seedPlaylist(fixedPlaylist(PRIVATE_TITLE, PRIVATE_TRACKS));
+    claimToken = await inviteOnlyWithGuest(inviteOnly);
+  });
+  test.afterAll(async () => {
+    if (inviteOnly) await removePlaylist(inviteOnly);
+  });
+
+  const everything = [
+    PRIVATE_TITLE,
+    "Ana",
+    ...PRIVATE_TRACKS.flatMap((track) => [track.title, track.artist, track.id, track.note]),
+  ];
+
+  test("sem convite nenhuma porta entrega nada, nem o título", async ({ request }) => {
+    // 2/12 ao meio-dia: a faixa 2 já chegou, e é a pior hora para vazar.
+    const doors = await doorsOf(request, inviteOnly.slug, dec(2, 12));
+    for (const [door, { body }] of Object.entries(doors)) {
+      for (const secret of everything) {
+        expect(body, `${door} vazou: ${secret}`).not.toContain(secret);
+      }
+    }
+    // A página diz o que é; a API e o resto negam.
+    expect(doors.html.body).toContain("Esta playlist é só para convidados.");
+    expect(doors.api.status).toBe(403);
+    expect(doors.note2.status).toBe(403);
+    for (const door of ["ics", "feed"] as const) expect(doors[door].status, door).toBe(404);
+    expect(doors.og.status).toBe(200); // a imagem genérica, só com a marca
+  });
+
+  test("um cookie de convite que ninguém resgatou não abre nada", async ({ request }) => {
+    const doors = await doorsOf(
+      request,
+      inviteOnly.slug,
+      dec(2, 12),
+      `sereno_i_${inviteOnly.slug}=${"a".repeat(24)}`,
+    );
+    expect(doors.api.status).toBe(403);
+    for (const [door, { body }] of Object.entries(doors)) {
+      for (const secret of everything)
+        expect(body, `${door} vazou: ${secret}`).not.toContain(secret);
+    }
+  });
+
+  test("com o convite a playlist abre, as faixas futuras seguem fechadas e as meta tags são genéricas", async ({
+    request,
+  }) => {
+    const cookie = `sereno_i_${inviteOnly.slug}=${claimToken}`;
+    const doors = await doorsOf(request, inviteOnly.slug, dec(2, 12), cookie);
+    const [, second, third] = PRIVATE_TRACKS as [SeedTrack, SeedTrack, SeedTrack];
+
+    for (const door of ["html", "api", "booklet"] as const) {
+      expect(doors[door].status, door).toBe(200);
+      expect(doors[door].body, door).toContain(second.title);
+    }
+    expect(doors.html.body).toContain(PRIVATE_TITLE); // o título está na tela de quem foi convidado
+    for (const [door, { body }] of Object.entries(doors)) {
+      for (const secret of [third.title, third.artist, third.id, third.note]) {
+        expect(body, `${door} vazou a faixa 3: ${secret}`).not.toContain(secret);
+      }
+    }
+    // O <title> e as meta tags nunca levam o título de uma playlist só para convidados (um link encaminhado).
+    const head = doors.html.body.slice(0, doors.html.body.indexOf("</head>"));
+    expect(head).toContain("<title>Uma playlist no Sereno</title>");
+    expect(head).toContain('<meta property="og:title" content="Uma playlist no Sereno"/>');
+    expect(head).not.toContain(PRIVATE_TITLE);
+    // O leitor de feed não leva cookie e o feed não existe (D15), nem com o convite no pedido.
+    expect(doors.feed.status).toBe(404);
+  });
+
+  test("no navegador: sem convite a mensagem; com o cookie do convite, a playlist", async ({
+    browser,
+  }) => {
+    const anonymous = await browser.newContext({ extraHTTPHeaders: clockAt(dec(2, 12)) });
+    const guest = await browser.newContext({ extraHTTPHeaders: clockAt(dec(2, 12)) });
+    try {
+      const closed = await anonymous.newPage();
+      await closed.goto(`/p/${inviteOnly.slug}`);
+      await expect(closed.getByRole("heading", { level: 1 })).toHaveText(
+        "Esta playlist é só para convidados.",
+      );
+      await expect(closed.locator("body")).not.toContainText(PRIVATE_TITLE);
+      expect(await closed.title()).toBe("Uma playlist no Sereno");
+
+      await guest.addCookies([
+        {
+          name: `sereno_i_${inviteOnly.slug}`,
+          value: claimToken,
+          domain: "127.0.0.1",
+          path: "/",
+        },
+      ]);
+      const open = await guest.newPage();
+      await open.goto(`/p/${inviteOnly.slug}`);
+      await expect(open.getByRole("heading", { level: 1 })).toHaveText(PRIVATE_TITLE, {
+        timeout: 30_000,
+      });
+      await expect(open.locator("#today-title")).toHaveText("Segunda Reservada");
+      expect(await open.title()).toBe("Uma playlist no Sereno");
+    } finally {
+      await anonymous.close();
+      await guest.close();
+    }
+  });
 });

@@ -9,7 +9,8 @@ import * as tracksRepo from "../repos/tracks";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "../../i18n";
 import type { PushSubscriptionInput } from "../security/push-endpoint";
 import { calendarConfigOf, releaseSlots } from "../views/listener";
-import { findListener, loadPlaylist } from "./listener";
+import { ANONYMOUS, listenerAccess, type ListenerWho } from "./access";
+import { findListener, loadPlaylist, type Forbidden } from "./listener";
 
 // Avisos de liberação (push). O que sai para o aparelho é só "faixa N de <título da playlist>":
 // nunca nada da faixa (07-seguranca-anti-spoiler.md, item 11).
@@ -53,7 +54,11 @@ export function vapidSubject(publicUrl: string = env().publicUrl): string {
 // --- Assinar e cancelar ---
 
 export type SubscribeResult =
-  { kind: "not-found" } | { kind: "gone" } | { kind: "needs-start" } | { kind: "subscribed" };
+  | { kind: "not-found" }
+  | { kind: "gone" }
+  | Forbidden
+  | { kind: "needs-start" }
+  | { kind: "subscribed" };
 
 /**
  * Guarda a assinatura do aparelho e associa o ouvinte do cookie (modo presente). Começa a contar
@@ -67,8 +72,9 @@ export async function subscribe(
   now: Date,
   listenerToken?: string | null,
   locale: Locale = DEFAULT_LOCALE,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<SubscribeResult> {
-  const loaded = await loadPlaylist(slug);
+  const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
   const { playlist } = loaded;
 
@@ -102,13 +108,19 @@ export function localeOf(stored: string): Locale {
   return (LOCALES as readonly string[]).includes(stored) ? (stored as Locale) : DEFAULT_LOCALE;
 }
 
-/** Idempotente: cancelar o que não existe também dá certo. Vale para playlist removida. */
+/**
+ * Idempotente: cancelar o que não existe também dá certo. Vale para playlist removida e para a pausada (quem assinou
+ * pode cancelar). Numa playlist só para convidados, quem não tem acesso recebe `forbidden`, como em todo o resto.
+ */
 export async function unsubscribe(
   slug: string,
   endpoint: string,
-): Promise<{ kind: "not-found" } | { kind: "ok" }> {
+  who: ListenerWho = ANONYMOUS,
+): Promise<{ kind: "not-found" } | Forbidden | { kind: "ok" }> {
   const playlist = await playlistsRepo.findBySlug(db, slug);
   if (!playlist || playlist.status === "draft") return { kind: "not-found" };
+  const access = await listenerAccess(db, playlist, who);
+  if (!access.ok) return { kind: "forbidden" };
   await pushRepo.removeByEndpoint(db, playlist.id, endpoint);
   return { kind: "ok" };
 }

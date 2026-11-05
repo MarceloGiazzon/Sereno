@@ -1,5 +1,6 @@
 import { getNow } from "@/server/clock";
-import { gone, handle, notFound } from "@/server/http/errors";
+import { accessRequired, gone, handle, notFound } from "@/server/http/errors";
+import { listenerWhoFrom } from "@/server/http/listener-who";
 import { cacheUntil, isSlug, json, NO_STORE, readListenerToken } from "@/server/http/respond";
 import { getNoteState } from "@/server/services/listener";
 
@@ -22,9 +23,11 @@ export const GET = handle(async (request: Request, { params }: Context) => {
     Number(rawPosition),
     now,
     readListenerToken(request.headers, slug),
+    await listenerWhoFrom(request.headers, slug, now),
   );
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
+  if (result.kind === "forbidden") throw accessRequired();
 
   return json(result.state, {
     // Em revelação o estado só muda em nextChangeAt; nos demais casos, sem cache.

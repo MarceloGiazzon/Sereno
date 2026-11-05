@@ -41,6 +41,35 @@ export async function removePlaylist(playlist: SeededPlaylist): Promise<void> {
   await deletePlaylist(tokenKey(playlist.editToken));
 }
 
+/**
+ * Passa a playlist a "só para convidados" e resgata, direto no banco, um convite para um aparelho: devolve o token do
+ * cookie `sereno_i_<slug>` desse aparelho. O resgate de verdade (a página `/c/<código>`) vem na T128.
+ */
+export async function inviteOnlyWithGuest(playlist: SeededPlaylist): Promise<string> {
+  await server();
+  const [{ db }, { invites, playlists }, { eq }, { hashToken, newToken }] = await Promise.all([
+    import("../src/server/db/client"),
+    import("../src/server/db/schema"),
+    import("drizzle-orm"),
+    import("../src/server/security/tokens"),
+  ]);
+  const [row] = await db
+    .update(playlists)
+    .set({ audience: "invite" })
+    .where(eq(playlists.slug, playlist.slug))
+    .returning({ id: playlists.id });
+  if (!row) throw new Error(`sem playlist ${playlist.slug}`);
+  const claimToken = newToken();
+  await db.insert(invites).values({
+    playlistId: row.id,
+    code: newToken(),
+    status: "claimed",
+    claimedAt: new Date(),
+    claimTokenHash: hashToken(claimToken),
+  });
+  return claimToken;
+}
+
 export interface SeedTrack {
   /** Os 11 caracteres do vídeo do YouTube. */
   id: string;

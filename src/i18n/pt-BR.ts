@@ -803,6 +803,10 @@ export const messages = {
     "A playlist fica pausada: quem abrir o link vê que ela está pausada, e os avisos param. Você pode publicar de novo quando quiser, no mesmo endereço. As faixas que chegariam durante a pausa aparecem liberadas quando ela voltar.",
   "editor.unpublishAction": "Despublicar",
   "editor.unpublishing": "Despublicando…",
+  "listener.inviteOnly": "Esta playlist é só para convidados.",
+  "listener.inviteOnlyHint":
+    "Abra o link do convite que você recebeu. Se já o abriu em outro aparelho, entre na sua conta.",
+  "listener.privateMeta": "Uma playlist no Sereno",
 } as const;
 
 export type MessageKey = keyof typeof messages;

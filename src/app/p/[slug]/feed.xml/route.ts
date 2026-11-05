@@ -26,8 +26,9 @@ export const GET = handle(async (request: Request, { params }: Context) => {
   if (result.kind === "not-found") throw notFound();
   if (result.kind === "gone") throw gone();
   // Pausada: sem feed enquanto a playlist está fora do ar (igual a rascunho). Um feed já guardado num cache público
-  // vence em até 1 h.
-  if (result.kind === "paused") throw notFound();
+  // vence em até 1 h. Só para convidados: o feed não existe nunca (D15). O leitor de feed não leva cookie, e esta
+  // rota nem pergunta quem pede (`getListenerPage` sem `who` fecha o portão), então sempre cai aqui.
+  if (result.kind === "paused" || result.kind === "forbidden") throw notFound();
 
   // O leitor de feed não manda cookie, e o `Vary` só cobre o `Accept-Language`: com o cookie
   // `sereno_locale` lido, um navegador em espanhol poria no cache público um feed em espanhol que depois

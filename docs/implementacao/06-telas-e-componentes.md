@@ -113,6 +113,8 @@ Arquivo: `src/app/p/[slug]/page.tsx` (Server Component, `force-dynamic`). Refer�
 |---|---|---|
 | Não encontrada | Slug inexistente ou rascunho | `notFound()` |
 | Removida | `status = removed` | Mensagem "Esta playlist foi removida." (HTTP 410 via `not-found` customizado ou página simples) |
+| Pausada (T126) | `status = paused` | `MessageScreen`: "Esta playlist está pausada por quem criou." e o título como linha de apoio; nada mais da playlist |
+| Só para convidados, sem acesso (T127) | `audience = invite` e sem convite resgatado (vale também para a pausada) | `MessageScreen`: "Esta playlist é só para convidados." e uma dica; botão **Entrar** (volta à página) para quem não entrou, se a instância tem como entrar, e **Pré-visualizar** só para a dona logada. Nada da playlist: nem título, nem quem criou, nem tema. O encarte mostra a mesma tela. O `<title>` e a imagem de compartilhamento são genéricos sempre |
 | Começar | `kind = "needs-start"` | `PlaylistHero` + cartão com `listener.start.*` e o botão "Começar hoje" (`StartButton`, cliente: `POST /start` e depois `router.refresh()`) |
 | Antes da primeira faixa | Nenhuma `released` | `PlaylistHero` + `NextCard` (faixa 1) + `DayList` |
 | Normal | Pelo menos uma `released` e pelo menos uma futura | `PlaylistHero` + `TodayCard` (a última liberada) + `NextCard` (a primeira não liberada) + `Reminders` + `DayList` + "Ler o encarte" + "Sobre esta playlist" |

@@ -209,12 +209,14 @@ z.object({
   epilogue: z.string().max(600).nullable(),   // T76; em branco vira null
   repliesEnabled: z.boolean(),          // T78: quem ouve pode responder ao bilhete
   theme: z.enum(THEMES),                // T79: id desconhecido dá 400
+  audience: z.enum(["link", "invite"]),  // M9, T127 (D8): quem pode ouvir; "invite" = só quem foi convidado
 }).partial().strict()
 ```
 
 - Campos de calendário com `calendarEditable === false` → **409 `LOCKED`**: `error.calendarStarted` (modo presente com ouvinte), `error.calendarReleased` (a faixa 1 já foi liberada) ou `error.calendarRevealing` (o bilhete da faixa 1 já começou a se revelar, T100).
 - `epilogue` depois que o epílogo chegou para algum ouvinte (`epilogueEditable === false`) → **409 `LOCKED`**.
-- Saída: `EditorView`.
+- `audience` não trava como o calendário: dá para mudar a qualquer hora (uma removida pela moderação dá 410). **Passar de `link` a `invite` apaga as assinaturas de aviso dessa playlist**: o aviso leva o título, e quem não tem convite não pode mais saber dele; quem tem convite assina de novo. Voltar a `link` não apaga nada.
+- Saída: `EditorView` (`playlist.audience`).
 
 ### `POST /api/edit/:token/tracks`: adiciona uma faixa no fim
 
@@ -340,6 +342,20 @@ Entrada: `{ "url": string }`. Saída:
 ### `GET /api/p/:slug` → `ListenerView`
 
 A mesma estrutura que a página usa ([07](07-seguranca-anti-spoiler.md#listenerview)). Lê o cookie do ouvinte (modo presente). `Cache-Control: private, no-store`.
+
+### Playlist só para convidados (M9, T127)
+
+Uma playlist com `audience = "invite"` só abre para quem tem um convite **resgatado** (não pendente, não revogado) dela: a **conta** que o resgatou (`claimed_user_id`, em qualquer aparelho) ou o **aparelho** que tem o cookie `sereno_i_<slug>` com o token dele. O servidor lê os dois cookies do pedido (a sessão e o do aparelho); nada do corpo ou da URL conta. A ordem é sempre: rascunho (404) e removida (410), **o portão**, a pausa (404 para quem age; a mensagem de pausada para a página), a view. Sem acesso, nada da playlist sai (nem o título, nem quem criou, nem o tema):
+
+| Rota | Sem acesso |
+|---|---|
+| `GET /api/p/:slug`, `GET …/tracks/:n/note`, `POST …/start`, `POST` e `DELETE …/push`, `POST …/tracks/:n/reply`, `POST /api/reports` | **403 `ACCESS_REQUIRED`** (`error.accessRequired`) |
+| `GET /p/:slug/calendario.ics` | 404 |
+| `GET /p/:slug/feed.xml` | 404 **sempre**, também com convite (D15: o leitor de feed não leva cookie) |
+| `/p/:slug` e `/p/:slug/encarte` | a mensagem "Esta playlist é só para convidados.", com "Entrar" (volta à página) para quem não entrou e, **só para a dona logada**, "Pré-visualizar" (R26-12) |
+| `<title>`, meta tags e `opengraph-image` | **sempre** genéricos ("Uma playlist no Sereno" e só a marca), **também para quem tem convite**: o robô da prévia não leva cookie, e um link encaminhado não deve mostrar o título |
+
+Uma playlist **pausada** e só para convidados, sem acesso, mostra o portão (não diz que está pausada). Com acesso, as mesmas respostas de uma pausada (a página diz que está pausada; o resto, 404). Uma playlist para quem tiver o link não muda em nada.
 
 ### `GET /api/p/:slug/tracks/:position/note`
 

@@ -88,6 +88,8 @@ export interface EditorView {
     repliesBlocked: boolean;
     /** O tema da página de quem ouve (T79). */
     theme: Theme;
+    /** Quem pode ouvir (M9, D8): `link` (padrão) ou `invite` (só quem foi convidado). */
+    audience: "link" | "invite";
   };
   tracks: EditorTrack[];
   /** As respostas, a mais nova primeiro (no máximo `MAX_EDITOR_REPLIES`); `total` conta todas. */
@@ -257,6 +259,7 @@ export function toEditorView(input: EditorInput): EditorView {
       repliesEnabled: playlist.repliesEnabled,
       repliesBlocked: input.repliesBlocked === true,
       theme: playlist.theme,
+      audience: playlist.audience,
     },
     tracks: out,
     replies: repliesOf(input.replies, tracks),

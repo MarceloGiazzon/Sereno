@@ -9,6 +9,7 @@ import * as playlistsRepo from "../repos/playlists";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
 import { hashToken, newToken } from "../security/tokens";
+import { ANONYMOUS, listenerAccess, type ListenerWho } from "./access";
 import {
   calendarConfigOf,
   releasedReveal,
@@ -21,8 +22,20 @@ import {
 // Este serviço não conhece HTTP: devolve resultados tipados e a rota traduz (not-found → 404,
 // gone → 410). Tudo o que sai para o ouvinte passa por `toListenerView`.
 
+/**
+ * Sem acesso a uma playlist só para convidados (12 · 8.6): a rota responde 403 `ACCESS_REQUIRED`. Nenhum campo da
+ * playlist vai junto.
+ */
+export type Forbidden = { kind: "forbidden" };
+
+/**
+ * `forbidden` na página traz `previewPath` só quando quem olha é o **dono** logado (R26-12): o caminho da prévia dele,
+ * `/e/<id>/previa`. Para qualquer outra pessoa é `null`, e nada mais da playlist.
+ */
+export type PageForbidden = { kind: "forbidden"; previewPath: string | null };
+
 export type ListenerPageResult =
-  ListenerView | PausedView | { kind: "not-found" } | { kind: "gone" };
+  ListenerView | PausedView | PageForbidden | { kind: "not-found" } | { kind: "gone" };
 
 /** Estado do bilhete de uma faixa, como o endpoint de 05-api.md devolve. */
 export type NoteState =
@@ -32,11 +45,12 @@ export type NoteState =
   | { phase: "released"; reveal?: RevealPayload };
 
 export type NoteStateResult =
-  { kind: "not-found" } | { kind: "gone" } | { kind: "ok"; state: NoteState };
+  { kind: "not-found" } | { kind: "gone" } | Forbidden | { kind: "ok"; state: NoteState };
 
 export type StartResult =
   | { kind: "not-found" }
   | { kind: "gone" }
+  | Forbidden
   | { kind: "not-per-listener" }
   | { kind: "already-started" }
   | { kind: "started"; token: string };
@@ -44,27 +58,34 @@ export type StartResult =
 /** O formato de `newToken()`. O resto é lixo no cookie e nem chega ao banco. */
 const TOKEN_SHAPE = /^[0-9a-zA-Z]{24}$/;
 
-type Loaded = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" };
+type Raw = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" };
 
 /**
- * A playlist de um slug como o ouvinte a encontra. Rascunho não existe para ele (404) e playlist removida pela
- * moderação dá 410. A pausada ainda é achada, mas só a página e o encarte falam dela (`paused`).
+ * A playlist de um slug como o ouvinte a encontra: rascunho não existe para ele (404) e a removida pela moderação dá
+ * 410. A pausada vem como qualquer outra: quem decide o que fazer com ela é cada chamador, **depois** do portão.
  */
-async function find(slug: string): Promise<Loaded | PausedView> {
+export async function findRaw(slug: string): Promise<Raw> {
   const playlist = await playlistsRepo.findBySlug(db, slug);
   if (!playlist || playlist.status === "draft") return { kind: "not-found" };
   if (playlist.status === "removed") return { kind: "gone" };
-  if (playlist.status === "paused") return toPausedView(playlist);
   return { playlist };
 }
 
+type Loaded = { playlist: Playlist } | { kind: "not-found" } | { kind: "gone" } | Forbidden;
+
 /**
- * Tudo o que age sobre a playlist (nota, começar, avisos, resposta, denúncia, feed, .ics) a trata como rascunho
- * enquanto ela está pausada: 404 (12 · 8.9). Quem mostra a mensagem de pausada é `getListenerPage`.
+ * Tudo o que age sobre a playlist (nota, começar, avisos, resposta, denúncia, feed, .ics). A ordem é a de 12 · 8.6:
+ * rascunho e removida, **depois o portão** (uma playlist só para convidados, sem acesso, é `forbidden`, e isso vale
+ * também para a pausada: não se diz que ela está pausada a quem não é convidado), depois a pausa, que é 404 como um
+ * rascunho. Quem mostra a mensagem de pausada é `getListenerPage`.
  */
-export async function loadPlaylist(slug: string): Promise<Loaded> {
-  const found = await find(slug);
-  return "kind" in found && found.kind === "paused" ? { kind: "not-found" } : found;
+export async function loadPlaylist(slug: string, who: ListenerWho = ANONYMOUS): Promise<Loaded> {
+  const found = await findRaw(slug);
+  if (!("playlist" in found)) return found;
+  const access = await listenerAccess(db, found.playlist, who);
+  if (!access.ok) return { kind: "forbidden" };
+  if (found.playlist.status === "paused") return { kind: "not-found" };
+  return { playlist: found.playlist };
 }
 
 /** O ouvinte do cookie, só no modo presente e só se for desta playlist. */
@@ -75,10 +96,22 @@ export async function findListener(playlist: Playlist, token?: string | null) {
   return listenersRepo.findByTokenHash(db, playlist.id, hashToken(token));
 }
 
-async function loadView(slug: string, now: Date, listenerToken?: string | null) {
-  const loaded = await find(slug);
-  if (!("playlist" in loaded)) return loaded;
-  const { playlist } = loaded;
+async function loadView(
+  slug: string,
+  now: Date,
+  listenerToken: string | null | undefined,
+  who: ListenerWho,
+) {
+  const found = await findRaw(slug);
+  if (!("playlist" in found)) return found;
+  const { playlist } = found;
+  // O portão vem antes de qualquer view (e antes da pausa): sem acesso nem o título sai.
+  const access = await listenerAccess(db, playlist, who);
+  if (!access.ok) {
+    const owner = who.userId !== null && playlist.ownerUserId === who.userId;
+    return { kind: "forbidden", previewPath: owner ? `/e/${playlist.id}/previa` : null } as const;
+  }
+  if (playlist.status === "paused") return toPausedView(playlist);
 
   const listener = await findListener(playlist, listenerToken);
   const listenerStartedAt = listener ? listener.startedAt : null;
@@ -105,16 +138,30 @@ async function loadView(slug: string, now: Date, listenerToken?: string | null) 
     now,
     repliesBlocked: env().REPLIES_DISABLED,
   });
-  return { view, playlist, listenerStartedAt, tracks, notes };
+  return { kind: "loaded" as const, view, playlist, listenerStartedAt, tracks, notes };
 }
 
 export async function getListenerPage(
   slug: string,
   now: Date,
   listenerToken?: string | null,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<ListenerPageResult> {
-  const loaded = await loadView(slug, now, listenerToken);
-  return "view" in loaded ? loaded.view : loaded;
+  const loaded = await loadView(slug, now, listenerToken, who);
+  return loaded.kind === "loaded" ? loaded.view : loaded;
+}
+
+/**
+ * O que as meta tags e a imagem de compartilhamento podem saber (12 · 7.1, item 3). Uma playlist **só para convidados**
+ * nunca entrega nada, nem para quem tem acesso: o robô da prévia não leva cookie, e um link encaminhado não deve mostrar
+ * o título. Por isso esta função nem recebe `who`. As demais saem da mesma página pública, sem cookie.
+ */
+export type SharePreview = ListenerPageResult | { kind: "invite-only" };
+
+export async function getSharePreview(slug: string, now: Date): Promise<SharePreview> {
+  const found = await findRaw(slug);
+  if ("playlist" in found && found.playlist.audience === "invite") return { kind: "invite-only" };
+  return getListenerPage(slug, now);
 }
 
 export async function getNoteState(
@@ -122,10 +169,15 @@ export async function getNoteState(
   position: number,
   now: Date,
   listenerToken?: string | null,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<NoteStateResult> {
-  const loaded = await loadView(slug, now, listenerToken);
-  // Pausada: a nota, como o resto, é 404 (só a página fala da pausa).
-  if (!("view" in loaded)) return loaded.kind === "paused" ? { kind: "not-found" } : loaded;
+  const loaded = await loadView(slug, now, listenerToken, who);
+  if (loaded.kind !== "loaded") {
+    // Pausada: a nota, como o resto, é 404 (só a página fala da pausa). Sem acesso, 403 sem nada da playlist.
+    if (loaded.kind === "paused") return { kind: "not-found" };
+    if (loaded.kind === "forbidden") return { kind: "forbidden" };
+    return loaded;
+  }
   const { view, playlist, listenerStartedAt, tracks, notes } = loaded;
 
   // Modo presente sem início: não há faixa nenhuma para consultar.
@@ -164,8 +216,9 @@ export async function startListener(
   slug: string,
   now: Date,
   existingToken?: string | null,
+  who: ListenerWho = ANONYMOUS,
 ): Promise<StartResult> {
-  const loaded = await loadPlaylist(slug);
+  const loaded = await loadPlaylist(slug, who);
   if (!("playlist" in loaded)) return loaded;
   const { playlist } = loaded;
 

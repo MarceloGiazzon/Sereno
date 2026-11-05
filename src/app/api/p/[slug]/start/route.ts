@@ -1,6 +1,14 @@
 import { getNow } from "@/server/clock";
-import { gone, handle, notFound, rateLimited, validation } from "@/server/http/errors";
+import {
+  accessRequired,
+  gone,
+  handle,
+  notFound,
+  rateLimited,
+  validation,
+} from "@/server/http/errors";
 import { clientIp } from "@/server/http/ip";
+import { listenerWhoFrom } from "@/server/http/listener-who";
 import {
   isSlug,
   json,
@@ -33,15 +41,19 @@ export const POST = handle(async (request: Request, { params }: Context) => {
   if (!verdict.ok) throw rateLimited(verdict.retryAfterSec);
 
   if (!isSlug(slug)) throw notFound();
+  const now = getNow(request.headers);
   const result = await startListener(
     slug,
-    getNow(request.headers),
+    now,
     readListenerToken(request.headers, slug),
+    await listenerWhoFrom(request.headers, slug, now),
   );
 
   switch (result.kind) {
     case "not-found":
       throw notFound();
+    case "forbidden":
+      throw accessRequired();
     case "gone":
       throw gone();
     case "not-per-listener":

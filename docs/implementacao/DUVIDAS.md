@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-027 · O endereço de uma playlist só para convidados leva o título
+
+- **Tarefa:** T127 (achado pelo E2E ao conferir o `<head>` da página)
+- **Contexto:** o slug nasce do título quando a playlist é publicada (`para-a-ana-trinta-anos-rqmk4rjp`). Então o **endereço** `/p/<slug>` de uma playlist só para convidados diz o título a quem receber o link, mesmo que a página, a API, as meta tags e a imagem estejam fechadas (D14). É o caso que o plano usa como exemplo ("Para a Ana, 30 anos"). A `og:image` que o Next acrescenta à página também repete a URL com o slug. O convite em si (`/c/<código>`, T128) não tem esse problema, mas o link público que o criador manda no lugar dele sim. O slug não muda depois de publicar.
+- **Dúvida:** vale impedir que o título vire parte do endereço quando a playlist é só para convidados?
+- **Opções:** (a) deixar como está e avisar no editor, na seção "Quem pode ouvir" (T129): "O endereço da playlist leva o título"; (b) gerar o slug sem o título (`playlist-xxxxxxxx`) quando a audiência é `invite` no momento de publicar, e manter o slug que já existe se a audiência mudar depois; (c) deixar a pessoa editar o slug antes de publicar.
+- **Minha sugestão:** (a) agora, com o aviso na T129, e (b) se você quiser que isso valha por construção: é uma linha em `publish` (`makeSlug` com um título vazio) e não muda nada para quem já publicou.
+- **Status:** aberta. A T127 seguiu a opção (a) (sem aviso ainda: ele vem com a seção do editor, na T129).
+
 ### D-026 · A moderação não remove uma playlist pausada
 
 - **Tarefa:** T126

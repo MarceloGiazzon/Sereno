@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { TFunction } from "@/i18n";
-import type { ListenerPageResult } from "@/server/services/listener";
+import type { SharePreview } from "@/server/services/listener";
 import type { PublicPlaylist } from "@/server/views/listener";
 import { keepCovered } from "./og-glyphs";
 
@@ -11,12 +11,16 @@ import { keepCovered } from "./og-glyphs";
 export const feedPath = (slug: string) => `/p/${slug}/feed.xml`;
 
 /** Metadados de `/p/<slug>`. Playlists são não listadas: nada aqui vai para buscadores. */
-export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadata {
+export function shareMetadata(result: SharePreview, t: TFunction): Metadata {
   const base: Metadata = { robots: { index: false } };
   if (result.kind === "not-found") return base;
   if (result.kind === "gone") return { ...base, title: t("listener.gone") };
   // Pausada: nada da playlist nas meta tags, nem o título (a mensagem é a mesma da página).
   if (result.kind === "paused") return { ...base, title: t("listener.paused") };
+  // Só para convidados: sempre genérico, também para quem tem acesso (12 · 7.1, item 3).
+  if (result.kind === "invite-only" || result.kind === "forbidden") {
+    return { ...base, title: t("listener.privateMeta") };
+  }
 
   const { title, description: own } = result.playlist;
   const description = own ?? t("app.tagline");
@@ -45,13 +49,12 @@ export function shareMetadata(result: ListenerPageResult, t: TFunction): Metadat
 }
 
 /**
- * O que a imagem de compartilhamento pode saber da playlist: nada de uma removida ou pausada (a imagem fica só com a
- * marca, nem o título sai). `null` diz isso a `ogCardText`.
+ * O que a imagem de compartilhamento pode saber da playlist. Só uma página pública inteira tem `playlist`; qualquer
+ * outro resultado (removida, pausada, só para convidados, inexistente) deixa a imagem só com a marca, nem o título sai.
+ * `null` diz isso a `ogCardText`.
  */
-export function playlistForCard(result: ListenerPageResult): PublicPlaylist | null {
-  return result.kind === "gone" || result.kind === "paused" || result.kind === "not-found"
-    ? null
-    : result.playlist;
+export function playlistForCard(result: SharePreview): PublicPlaylist | null {
+  return "playlist" in result ? result.playlist : null;
 }
 
 export interface OgCardText {

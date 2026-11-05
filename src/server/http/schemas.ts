@@ -93,6 +93,8 @@ export const playlistPatch = z
     repliesEnabled: z.boolean(),
     /** O tema da página de quem ouve (T79). */
     theme: z.enum(THEMES),
+    /** Quem pode ouvir (M9, D8): quem tiver o link, ou só quem foi convidado. */
+    audience: z.enum(["link", "invite"]),
   })
   .partial()
   .superRefine((value, ctx) => {

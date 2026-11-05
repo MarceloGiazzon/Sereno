@@ -811,4 +811,8 @@ export const messages: Dictionary = {
     "La playlist queda en pausa: quien abra el enlace verá que está en pausa, y los avisos se detienen. Puedes publicarla de nuevo cuando quieras, en la misma dirección. Las canciones que habrían llegado durante la pausa aparecen liberadas cuando vuelva.",
   "editor.unpublishAction": "Despublicar",
   "editor.unpublishing": "Despublicando…",
+  "listener.inviteOnly": "Esta playlist es solo para invitados.",
+  "listener.inviteOnlyHint":
+    "Abre el enlace de la invitación que recibiste. Si ya lo abriste en otro dispositivo, entra en tu cuenta.",
+  "listener.privateMeta": "Una playlist en Sereno",
 };

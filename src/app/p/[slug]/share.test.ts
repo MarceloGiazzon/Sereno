@@ -131,6 +131,18 @@ describe("shareMetadata", () => {
     expect(shareMetadata({ kind: "not-found" }, t)).toEqual({ robots: { index: false } });
   });
 
+  it("só para convidados: genérico, sem título, descrição, imagem nem feed (T127)", () => {
+    for (const result of [
+      { kind: "invite-only" },
+      { kind: "forbidden", previewPath: null },
+    ] as const) {
+      const metadata = shareMetadata(result, t);
+      expect(metadata).toEqual({ robots: { index: false }, title: "Uma playlist no Sereno" });
+      expect(metadata.openGraph).toBeUndefined();
+      expect(metadata.alternates).toBeUndefined();
+    }
+  });
+
   it("pausada: só o aviso, sem título, descrição, imagem nem feed (T126)", () => {
     const metadata = shareMetadata({ kind: "paused", title: "Advento" }, t);
     expect(metadata).toEqual({ robots: { index: false }, title: t("listener.paused") });
@@ -147,6 +159,8 @@ describe("playlistForCard (T126)", () => {
     expect(playlistForCard({ kind: "gone" })).toBeNull();
     expect(playlistForCard({ kind: "paused", title: "Advento" })).toBeNull();
     expect(playlistForCard({ kind: "not-found" })).toBeNull();
+    expect(playlistForCard({ kind: "invite-only" })).toBeNull();
+    expect(playlistForCard({ kind: "forbidden", previewPath: "/e/x/previa" })).toBeNull();
   });
 });
 

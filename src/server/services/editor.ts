@@ -30,6 +30,7 @@ import type { Executor } from "../repos/executor";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
+import * as pushRepo from "../repos/push";
 import * as repliesRepo from "../repos/replies";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
@@ -274,6 +275,14 @@ export async function updatePlaylist(
     }
     if (patch.repliesEnabled !== undefined) values.repliesEnabled = patch.repliesEnabled;
     if (patch.theme !== undefined) values.theme = patch.theme;
+    if (patch.audience !== undefined) {
+      values.audience = patch.audience;
+      // Passar a só para convidados tira os avisos de quem assinou antes: o aviso leva o título, e quem não tem
+      // convite não pode mais saber dele (D14). Quem tem convite assina de novo.
+      if (patch.audience === "invite" && playlist.audience !== "invite") {
+        await pushRepo.removeByPlaylist(tx, playlist.id);
+      }
+    }
 
     const updated =
       Object.keys(values).length > 0
