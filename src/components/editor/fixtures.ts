@@ -68,5 +68,6 @@ export function makeView(
     limits: { maxTracks: 60, maxNote: 600, maxEpilogue: 600 },
     allowShortDays: false,
     access: { via: "token", owned: false, canAttach: false },
+    invites: { max: 200, items: [] },
   };
 }

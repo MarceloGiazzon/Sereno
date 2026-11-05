@@ -24,6 +24,13 @@ export const MAX_URL = 500;
 /** Detalhes de uma denúncia: 0 a 500. */
 export const MAX_REPORT_DETAILS = 500;
 
+/** "Para quem" de um convite (M9): 0 a 60, depois de aparado. */
+export const MAX_INVITE_LABEL = 60;
+/** Convites por playlist, de qualquer estado (R26-8). */
+export const MAX_INVITES = 200;
+/** Convites gerados de uma vez (R26-8). */
+export const MAX_INVITES_PER_REQUEST = 50;
+
 /** Resposta de quem ouve a um bilhete (T78): 1 a 600, o mesmo tamanho do bilhete. */
 export const MAX_REPLY = 600;
 

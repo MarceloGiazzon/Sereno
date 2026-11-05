@@ -27,6 +27,7 @@ import type {
 } from "../http/schemas";
 import type { EditorKey } from "../http/editor-key";
 import type { Executor } from "../repos/executor";
+import * as invitesRepo from "../repos/invites";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as playlistsRepo from "../repos/playlists";
@@ -86,7 +87,7 @@ export async function findPlaylist(x: Executor, key: EditorKey): Promise<Playlis
 }
 
 /** Com trava, dentro de `db.transaction`. Mesmo 404 de `findPlaylist`. */
-async function lockPlaylist(x: Executor, key: EditorKey): Promise<Playlist> {
+export async function lockPlaylist(x: Executor, key: EditorKey): Promise<Playlist> {
   const playlist =
     key.kind === "token"
       ? await playlistsRepo.lockByEditTokenHash(x, hashToken(key.token))
@@ -107,11 +108,11 @@ function accessOf(playlist: Playlist, key: EditorKey) {
 }
 
 /** Só o `/admin` mexe numa playlist removida pela moderação: o criador a vê, mas não a muda. */
-function assertNotRemoved(playlist: Playlist) {
+export function assertNotRemoved(playlist: Playlist) {
   if (playlist.status === "removed") throw gone();
 }
 
-async function readView(
+export async function readView(
   x: Executor,
   playlist: Playlist,
   now: Date,
@@ -119,12 +120,13 @@ async function readView(
 ): Promise<EditorView> {
   const tracks = await tracksRepo.listByPlaylist(x, playlist.id);
   const ids = tracks.map((track) => track.id);
-  const [notes, textRows, listenerStarts, replyItems, replyTotal] = await Promise.all([
+  const [notes, textRows, listenerStarts, replyItems, replyTotal, inviteRows] = await Promise.all([
     notesRepo.getMany(x, ids),
     textsRepo.getMany(x, ids),
     listenersRepo.listStarts(x, playlist.id),
     repliesRepo.listByPlaylist(x, playlist.id, MAX_EDITOR_REPLIES),
     repliesRepo.countByPlaylist(x, playlist.id),
+    invitesRepo.listByPlaylist(x, playlist.id),
   ]);
   const texts = new Map<string, TrackText[]>();
   for (const row of textRows) texts.set(row.trackId, [...(texts.get(row.trackId) ?? []), row]);
@@ -140,6 +142,7 @@ async function readView(
     replies: { items: replyItems, total: replyTotal },
     repliesBlocked: env().REPLIES_DISABLED,
     access: accessOf(playlist, key),
+    invites: inviteRows,
   });
 }
 

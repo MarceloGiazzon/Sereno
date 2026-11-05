@@ -807,4 +807,26 @@ export const messages: Dictionary = {
   "listener.inviteOnlyHint":
     "Open the invitation link you were sent. If you already opened it on another device, sign in to your account.",
   "listener.privateMeta": "A playlist on Sereno",
+  "error.cannotReopen": "Only an invite that has already been opened can be reopened.",
+  "error.inviteLabels": "Write at least one name to generate invites.",
+  "invite.metaTitle": "An invitation on Sereno",
+  "invite.sentMid": "sent you a playlist:",
+  "invite.someone": "Someone",
+  "invite.oneOnly":
+    "This link opens for one person only: when you tap Open, it becomes tied to you.",
+  "invite.asYou": "You are signed in as {name}. Whoever sent this will see that you opened it.",
+  "invite.open": "Open",
+  "invite.opening": "Opening…",
+  "invite.openHere": "Open on this device",
+  "invite.signInOpen": "Sign in and open",
+  "invite.withAccount": "With an account, you listen on any device.",
+  "invite.inApp":
+    "You are inside another app. Open this link in your phone's browser before tapping Open: the invitation is tied to the browser you open it in.",
+  "invite.invalid": "This invitation is no longer valid.",
+  "invite.notPublished": "This playlist hasn't been published yet. Try again later.",
+  "invite.used": "This invitation has already been opened.",
+  "invite.usedHint":
+    "If it was you, in another browser or device, sign in with the account you used, or ask whoever sent it to reopen the invitation.",
+  "invite.errorGeneric": "Couldn't open the invitation right now. Try again.",
+  "invite.errorLimit": "Too many attempts. Try again later.",
 };

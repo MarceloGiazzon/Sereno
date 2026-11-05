@@ -365,6 +365,7 @@ describe("GET /api/edit/:token", () => {
     expect(Object.keys(view).sort()).toEqual([
       "access",
       "allowShortDays",
+      "invites",
       "limits",
       "playlist",
       "replies",

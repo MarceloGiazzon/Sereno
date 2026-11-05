@@ -19,6 +19,8 @@ import {
   addTrackBody,
   adminAction,
   createPlaylistBody,
+  generateInvitesBody,
+  inviteLabelBody,
   playlistPatch,
   reorderBody,
   reportBody,
@@ -369,5 +371,50 @@ describe("adminAction", () => {
       expect(ok(adminAction, { action }), String(action)).toBe(false);
     }
     expect(ok(adminAction, {})).toBe(false);
+  });
+});
+
+describe("generateInvitesBody (T128)", () => {
+  it("aceita nomes (1 a 50) ou uma quantidade (1 a 50), nunca os dois", () => {
+    expect(ok(generateInvitesBody, { labels: ["Ana"] })).toBe(true);
+    expect(ok(generateInvitesBody, { labels: Array.from({ length: 50 }, () => "a") })).toBe(true);
+    expect(ok(generateInvitesBody, { count: 1 })).toBe(true);
+    expect(ok(generateInvitesBody, { count: 50 })).toBe(true);
+    expect(ok(generateInvitesBody, { labels: ["Ana"], count: 1 })).toBe(false);
+    expect(ok(generateInvitesBody, {})).toBe(false);
+  });
+
+  it("recusa 0 e 51 de qualquer dos dois, e tipos errados", () => {
+    expect(ok(generateInvitesBody, { labels: [] })).toBe(false);
+    expect(ok(generateInvitesBody, { labels: Array.from({ length: 51 }, () => "a") })).toBe(false);
+    for (const count of [0, 51, -1, 1.5, "3", null, NaN]) {
+      expect(ok(generateInvitesBody, { count }), String(count)).toBe(false);
+    }
+    expect(ok(generateInvitesBody, { labels: "Ana" })).toBe(false);
+    expect(ok(generateInvitesBody, { labels: [1] })).toBe(false);
+    expect(ok(generateInvitesBody, { count: 2, extra: true })).toBe(false);
+  });
+
+  it("o nome vale até 60 caracteres depois de aparado, e sem U+0000", () => {
+    expect(ok(generateInvitesBody, { labels: ["x".repeat(60)] })).toBe(true);
+    expect(ok(generateInvitesBody, { labels: ["x".repeat(61)] })).toBe(false);
+    expect(ok(generateInvitesBody, { labels: [`  ${"x".repeat(60)}  `] })).toBe(true);
+    expect(ok(generateInvitesBody, { labels: [`a${NUL}b`] })).toBe(false);
+  });
+
+  it("o nome sai aparado (e vazio é aceito aqui: quem gera é que descarta)", () => {
+    const parsed = generateInvitesBody.parse({ labels: ["  Ana  ", ""] });
+    expect("labels" in parsed && parsed.labels).toEqual(["Ana", ""]);
+  });
+});
+
+describe("inviteLabelBody (T128)", () => {
+  it("só `label`, aparado, de 0 a 60", () => {
+    expect(inviteLabelBody.parse({ label: "  Bia  " })).toEqual({ label: "Bia" });
+    expect(ok(inviteLabelBody, { label: "" })).toBe(true);
+    expect(ok(inviteLabelBody, { label: "x".repeat(61) })).toBe(false);
+    expect(ok(inviteLabelBody, {})).toBe(false);
+    expect(ok(inviteLabelBody, { label: "a", extra: 1 })).toBe(false);
+    expect(ok(inviteLabelBody, { label: 5 })).toBe(false);
   });
 });

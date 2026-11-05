@@ -159,6 +159,44 @@ curl -sS -X PATCH "$BASE/api/edit/$TOKEN" -H 'Content-Type: application/json' -d
 curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/p/$SLUG"                           # 200 de novo
 ```
 
+**Convites (M9, T128).** Quem cria gera um link por pessoa (`/c/<código>`); quem recebe abre **uma vez**, e só pelo `POST` (a página nunca gasta o convite). Cada "aparelho" abaixo é um arquivo de cookies diferente:
+
+```bash
+curl -sS -X PATCH "$BASE/api/edit/$TOKEN" -H 'Content-Type: application/json' -d '{"audience":"invite"}' -o /dev/null
+GEROU=$(curl -sS -X POST "$BASE/api/edit/$TOKEN/invites" -H 'Content-Type: application/json' -d '{"labels":["Ana","Bia"]}')
+echo "$GEROU" | jq -c '.invites.items | map({label, status})'              # [{"label":"Ana","status":"pending"},{"label":"Bia","status":"pending"}]
+CODIGO=$(echo "$GEROU" | jq -r '.invites.items[0].url' | sed 's|.*/c/||')
+ID=$(echo "$GEROU" | jq -r '.invites.items[0].id')
+
+# O robô de prévia só abre a página: o convite continua pendente.
+curl -sS "$BASE/c/$CODIGO" | grep -o 'te enviou uma playlist' | head -1                # te enviou uma playlist
+curl -sS "$BASE/api/edit/$TOKEN" | jq -c '.invites.items[0].status'                    # "pending"
+
+# A pessoa abre: o aparelho dela (arquivo de cookies A) fica com o convite.
+A=$(mktemp); B=$(mktemp)
+curl -sS -c "$A" -X POST "$BASE/api/c/$CODIGO/claim" | jq -c '{slug: (.slug | test("^[a-z0-9-]+$")), claimToken: (.claimToken | length)}'   # {"slug":true,"claimToken":24}
+grep -c "HttpOnly.*sereno_i_" "$A"                                                    # 1: o cookie é HttpOnly
+curl -sS -o /dev/null -w '%{http_code}\n' -b "$A" "$BASE/api/p/$SLUG"                  # 200: com o cookie a playlist abre
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/p/$SLUG"                          # 403: sem ele, não
+
+# De novo no mesmo aparelho: 200 sem token novo. Outra pessoa (cookies B): 409.
+curl -sS -b "$A" -X POST "$BASE/api/c/$CODIGO/claim" | jq -c .claimToken               # null
+curl -sS -b "$B" -X POST "$BASE/api/c/$CODIGO/claim" | jq -c .error.code               # "INVITE_USED"
+curl -sS "$BASE/api/edit/$TOKEN" | jq -c '.invites.items[0] | {status, claimedBy}'     # {"status":"claimed","claimedBy":{"kind":"device"}}
+
+# Reabrir: volta a pendente e quem tinha perde o acesso; outra pessoa abre o mesmo link.
+curl -sS -X POST "$BASE/api/edit/$TOKEN/invites/$ID/reopen" | jq -c '.invites.items[0].status'        # "pending"
+curl -sS -o /dev/null -w '%{http_code}\n' -b "$A" "$BASE/api/p/$SLUG"                  # 403
+curl -sS -c "$B" -X POST "$BASE/api/c/$CODIGO/claim" | jq -c '.claimToken | length'    # 24
+
+# Revogar: o link deixa de valer, também para quem abriu.
+curl -sS -X POST "$BASE/api/edit/$TOKEN/invites/$ID/revoke" | jq -c '.invites.items[0].status'         # "revoked"
+curl -sS -o /dev/null -w '%{http_code}\n' -b "$B" "$BASE/api/p/$SLUG"                  # 403
+curl -sS -X POST "$BASE/api/c/$CODIGO/claim" -o /dev/null -w '%{http_code}\n'          # 404
+rm -f "$A" "$B"
+curl -sS -X PATCH "$BASE/api/edit/$TOKEN" -H 'Content-Type: application/json' -d '{"audience":"link"}' -o /dev/null
+```
+
 ## 10. Depois da liberação (simulando o tempo)
 
 Para ver uma faixa travar depois de liberada sem esperar um dia, suba o app com `SERENO_TEST_CLOCK=1 pnpm dev` e mande o cabeçalho `x-sereno-now` com um instante ISO. **Sem essa variável o cabeçalho é ignorado** (e nunca vale em produção).

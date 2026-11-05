@@ -22,6 +22,7 @@ const ROUTES = [
   "/conta",
   "/api/me",
   "/api/me/playlists",
+  "/c/aquecimento",
 ];
 
 /**
@@ -43,6 +44,8 @@ const POST_ROUTES = [
   "/api/edit/aquecimento/attach",
   "/api/edit/aquecimento/unpublish",
   "/api/edit/aquecimento/publish",
+  "/api/edit/aquecimento/invites",
+  "/api/c/aquecimento/claim",
 ];
 
 /** Rotas de DELETE (idem): sem sessão respondem 401, e é o bastante para compilar. */

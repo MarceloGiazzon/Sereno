@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
+import type { Invite, Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
 import {
   epilogueReached,
   lockedUpTo,
@@ -449,5 +449,103 @@ describe("toEditorView · respostas ao bilhete (T78)", () => {
     const view = toEditorView(input(1, { replies: { items, total: items.length } }));
     expect(view.replies.items).toHaveLength(MAX_EDITOR_REPLIES);
     expect(view.replies.total).toBe(MAX_EDITOR_REPLIES + 5);
+  });
+});
+
+describe("toEditorView · invites (T128)", () => {
+  const invite = (over: Partial<Invite> = {}): Invite => ({
+    id: "22222222-2222-4222-8222-222222222222",
+    playlistId: "11111111-1111-4111-8111-111111111111",
+    code: "CODIGO_DO_CONVITE_24CHAR",
+    label: "Ana",
+    status: "pending",
+    claimedAt: null,
+    claimedUserId: null,
+    claimTokenHash: null,
+    listenerId: null,
+    createdAt: at(T0),
+    updatedAt: at(T0),
+    ...over,
+  });
+  const view = (...items: Array<[Invite, string | null]>) =>
+    toEditorView(
+      input(1, { invites: items.map(([i, claimerName]) => ({ invite: i, claimerName })) }),
+    );
+
+  it("sem convites: lista vazia e o teto de 200", () => {
+    expect(toEditorView(input(1)).invites).toEqual({ max: 200, items: [] });
+  });
+
+  it("o link leva o código (só quem cria o vê), o rótulo e o estado", () => {
+    expect(view([invite(), null]).invites.items).toEqual([
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        label: "Ana",
+        url: "https://sereno.example.com/c/CODIGO_DO_CONVITE_24CHAR",
+        status: "pending",
+        claimedAt: null,
+        claimedBy: null,
+      },
+    ]);
+  });
+
+  it("aberto por uma conta: o nome dela; por um aparelho sem conta: só `device`", () => {
+    const byAccount = invite({
+      status: "claimed",
+      claimedAt: at(T0 + DAY),
+      claimedUserId: "USER_ID_SEGREDO",
+      claimTokenHash: "HASH_SEGREDO",
+    });
+    const byDevice = invite({
+      id: "33333333-3333-4333-8333-333333333333",
+      status: "claimed",
+      claimedAt: at(T0 + DAY),
+      claimTokenHash: "OUTRO_HASH_SEGREDO",
+    });
+    const { items } = view([byAccount, "Ana Souza"], [byDevice, null]).invites;
+    expect(items[0]).toMatchObject({
+      status: "claimed",
+      claimedAt: at(T0 + DAY).toISOString(),
+      claimedBy: { kind: "account", displayName: "Ana Souza" },
+    });
+    expect(items[1]).toMatchObject({ status: "claimed", claimedBy: { kind: "device" } });
+  });
+
+  it("nunca o hash do token, o id da conta nem o do ouvinte, em nenhum campo", () => {
+    const json = JSON.stringify(
+      view([
+        invite({
+          status: "claimed",
+          claimedUserId: "USER_ID_SEGREDO",
+          claimTokenHash: "HASH_SEGREDO",
+          listenerId: "LISTENER_ID_SEGREDO",
+        }),
+        "Ana",
+      ]),
+    );
+    for (const secret of [
+      "USER_ID_SEGREDO",
+      "HASH_SEGREDO",
+      "LISTENER_ID_SEGREDO",
+      "claimTokenHash",
+    ]) {
+      expect(json).not.toContain(secret);
+    }
+  });
+
+  it("um convite pendente nunca diz quem abriu, mesmo com sobras de uma abertura antiga", () => {
+    const { items } = view([invite({ status: "pending", claimTokenHash: "SOBRA" }), "Ana"]).invites;
+    expect(items[0]!.claimedBy).toBeNull();
+  });
+
+  it("revogado depois de aberto continua mostrando quem abriu", () => {
+    const { items } = view([
+      invite({ status: "revoked", claimedUserId: "USER_ID_SEGREDO", claimedAt: at(T0) }),
+      "Ana Souza",
+    ]).invites;
+    expect(items[0]).toMatchObject({
+      status: "revoked",
+      claimedBy: { kind: "account", displayName: "Ana Souza" },
+    });
   });
 });

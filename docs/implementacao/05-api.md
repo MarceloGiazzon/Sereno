@@ -79,6 +79,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
 | `POST /api/auth/verify` e `reset` (cada um) | 20 por hora |
 | `POST /api/auth/login` | 10 por 15 minutos |
 | `POST /api/me/playlists/attach` | 20 por hora |
+| `POST /api/c/:code/claim` | 30 por hora |
 
 Implementação: janela deslizante simples num `Map<string, number[]>` (timestamps), limpo a cada 10 minutos. Documente que, com várias réplicas, o limite é por réplica.
 
@@ -188,6 +189,17 @@ type EditorView = {
     via: "token" | "owner";    // "owner": aberto por /e/<id> com a sessão; não há link de edição na tela
     owned: boolean;            // a playlist é da conta desta sessão
     canAttach: boolean;        // há sessão, a playlist não tem dono e foi aberta pelo token: “Guardar na minha conta”
+  };
+  // M9, T128: os convites desta playlist (só quem cria os vê), do mais antigo ao mais novo.
+  invites: {
+    max: number;               // 200
+    items: Array<{
+      id: string; label: string;
+      url: string;             // `${publicUrl}/c/<código>`: o código fica só aqui (D11)
+      status: "pending" | "claimed" | "revoked";
+      claimedAt: string | null;
+      claimedBy: { kind: "account"; displayName: string } | { kind: "device" } | null;
+    }>;
   };
 };
 ```
@@ -342,6 +354,22 @@ Entrada: `{ "url": string }`. Saída:
 ### `GET /api/p/:slug` → `ListenerView`
 
 A mesma estrutura que a página usa ([07](07-seguranca-anti-spoiler.md#listenerview)). Lê o cookie do ouvinte (modo presente). `Cache-Control: private, no-store`.
+
+### Convites (M9, T128)
+
+**Quem cria** (rotas de `/api/edit/:token/…`, que também aceitam o id da playlist com a sessão da dona; todas pedem `rejectCrossSite`; saída sempre a `EditorView`, com o bloco `invites`):
+
+| Rota | Entrada | Regras |
+|---|---|---|
+| `POST …/invites` | `{ "labels": string[] 1..50 }` **ou** `{ "count": 1..50 }` | **201.** Cada nome é aparado (até 60) e os vazios saem; só vazios dá 400 (`error.inviteLabels`). Até **200** convites por playlist, de qualquer estado: passar disso é **409 `LIMIT`** (`error.inviteLimit`) e não gera nenhum. Funciona num rascunho; removida, 410. A ordem do lote é a dos nomes. |
+| `PATCH …/invites/:inviteId` | `{ "label": string ≤60 }` | Aparado; vazio vale. O convite de outra playlist, ou que não existe, ou um id que não é uuid: 404. |
+| `POST …/invites/:inviteId/revoke` | — | O convite deixa de valer, **também para quem já abriu**, que perde o acesso e os avisos pedidos por ele. Idempotente. |
+| `POST …/invites/:inviteId/reopen` | — | Só de um convite **já aberto** (outro estado: **409 `LOCKED`**, `error.cannotReopen`). Volta a pendente, esquecendo quem o abriu (conta, aparelho e ouvinte), e quem o tinha perde o acesso e os avisos (R26-9). O link continua o mesmo. |
+
+**Quem recebe:**
+
+- `GET /c/<código>` (página, T128): **só lê** (D9). Convite pendente: o nome de quem criou (ou "Alguém"), o título e os botões, nunca uma faixa; já aberto por esta conta ou por este aparelho: redireciona (no servidor) a `/p/<slug>`; já aberto por outra pessoa: "Este convite já foi aberto."; revogado, inexistente, sem forma de código ou playlist removida: "Este convite não vale mais."; playlist ainda rascunho: "ainda não foi publicada". As meta tags são genéricas ("Um convite no Sereno"), com `Referrer-Policy: no-referrer` e `noindex`.
+- `POST /api/c/:code/claim` (sem corpo): abre o convite **uma vez**. **200 `{ "slug", "claimToken" }`**: com a sessão, o convite fica ligado à conta; em qualquer caso, a este aparelho, e o token novo vai em `Set-Cookie: sereno_i_<slug>=<token>; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax` (mais `Secure` em https); no banco só o hash. Se este aparelho (qualquer um dos cookies `sereno_i_*`) ou esta conta **já tinha** aberto este convite: 200 com `claimToken: null` e sem cookie. Aberto por outra pessoa: **409 `INVITE_USED`**; código que não vale: **404**; rascunho: **409 `LOCKED`** (`error.notPublished`). Limite de **30 por hora por IP**. Dois pedidos ao mesmo tempo passam um de cada vez: uma abre e a outra recebe 409.
 
 ### Playlist só para convidados (M9, T127)
 

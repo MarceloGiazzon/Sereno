@@ -180,6 +180,18 @@ export function readClaimToken(headers: Headers, slug: string): string | undefin
 }
 
 /**
+ * Valor do `Set-Cookie` do aparelho que abriu um convite: o token fica só aqui (no banco, o hash). `HttpOnly`: a página
+ * nunca o lê. `Secure` quando a instância é servida em https.
+ */
+export function claimCookie(slug: string, token: string): string {
+  const secure = env().publicUrl.startsWith("https");
+  return (
+    `${claimCookieName(slug)}=${token}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; HttpOnly; SameSite=Lax` +
+    (secure ? "; Secure" : "")
+  );
+}
+
+/**
  * Os tokens de aparelho de **todas** as playlists que este navegador abriu (cookies `sereno_i_*`), sem
  * repetir, só os que têm a forma de um token e no máximo `MAX_CLAIM_COOKIES`. Entram em `attachClaims`
  * quando uma sessão nasce (8.5).

@@ -10,10 +10,10 @@ import {
   releaseAt,
   timeline,
 } from "../../core/calendar";
-import { MAX_EPILOGUE, MAX_NOTE, MAX_TRACKS } from "../../core/limits";
+import { MAX_EPILOGUE, MAX_INVITES, MAX_NOTE, MAX_TRACKS } from "../../core/limits";
 import { spotifyUrl, youtubeUrl } from "../../core/links";
 import type { Theme } from "../../core/themes";
-import type { Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
+import type { Invite, Playlist, Reply, Track, TrackNote, TrackText } from "../db/schema";
 import { calendarConfigOf } from "./listener";
 
 export interface EditorTrack {
@@ -60,6 +60,19 @@ export interface EditorAccess {
   canAttach: boolean;
 }
 
+/**
+ * Um convite como quem cria o vê (M9, 12 · 9.3). O `url` leva o **código**: só o criador o vê (D11), e é com ele que
+ * copia o link de novo. `claimedBy` diz, se foi uma conta, o nome dela (R26-7); um aparelho sem conta fica `device`.
+ */
+export interface EditorInvite {
+  id: string;
+  label: string;
+  url: string;
+  status: "pending" | "claimed" | "revoked";
+  claimedAt: string | null;
+  claimedBy: { kind: "account"; displayName: string } | { kind: "device" } | null;
+}
+
 export interface EditorView {
   playlist: {
     id: string;
@@ -97,6 +110,8 @@ export interface EditorView {
   limits: { maxTracks: number; maxNote: number; maxEpilogue: number };
   allowShortDays: boolean;
   access: EditorAccess;
+  /** Os convites da playlist (M9): do mais antigo ao mais novo, no máximo `max`. */
+  invites: { max: number; items: EditorInvite[] };
 }
 
 export interface EditorInput {
@@ -116,6 +131,8 @@ export interface EditorInput {
   repliesBlocked?: boolean;
   /** Sem ele: aberto pelo link, sem conta (o que valia antes do M9). */
   access?: EditorAccess;
+  /** Os convites, com o nome da conta que abriu cada um. Sem eles, nenhum. */
+  invites?: Array<{ invite: Invite; claimerName: string | null }>;
 }
 
 /** Quantas respostas a `EditorView` leva: ela volta a cada salvamento, e não pode crescer sem fim. */
@@ -266,6 +283,31 @@ export function toEditorView(input: EditorInput): EditorView {
     limits: { maxTracks: MAX_TRACKS, maxNote: MAX_NOTE, maxEpilogue: MAX_EPILOGUE },
     allowShortDays: input.allowShortDays,
     access: input.access ?? { via: "token", owned: false, canAttach: false },
+    invites: {
+      max: MAX_INVITES,
+      items: (input.invites ?? []).map(({ invite, claimerName }) =>
+        toEditorInvite(invite, claimerName, input.baseUrl),
+      ),
+    },
+  };
+}
+
+/** Um convite, campo a campo: nunca o hash do token do aparelho, nem o id da conta, nem o do ouvinte. */
+function toEditorInvite(invite: Invite, claimerName: string | null, baseUrl: string): EditorInvite {
+  const claimedBy: EditorInvite["claimedBy"] =
+    invite.claimedUserId !== null
+      ? { kind: "account", displayName: claimerName ?? "" }
+      : invite.claimTokenHash !== null
+        ? { kind: "device" }
+        : null;
+  return {
+    id: invite.id,
+    label: invite.label,
+    url: `${baseUrl}/c/${invite.code}`,
+    status: invite.status,
+    claimedAt: invite.claimedAt ? invite.claimedAt.toISOString() : null,
+    // Um convite que não está resgatado não tem quem o abriu (o revogado depois de aberto guarda o aviso).
+    claimedBy: invite.status === "pending" ? null : claimedBy,
   };
 }
 

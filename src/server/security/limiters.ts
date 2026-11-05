@@ -25,6 +25,8 @@ function build() {
     login: createRateLimiter({ limit: 10, windowMs: FIFTEEN_MIN_MS }),
     forgot: createRateLimiter({ limit: 5, windowMs: HOUR_MS }),
     reset: createRateLimiter({ limit: 20, windowMs: HOUR_MS }),
+    /** Abrir um convite (`POST /api/c/:code/claim`): 30 por hora por IP (12 · 9.4). */
+    claimInvite: createRateLimiter({ limit: 30, windowMs: HOUR_MS }),
     /** Trazer playlists do aparelho para a conta (cada pedido testa até 100 tokens): 20 por hora por IP. */
     attachPlaylists: createRateLimiter({ limit: 20, windowMs: HOUR_MS }),
     /** Começar um login com Google ou Facebook: 30 por hora por IP (12 · 9.2). */

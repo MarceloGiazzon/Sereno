@@ -12,6 +12,7 @@ import {
   listenerCookie,
   listenerCookieName,
   noContent,
+  claimCookie,
   claimCookieName,
   readAllClaimTokens,
   readClaimToken,
@@ -138,6 +139,29 @@ describe("cookie do ouvinte", () => {
   it("Set-Cookie ganha Secure quando PUBLIC_URL é https", () => {
     configure("https://sereno.example.com");
     expect(listenerCookie("minha-lista", token)).toMatch(/; Secure$/);
+  });
+});
+
+describe("cookie do aparelho que abriu um convite (T128)", () => {
+  const token = "k7Qx9mPz2LwRa1B2c3D4e5F6";
+
+  it("Set-Cookie: sereno_i_<slug>, HttpOnly, SameSite=Lax, Path=/ e um ano, sem Secure em http", () => {
+    const cookie = claimCookie("minha-lista", token);
+    expect(cookie).toBe(
+      `sereno_i_minha-lista=${token}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`,
+    );
+    expect(cookie).not.toContain("Secure");
+  });
+
+  it("ganha Secure quando PUBLIC_URL é https", () => {
+    configure("https://sereno.example.com");
+    expect(claimCookie("minha-lista", token)).toMatch(/; Secure$/);
+  });
+
+  it("o nome é o mesmo que o portão lê", () => {
+    expect(claimCookie("a-aaaa1111", token).startsWith(`${claimCookieName("a-aaaa1111")}=`)).toBe(
+      true,
+    );
   });
 });
 

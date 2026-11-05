@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
-import { invites, type Invite } from "../db/schema";
+import { and, asc, count, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { invites, users, type Invite } from "../db/schema";
 import type { Executor } from "./executor";
 
 /**
@@ -55,4 +55,92 @@ export async function findClaimedFor(
     .where(and(eq(invites.playlistId, playlistId), eq(invites.status, "claimed"), or(...sides)))
     .limit(1);
   return row;
+}
+
+export type InvitePatch = Partial<
+  Pick<
+    Invite,
+    | "label"
+    | "status"
+    | "claimedAt"
+    | "claimedUserId"
+    | "claimTokenHash"
+    | "listenerId"
+    | "updatedAt"
+  >
+>;
+
+/** Os convites de uma playlist de uma vez. O `code` é gerado por quem chama (`newToken()`). */
+export async function insertMany(db: Executor, values: NewInvite[]): Promise<Invite[]> {
+  if (values.length === 0) return [];
+  return db.insert(invites).values(values).returning();
+}
+
+/** Quantos convites a playlist tem (de qualquer estado: o teto de 200 conta todos). */
+export async function countByPlaylist(db: Executor, playlistId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(invites)
+    .where(eq(invites.playlistId, playlistId));
+  return row?.n ?? 0;
+}
+
+/** O convite de um código, **sem** trava (a página só lê). */
+export async function findByCode(db: Executor, code: string): Promise<Invite | undefined> {
+  const [row] = await db.select().from(invites).where(eq(invites.code, code)).limit(1);
+  return row;
+}
+
+/** O convite de um código, com trava: duas pessoas abrindo o mesmo código ao mesmo tempo passam uma de cada vez. */
+export async function lockByCode(db: Executor, code: string): Promise<Invite | undefined> {
+  const [row] = await db
+    .select()
+    .from(invites)
+    .where(eq(invites.code, code))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+/** O convite `id` **se** é desta playlist (o de outra dá o mesmo `undefined` de um que não existe), com trava. */
+export async function lockInPlaylist(
+  db: Executor,
+  playlistId: string,
+  id: string,
+): Promise<Invite | undefined> {
+  const [row] = await db
+    .select()
+    .from(invites)
+    .where(and(eq(invites.id, id), eq(invites.playlistId, playlistId)))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+export async function update(
+  db: Executor,
+  id: string,
+  patch: InvitePatch,
+): Promise<Invite | undefined> {
+  const [row] = await db.update(invites).set(patch).where(eq(invites.id, id)).returning();
+  return row;
+}
+
+export type InviteWithClaimer = { invite: Invite; claimerName: string | null };
+
+/**
+ * Os convites da playlist, do mais antigo ao mais novo, com o nome da conta que abriu (se foi uma conta). É o que o
+ * editor mostra a quem cria (R26-7); quem ouve nunca passa por aqui.
+ */
+export async function listByPlaylist(
+  db: Executor,
+  playlistId: string,
+): Promise<InviteWithClaimer[]> {
+  const rows = await db
+    .select({ invite: invites, claimerName: users.displayName })
+    .from(invites)
+    .leftJoin(users, eq(users.id, invites.claimedUserId))
+    .where(eq(invites.playlistId, playlistId))
+    .orderBy(asc(invites.createdAt), asc(invites.id));
+  return rows;
 }

@@ -807,6 +807,27 @@ export const messages = {
   "listener.inviteOnlyHint":
     "Abra o link do convite que você recebeu. Se já o abriu em outro aparelho, entre na sua conta.",
   "listener.privateMeta": "Uma playlist no Sereno",
+  "error.cannotReopen": "Só um convite que já foi aberto pode ser reaberto.",
+  "error.inviteLabels": "Escreva ao menos um nome para gerar os convites.",
+  "invite.metaTitle": "Um convite no Sereno",
+  "invite.sentMid": "te enviou uma playlist:",
+  "invite.someone": "Alguém",
+  "invite.oneOnly": "Este link abre para uma pessoa só: ao tocar em Abrir, ele fica ligado a você.",
+  "invite.asYou": "Você está como {name}. Quem te enviou vai ver que você abriu.",
+  "invite.open": "Abrir",
+  "invite.opening": "Abrindo…",
+  "invite.openHere": "Abrir neste aparelho",
+  "invite.signInOpen": "Entrar e abrir",
+  "invite.withAccount": "Com uma conta, você ouve em qualquer aparelho.",
+  "invite.inApp":
+    "Você está dentro de outro app. Abra este link no navegador do celular antes de tocar em Abrir: o convite fica ligado ao navegador em que você abrir.",
+  "invite.invalid": "Este convite não vale mais.",
+  "invite.notPublished": "Esta playlist ainda não foi publicada. Tente de novo mais tarde.",
+  "invite.used": "Este convite já foi aberto.",
+  "invite.usedHint":
+    "Se foi você, em outro navegador ou aparelho, entre com a conta que usou, ou peça a quem te enviou para reabrir o convite.",
+  "invite.errorGeneric": "Não deu para abrir o convite agora. Tente de novo.",
+  "invite.errorLimit": "Muitas tentativas. Tente de novo mais tarde.",
 } as const;
 
 export type MessageKey = keyof typeof messages;

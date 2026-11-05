@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-028 · Abrir um segundo convite da mesma playlist no mesmo aparelho troca o cookie e deixa o primeiro sem dono utilizável
+
+- **Tarefa:** T128 (o plano, 12 · 11.6, manda assim)
+- **Contexto:** o cookie do aparelho é um só por playlist (`sereno_i_<slug>`). Quem abre um convite B da mesma playlist num aparelho que já abriu o A (por exemplo, a mesma pessoa recebeu dois links, ou quem criou testou dois no mesmo navegador) **gasta o B** e o cookie passa a ter o token do B. O A continua "aberto" na lista de quem cria, mas o token dele não está mais em nenhum cookie: só quem abriu logado ainda o alcança, pela conta. Não é um vazamento (ninguém ganha acesso a mais), mas gasta um convite e deixa um "aberto" que ninguém usa.
+- **Dúvida:** o resgate deve gastar o segundo convite?
+- **Opções:** (a) deixar como está, que é o que o plano manda (o "Pré-visualizar" existe justamente para quem cria não abrir os próprios links); (b) se o pedido **já tem acesso** a esta playlist por outro convite (a conta ou um dos cookies), `claimInvite` responde `ok` sem gastar o novo, que continua pendente para outra pessoa; (c) guardar vários tokens por playlist.
+- **Minha sugestão:** (b), que é pequena (a checagem de `isMine` olha também os outros convites da playlist) e evita o convite gasto à toa. Fica com você porque muda o que "abre para uma pessoa só" quer dizer.
+- **Status:** aberta. A T128 seguiu a opção (a).
+
 ### D-027 · O endereço de uma playlist só para convidados leva o título
 
 - **Tarefa:** T127 (achado pelo E2E ao conferir o `<head>` da página)

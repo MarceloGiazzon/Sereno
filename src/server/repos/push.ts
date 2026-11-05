@@ -52,6 +52,15 @@ export async function removeByEndpoint(
   return rows.length > 0;
 }
 
+/** Tira os avisos pedidos por um convite (ele foi revogado ou reaberto: quem o tinha perde o acesso e os avisos, R26-9). */
+export async function removeByInvite(db: Executor, inviteId: string): Promise<number> {
+  const rows = await db
+    .delete(pushSubscriptions)
+    .where(eq(pushSubscriptions.inviteId, inviteId))
+    .returning({ id: pushSubscriptions.id });
+  return rows.length;
+}
+
 /** Tira todas as assinaturas de aviso de uma playlist (ela passou a ser só para convidados). Devolve quantas. */
 export async function removeByPlaylist(db: Executor, playlistId: string): Promise<number> {
   const rows = await db

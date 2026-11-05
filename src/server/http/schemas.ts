@@ -11,6 +11,8 @@ import {
   MAX_CREATOR_NAME,
   MAX_DESCRIPTION,
   MAX_EPILOGUE,
+  MAX_INVITES_PER_REQUEST,
+  MAX_INVITE_LABEL,
   MAX_NOTE,
   MAX_PLAYLIST_TITLE,
   MAX_REPLY,
@@ -107,6 +109,23 @@ export const playlistPatch = z
       });
     }
   });
+
+/** "Para quem" de um convite: aparado, no máximo 60 caracteres. Vazio só vale no `PATCH` (o de gerar descarta). */
+const inviteLabel = text(500)
+  .transform((value) => value.trim())
+  .pipe(z.string().max(MAX_INVITE_LABEL));
+
+/**
+ * `POST /api/edit/:token/invites` (M9, 12 · 8.7): ou os nomes ("um por linha": até 50, os vazios saem no serviço) ou só
+ * quantos convites sem nome (1 a 50). Nunca os dois.
+ */
+export const generateInvitesBody = z.union([
+  z.strictObject({ labels: z.array(inviteLabel).min(1).max(MAX_INVITES_PER_REQUEST) }),
+  z.strictObject({ count: z.number().int().min(1).max(MAX_INVITES_PER_REQUEST) }),
+]);
+
+/** `PATCH /api/edit/:token/invites/:inviteId` */
+export const inviteLabelBody = z.strictObject({ label: inviteLabel });
 
 /** `POST /api/edit/:token/tracks` */
 export const addTrackBody = z.strictObject({

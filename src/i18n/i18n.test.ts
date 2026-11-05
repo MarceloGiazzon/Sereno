@@ -133,6 +133,7 @@ describe("dicionários", () => {
       "admin.noticesStatus.late",
       "admin.statusPublished",
       "booklet.print",
+      "invite.open",
       "editor.attaching",
       "editor.republishing",
       "editor.unpublish",

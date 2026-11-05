@@ -815,4 +815,25 @@ export const messages: Dictionary = {
   "listener.inviteOnlyHint":
     "Abre el enlace de la invitación que recibiste. Si ya lo abriste en otro dispositivo, entra en tu cuenta.",
   "listener.privateMeta": "Una playlist en Sereno",
+  "error.cannotReopen": "Solo una invitación que ya se abrió se puede reabrir.",
+  "error.inviteLabels": "Escribe al menos un nombre para generar las invitaciones.",
+  "invite.metaTitle": "Una invitación en Sereno",
+  "invite.sentMid": "te envió una playlist:",
+  "invite.someone": "Alguien",
+  "invite.oneOnly": "Este enlace se abre para una sola persona: al tocar Abrir, queda ligado a ti.",
+  "invite.asYou": "Estás como {name}. Quien te lo envió verá que lo abriste.",
+  "invite.open": "Abrir",
+  "invite.opening": "Abriendo…",
+  "invite.openHere": "Abrir en este dispositivo",
+  "invite.signInOpen": "Entrar y abrir",
+  "invite.withAccount": "Con una cuenta, la escuchas en cualquier dispositivo.",
+  "invite.inApp":
+    "Estás dentro de otra app. Abre este enlace en el navegador del móvil antes de tocar Abrir: la invitación queda ligada al navegador en el que la abras.",
+  "invite.invalid": "Esta invitación ya no es válida.",
+  "invite.notPublished": "Esta playlist aún no se ha publicado. Inténtalo de nuevo más tarde.",
+  "invite.used": "Esta invitación ya se abrió.",
+  "invite.usedHint":
+    "Si fuiste tú, en otro navegador o dispositivo, entra con la cuenta que usaste, o pide a quien te la envió que reabra la invitación.",
+  "invite.errorGeneric": "No se pudo abrir la invitación ahora. Inténtalo de nuevo.",
+  "invite.errorLimit": "Demasiados intentos. Inténtalo de nuevo más tarde.",
 };
