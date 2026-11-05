@@ -168,6 +168,60 @@ describe("/entrar", () => {
   });
 });
 
+describe("/entrar: os botões de Google e Facebook", () => {
+  const buttons = (html: string) => [
+    ...html.matchAll(/<a class="btn btn--block" href="(\/api\/auth\/[^"]+)">([^<]+)<\/a>/g),
+  ];
+
+  it("sem nenhum provedor, nenhum botão (só o e-mail e a senha)", async () => {
+    const html = await render(LoginPage(search()));
+    expect(buttons(html)).toHaveLength(0);
+    expect(html).not.toContain("Continuar com");
+  });
+
+  it("com o provedor falso (dev e teste), os dois botões e o “ou” entre eles e o formulário", async () => {
+    configure({ SERENO_FAKE_MAIL: "1", SERENO_FAKE_OAUTH: "1" });
+    const html = await render(LoginPage(search({ next: "/p/doze" })));
+    expect(buttons(html).map((m) => [m[1], m[2]])).toEqual([
+      ["/api/auth/google/start?mode=login&amp;next=%2Fp%2Fdoze", "Continuar com Google"],
+      ["/api/auth/facebook/start?mode=login&amp;next=%2Fp%2Fdoze", "Continuar com Facebook"],
+    ]);
+    expect(html.indexOf("Continuar com Google")).toBeLessThan(
+      html.indexOf('<p class="muted">ou</p>'),
+    );
+    expect(html.indexOf('<p class="muted">ou</p>')).toBeLessThan(html.indexOf('id="login-email"'));
+  });
+
+  it("só o Google configurado, sem SMTP: um botão, sem formulário e sem “ou”", async () => {
+    configure({ AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "segredo" });
+    const html = await render(LoginPage(search()));
+    expect(buttons(html).map((m) => m[2])).toEqual(["Continuar com Google"]);
+    expect(html).not.toContain('id="login-email"');
+    expect(html).not.toContain(">ou</p>");
+  });
+
+  it("o `next` que não presta não vai ao botão", async () => {
+    configure({ SERENO_FAKE_OAUTH: "1" });
+    const html = await render(LoginPage(search({ next: "//mal.com" })));
+    expect(html).not.toContain("mal.com");
+    expect(buttons(html)[0]![1]).toBe("/api/auth/google/start?mode=login&amp;next=%2Fconta");
+  });
+
+  it("sem o formulário, o aviso de uma volta que falhou ainda aparece", async () => {
+    configure({ AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "segredo" });
+    const html = await render(LoginPage(search({ erro: "cancelado" })));
+    expect(html).toContain("Você cancelou a entrada.");
+  });
+
+  it("em espanhol e inglês", async () => {
+    configure({ SERENO_FAKE_OAUTH: "1" });
+    acceptLanguage = "es";
+    expect(await render(LoginPage(search()))).toContain("Continuar con Google");
+    acceptLanguage = "en";
+    expect(await render(LoginPage(search()))).toContain("Continue with Facebook");
+  });
+});
+
 describe("/criar-conta", () => {
   it("um h1 e o formulário; o link “Já tenho conta” leva o caminho de volta", async () => {
     const html = await render(SignupPage(search({ next: "/c/abc" })));

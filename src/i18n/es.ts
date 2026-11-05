@@ -685,4 +685,6 @@ export const messages: Dictionary = {
   "auth.notice.provedor": "No se pudo hablar con {provider}. Inténtalo de nuevo en unos instantes.",
   "auth.provider.google": "Google",
   "auth.provider.facebook": "Facebook",
+  "auth.continueWith": "Continuar con {provider}",
+  "auth.or": "o",
 };

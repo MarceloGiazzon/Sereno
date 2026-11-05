@@ -677,4 +677,6 @@ export const messages: Dictionary = {
   "auth.notice.provedor": "Couldn't reach {provider}. Try again in a moment.",
   "auth.provider.google": "Google",
   "auth.provider.facebook": "Facebook",
+  "auth.continueWith": "Continue with {provider}",
+  "auth.or": "or",
 };

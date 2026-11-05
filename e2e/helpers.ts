@@ -74,6 +74,31 @@ export function fixedPlaylist(title: string, tracks: SeedTrack[]) {
 export const dec = (day: number, hour = 0, minute = 0) => Date.UTC(2026, 11, day, hour, minute);
 
 /**
+ * Apaga a conta que tem esta identidade do Google ou do Facebook (uma conta criada pelo Facebook, ou pelo Google
+ * sem e-mail verificado, não tem e-mail para achá-la).
+ */
+export async function removeAccountBySub(sub: string): Promise<void> {
+  await server();
+  const [{ db }, { authIdentities, users }, { eq, inArray }] = await Promise.all([
+    import("../src/server/db/client"),
+    import("../src/server/db/schema"),
+    import("drizzle-orm"),
+  ]);
+  const owners = await db
+    .select({ id: authIdentities.userId })
+    .from(authIdentities)
+    .where(eq(authIdentities.providerUserId, sub));
+  if (owners.length > 0) {
+    await db.delete(users).where(
+      inArray(
+        users.id,
+        owners.map((owner) => owner.id),
+      ),
+    );
+  }
+}
+
+/**
  * Apaga uma conta de teste pelo e-mail (as sessões, os tokens de e-mail e as identidades saem junto, em
  * cascata). Os testes de conta usam e-mails únicos, mas o banco é o mesmo do desenvolvimento.
  */

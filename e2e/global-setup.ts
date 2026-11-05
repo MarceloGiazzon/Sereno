@@ -35,6 +35,15 @@ const POST_ROUTES = [
   "/api/auth/logout",
 ];
 
+/** As rotas de GET que respondem com redirecionamento: seguir o redirecionamento compilaria o que já está aquecido. */
+const REDIRECT_ROUTES = [
+  "/api/auth/google/start",
+  "/api/auth/facebook/start",
+  "/api/auth/google/callback?error=aquecimento",
+  "/api/auth/fake/authorize?provider=google&state=aquecimento",
+  "/api/auth/fake/approve?provider=google&state=aquecimento&sub=aquecimento",
+];
+
 export default async function globalSetup() {
   const base = "http://127.0.0.1:3000";
   // Em série: duas compilações juntas só disputam o mesmo processador.
@@ -43,6 +52,13 @@ export default async function globalSetup() {
       await fetch(base + route, { signal: AbortSignal.timeout(60_000) });
     } catch {
       // Só aquece; se falhar, o teste que precisar da rota mostra o erro de verdade.
+    }
+  }
+  for (const route of REDIRECT_ROUTES) {
+    try {
+      await fetch(base + route, { redirect: "manual", signal: AbortSignal.timeout(60_000) });
+    } catch {
+      // idem
     }
   }
   for (const route of POST_ROUTES) {

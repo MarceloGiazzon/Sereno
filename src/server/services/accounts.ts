@@ -1,4 +1,4 @@
-import { normalizeEmail, safeNextPath } from "../../core/auth";
+import { MAX_DISPLAY_NAME, normalizeEmail, safeNextPath } from "../../core/auth";
 import type { Locale } from "../../i18n";
 import { createSession } from "../auth/sessions";
 import { db } from "../db/client";
@@ -12,8 +12,10 @@ import {
   verifyEmail,
   verifyLink,
 } from "../mail/templates";
+import type { OAuthProfile, ProviderId } from "../auth/oauth";
 import * as emailTokensRepo from "../repos/email-tokens";
 import type { Executor } from "../repos/executor";
+import * as identitiesRepo from "../repos/identities";
 import * as invitesRepo from "../repos/invites";
 import * as sessionsRepo from "../repos/sessions";
 import * as usersRepo from "../repos/users";
@@ -328,4 +330,133 @@ export async function resetPasswordWithToken(
   });
   if (!signedIn) throw tokenInvalid();
   return signedIn;
+}
+
+// --- Entrar com Google ou Facebook (12 · 8.4) ---
+
+const isUniqueViolation = (error: unknown): boolean => {
+  const e = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return e?.code === "23505" || e?.cause?.code === "23505";
+};
+
+/** O nome do perfil, cortado em 60 caracteres (pelos que se veem). */
+const profileName = (name: string) => Array.from(name.trim()).slice(0, MAX_DISPLAY_NAME).join("");
+
+export type ProfileOutcome =
+  | { kind: "ok"; signedIn: SignedIn }
+  /** Facebook com o e-mail de uma conta que já existe: não liga sozinho (R26-1). */
+  | { kind: "email-in-use" };
+
+/**
+ * A volta de um login com o Google ou o Facebook (modo `login`). As regras, na ordem (8.4):
+ * 1. já existe a identidade `(provedor, id)`: entra nessa conta;
+ * 2. Google com e-mail verificado e conta de mesmo e-mail **verificada**: liga a identidade a ela e entra (R26-2);
+ * 3. o mesmo, mas a conta **não verificada**: liga, verifica o e-mail, **apaga a senha** e os links de e-mail dela e
+ *    entra (R26-2: a senha pode ser de quem cadastrou o e-mail alheio antes);
+ * 4. Facebook com o e-mail de uma conta que existe: não liga (`email-in-use`, R26-1);
+ * 5. senão, cria a conta: Google com o e-mail já verificado; Facebook **sem e-mail** (o e-mail fica só na identidade).
+ * Dois retornos ao mesmo tempo que criariam a mesma conta: o que perde tenta de novo e entra na que o outro criou.
+ */
+export async function signInWithProfile(
+  provider: ProviderId,
+  profile: OAuthProfile,
+  context: { locale: Locale; claimTokens: readonly string[]; next: string | undefined },
+  now: Date,
+): Promise<ProfileOutcome> {
+  const attempt = () =>
+    db.transaction(async (tx): Promise<ProfileOutcome> => {
+      const open = async (userId: string): Promise<ProfileOutcome> => ({
+        kind: "ok",
+        signedIn: await openSession(tx, userId, context.claimTokens, context.next, now),
+      });
+
+      const identity = await identitiesRepo.findByProvider(tx, provider, profile.providerUserId);
+      if (identity) return open(identity.userId); // regra 1
+
+      const email = profile.email;
+      const existing = email ? await usersRepo.lockByEmail(tx, email) : undefined;
+      const addIdentity = (userId: string) =>
+        identitiesRepo.insert(tx, {
+          userId,
+          provider,
+          providerUserId: profile.providerUserId,
+          email,
+          createdAt: now,
+        });
+
+      if (existing && provider === "google" && profile.emailVerified) {
+        if (!existing.emailVerifiedAt) {
+          // Regra 3: quem tem o e-mail é o Google; a senha que estava na conta não é mais de confiança.
+          await usersRepo.update(
+            tx,
+            existing.id,
+            { emailVerifiedAt: now, passwordHash: null },
+            now,
+          );
+          await emailTokensRepo.removeAllForUser(tx, existing.id);
+        }
+        await addIdentity(existing.id); // regras 2 e 3
+        return open(existing.id);
+      }
+
+      if (existing && provider === "facebook") return { kind: "email-in-use" }; // regra 4
+
+      // Regra 5. Google sem a garantia do e-mail também nasce sem ele: não se reivindica um endereço não provado.
+      const verifiedEmail = provider === "google" && profile.emailVerified ? email : null;
+      const user = await usersRepo.insert(tx, {
+        email: verifiedEmail,
+        emailVerifiedAt: verifiedEmail ? now : null,
+        displayName: profileName(profile.name),
+        locale: context.locale,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await addIdentity(user.id);
+      return open(user.id);
+    });
+
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return attempt();
+  }
+}
+
+export type LinkOutcome =
+  | "linked"
+  | "already-linked"
+  /** A identidade do provedor já é de **outra** conta. */
+  | "in-use"
+  /** Esta conta já tem outra identidade do mesmo provedor (outro Google, por exemplo). */
+  | "provider-taken";
+
+/** O modo `link` (“Ligar o Google” em Conta): põe a identidade na conta da sessão, se ela ainda não é de ninguém. */
+export async function linkIdentity(
+  userId: string,
+  provider: ProviderId,
+  profile: OAuthProfile,
+  now: Date,
+): Promise<LinkOutcome> {
+  const attempt = () =>
+    db.transaction(async (tx): Promise<LinkOutcome> => {
+      const found = await identitiesRepo.findByProvider(tx, provider, profile.providerUserId);
+      if (found) return found.userId === userId ? "already-linked" : "in-use";
+      const mine = await identitiesRepo.listByUser(tx, userId);
+      if (mine.some((identity) => identity.provider === provider)) return "provider-taken";
+      await identitiesRepo.insert(tx, {
+        userId,
+        provider,
+        providerUserId: profile.providerUserId,
+        email: profile.email,
+        createdAt: now,
+      });
+      return "linked";
+    });
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return attempt();
+  }
 }

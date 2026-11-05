@@ -676,6 +676,8 @@ export const messages = {
   "auth.notice.provedor": "Não deu para falar com o {provider}. Tente de novo em instantes.",
   "auth.provider.google": "Google",
   "auth.provider.facebook": "Facebook",
+  "auth.continueWith": "Continuar com {provider}",
+  "auth.or": "ou",
 } as const;
 
 export type MessageKey = keyof typeof messages;

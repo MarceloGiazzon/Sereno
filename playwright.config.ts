@@ -34,6 +34,8 @@ export default defineConfig({
       // Contas (M9): o e-mail vira um arquivo em `.sereno-mail/`, que os testes leem (`e2e/mail.ts`). Um servidor
       // já no ar (`reuseExistingServer`) sem esta variável responde 404 nas rotas de conta.
       SERENO_FAKE_MAIL: "1",
+      // Google e Facebook viram um provedor falso local (`/api/auth/fake/*`), para nenhum teste sair da máquina.
+      SERENO_FAKE_OAUTH: "1",
     },
   },
 });
