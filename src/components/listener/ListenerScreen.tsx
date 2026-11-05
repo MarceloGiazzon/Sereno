@@ -2,7 +2,7 @@ import type { TFunction } from "@/i18n";
 import type { ListenerTrack, ListenerView } from "@/server/views/listener";
 import { Icon } from "../icons/Icon";
 import { AppFooter } from "../layout/AppFooter";
-import { AppHeader } from "../layout/AppHeader";
+import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
 import { DayList } from "./DayList";
 import { Epilogue } from "./Epilogue";
@@ -30,7 +30,9 @@ export function ListenerScreen({
   t,
   locale,
   preview = false,
-}: {
+  account,
+  authEnabled,
+}: HeaderAccount & {
   view: ListenerView;
   t: TFunction;
   locale: string;
@@ -45,7 +47,7 @@ export function ListenerScreen({
   if (view.kind === "needs-start") {
     return (
       <div data-palette={playlist.theme}>
-        <AppHeader t={t} />
+        <AppHeader t={t} account={account} authEnabled={authEnabled} />
         <main className="page stack" style={stackGap(6)}>
           <PlaylistHero playlist={playlist} t={t} />
           <section className="card stack" style={stackGap(4)} aria-labelledby="start-title">
@@ -91,7 +93,7 @@ export function ListenerScreen({
 
   return (
     <div data-palette={playlist.theme}>
-      <AppHeader t={t}>
+      <AppHeader t={t} account={account} authEnabled={authEnabled}>
         {playlist.releasedCount > 0 ? (
           <span className="badge">
             {t("listener.dayOf", { n: playlist.releasedCount, total: playlist.trackCount })}

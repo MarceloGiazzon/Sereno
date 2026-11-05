@@ -39,6 +39,21 @@
   gap: var(--space-3);
 }
 
+/* O selo da página e a conta, juntos à direita (só existe quando há conta ou “Entrar”). */
+.app-header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.app-header__account {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .page--wide + .app-footer,
 .app-header--wide .app-header__inner {
   max-width: 1120px;

@@ -1,6 +1,6 @@
 import { stackGap } from "../shared/css";
 import { AppFooter } from "../layout/AppFooter";
-import { AppHeader } from "../layout/AppHeader";
+import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
 import type { MessageKey, TFunction } from "@/i18n";
 
 /** Data da última mudança no texto: muda junto com ele. */
@@ -68,7 +68,12 @@ function ContactLine({ sentence, email }: { sentence: string; email: string }) {
 }
 
 /** `/privacidade`: o que o servidor e o aparelho guardam, com quem se fala e por quanto tempo. */
-export function PrivacyScreen({ t, operator }: { t: TFunction; operator: PrivacyOperator }) {
+export function PrivacyScreen({
+  t,
+  operator,
+  account,
+  authEnabled,
+}: HeaderAccount & { t: TFunction; operator: PrivacyOperator }) {
   const date = new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(
     new Date(`${PRIVACY_UPDATED}T00:00:00Z`),
   );
@@ -76,7 +81,7 @@ export function PrivacyScreen({ t, operator }: { t: TFunction; operator: Privacy
 
   return (
     <>
-      <AppHeader t={t} />
+      <AppHeader t={t} account={account} authEnabled={authEnabled} />
       <main className="page stack" style={stackGap(6)}>
         <section className="stack" style={stackGap(3)} aria-labelledby="privacy-title">
           <p className="eyebrow">{t("privacy.eyebrow")}</p>

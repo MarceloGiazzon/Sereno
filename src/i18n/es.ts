@@ -595,4 +595,6 @@ export const messages: Dictionary = {
   "mail.exists.ignore": "Si no fuiste tú, ignora este mensaje: nada cambió en tu cuenta.",
   "mail.linkFallback": "Si el botón no funciona, copia esta dirección en el navegador:",
   "mail.footer": "Sereno · una canción por día",
+  "auth.signIn": "Iniciar sesión",
+  "auth.account": "Cuenta",
 };

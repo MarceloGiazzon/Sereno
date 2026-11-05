@@ -52,6 +52,12 @@ export async function resolveSession(x: Executor, token: string | undefined, now
   return { session, user };
 }
 
+/** Sair deste aparelho: apaga a sessão. Token ausente, com a forma errada ou desconhecido não é erro. */
+export async function endSession(x: Executor, token: string | undefined): Promise<void> {
+  if (!token || !isToken(token)) return;
+  await sessionsRepo.removeByTokenHash(x, hashToken(token));
+}
+
 /** 400 dias, o teto que os navegadores aceitam: quem decide o vencimento de verdade é o servidor. */
 const COOKIE_MAX_AGE = 34_560_000;
 

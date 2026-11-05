@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { currentAccount } from "@/app/_lib/session";
 import { EDIT_TOKEN_SHAPE } from "@/components/editor/myPlaylistsStore";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -42,11 +43,12 @@ export default async function PreviewPage({ params, searchParams }: Props) {
 
   const locale = getLocale(await headers());
   const t = createT(locale);
+  const header = await currentAccount();
 
   if (result.kind === "empty") {
     return (
       <>
-        <AppHeader t={t} />
+        <AppHeader t={t} {...header} />
         <main className="page stack" style={stackGap(4)}>
           <h1 className="display">{t("preview.empty")}</h1>
           <p className="muted">{t("preview.emptyHint")}</p>
@@ -63,7 +65,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <ListenerScreen view={result.view} t={t} locale={locale} preview />
+      <ListenerScreen view={result.view} t={t} locale={locale} preview {...header} />
       <PreviewBar
         token={token}
         day={result.day}

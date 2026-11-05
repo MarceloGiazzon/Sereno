@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { currentAccount } from "@/app/_lib/session";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { stackGap } from "@/components/shared/css";
@@ -13,10 +14,11 @@ export const dynamic = "force-dynamic";
 export default async function NewPlaylist() {
   const t = createT(getLocale(await headers()));
   const inviteRequired = Boolean(env().CREATOR_INVITE_CODE);
+  const header = await currentAccount();
 
   return (
     <>
-      <AppHeader t={t} />
+      <AppHeader t={t} {...header} />
       <main className="page stack" style={stackGap(6)}>
         <section className="stack" style={stackGap(3)} aria-labelledby="nova-title">
           <p className="eyebrow">{t("editor.create")}</p>

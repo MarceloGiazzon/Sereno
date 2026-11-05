@@ -586,4 +586,6 @@ export const messages: Dictionary = {
     "If it wasn't you, just ignore this message: nothing changed on your account.",
   "mail.linkFallback": "If the button doesn't work, copy this address into your browser:",
   "mail.footer": "Sereno · one song a day",
+  "auth.signIn": "Sign in",
+  "auth.account": "Account",
 };

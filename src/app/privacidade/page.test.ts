@@ -8,6 +8,11 @@ let acceptLanguage: string | null = null;
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(acceptLanguage ? { "accept-language": acceptLanguage } : {}),
 }));
+
+// A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
+vi.mock("@/app/_lib/session", () => ({
+  currentAccount: async () => ({ account: null, authEnabled: false }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
 
 import Privacy, { dynamic, generateMetadata } from "./page";

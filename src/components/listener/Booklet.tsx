@@ -1,7 +1,7 @@
 import type { TFunction } from "@/i18n";
 import type { ListenerEpilogue, ListenerTrack, PublicPlaylist } from "@/server/views/listener";
 import { AppFooter } from "../layout/AppFooter";
-import { AppHeader } from "../layout/AppHeader";
+import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
 import { stackGap } from "../shared/css";
 import { chordLines, parseChordSheet } from "./chords";
 import { createListenerFormat, langLabel, type ListenerFormat } from "./format";
@@ -121,7 +121,9 @@ export function Booklet({
   serverNow,
   t,
   locale,
-}: {
+  account,
+  authEnabled,
+}: HeaderAccount & {
   playlist: PublicPlaylist;
   tracks: ListenerTrack[];
   /** O epílogo (T76): o texto só depois da hora; antes, só o dia. */
@@ -135,7 +137,7 @@ export function Booklet({
 
   return (
     <div data-palette={playlist.theme}>
-      <AppHeader t={t} />
+      <AppHeader t={t} account={account} authEnabled={authEnabled} />
       <main className="page stack booklet" style={stackGap(6)}>
         <header className="stack" style={stackGap(3)}>
           <p className="eyebrow">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { currentAccount } from "@/app/_lib/session";
 import { ListenerScreen } from "@/components/listener/ListenerScreen";
 import { MessageScreen } from "@/components/listener/MessageScreen";
 import { createT, getLocale } from "@/i18n";
@@ -41,10 +42,11 @@ export default async function ListenerPage({ params }: Props) {
 
   const locale = getLocale(requestHeaders);
   const t = createT(locale);
+  const header = await currentAccount();
 
   // O Next não deixa uma página escolher o status HTTP, então a removida sai como 200 com a
   // mensagem (a API devolve 410). Fica fora dos buscadores pelo `robots` de `shareMetadata`.
-  if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} />;
+  if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} {...header} />;
 
-  return <ListenerScreen view={result} t={t} locale={locale} />;
+  return <ListenerScreen view={result} t={t} locale={locale} {...header} />;
 }

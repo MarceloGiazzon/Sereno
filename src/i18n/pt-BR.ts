@@ -587,6 +587,8 @@ export const messages = {
   "mail.exists.ignore": "Se não foi você, é só ignorar esta mensagem: nada mudou na sua conta.",
   "mail.linkFallback": "Se o botão não funcionar, copie este endereço para o navegador:",
   "mail.footer": "Sereno · uma música por dia",
+  "auth.signIn": "Entrar",
+  "auth.account": "Conta",
 } as const;
 
 export type MessageKey = keyof typeof messages;

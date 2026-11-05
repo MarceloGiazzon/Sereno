@@ -32,6 +32,25 @@ describe("next.config: cabeçalhos", () => {
     });
   });
 
+  it.each([
+    "/c/:path*",
+    "/verificar-email",
+    "/redefinir-senha",
+    "/entrar",
+    "/criar-conta",
+    "/esqueci-senha",
+    "/conta/:path*",
+  ])(
+    "%s (token ou convite na URL) não vaza por Referer, não é indexada nem guardada",
+    async (source) => {
+      expect(headersOf(source, await rules())).toEqual({
+        "Referrer-Policy": "no-referrer",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "private, no-store",
+      });
+    },
+  );
+
   it("/p/** é não listada, mas ainda manda a origem como Referer", async () => {
     expect(headersOf("/p/:path*", await rules())).toEqual({
       "X-Robots-Tag": "noindex",
@@ -64,6 +83,36 @@ describe("next.config: log de pedidos do next dev", () => {
       `/api/edit/${token}/tracks/6f1c1d4e-0b1a-4f5e-9c1a-2b7d9a0e3f11`,
     ]) {
       expect(ignored(path), path).toBe(true);
+    }
+  });
+
+  it("esconde o convite, a verificação de e-mail, a nova senha e as rotas de conta (M9)", () => {
+    const code = "k7Qx9mPz2LwRa1B2c3D4e5F6";
+    for (const path of [
+      `/c/${code}`,
+      `/api/c/${code}/claim`,
+      `/verificar-email?token=${code}`,
+      `/verificar-email?token=${code}&next=%2Fc%2Fx`,
+      `/redefinir-senha?token=${code}`,
+      "/api/auth/login",
+      "/api/auth/google/callback?code=abc&state=def",
+      "/entrar?next=%2Fc%2Fk7Qx9mPz2LwRa1B2c3D4e5F6",
+    ]) {
+      expect(ignored(path), path).toBe(true);
+    }
+  });
+
+  it("não esconde páginas que não levam segredo", () => {
+    for (const path of [
+      "/",
+      "/nova",
+      "/privacidade",
+      "/p/doze-cancoes",
+      "/conta",
+      "/contato",
+      "/entrada",
+    ]) {
+      expect(ignored(path), path).toBe(false);
     }
   });
 

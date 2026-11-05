@@ -6,6 +6,11 @@ import { PreviewBar } from "@/components/listener/PreviewBar";
 
 // `headers()` só existe dentro de um pedido; o banco, só com o serviço de verdade (que tem o seu teste).
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
+// A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
+vi.mock("@/app/_lib/session", () => ({
+  currentAccount: async () => ({ account: null, authEnabled: false }),
+}));
 const getPreview = vi.fn();
 vi.mock("@/server/services/preview", () => ({
   getPreview: (...args: unknown[]) => getPreview(...args),

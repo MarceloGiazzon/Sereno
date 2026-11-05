@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { currentAccount } from "@/app/_lib/session";
 import { Editor } from "@/components/editor/Editor";
 import { pickEditorMessages } from "@/components/editor/messages";
 import { EDIT_TOKEN_SHAPE } from "@/components/editor/myPlaylistsStore";
@@ -45,9 +46,11 @@ export default async function EditorPage({ params }: Props) {
 
   const locale = getLocale(requestHeaders);
   const t = createT(locale);
+  const header = await currentAccount();
   return (
     <>
       <Editor
+        {...header}
         initial={view}
         token={token}
         editUrl={`${env().publicUrl}/e/${token}`}

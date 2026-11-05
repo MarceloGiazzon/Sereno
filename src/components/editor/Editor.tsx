@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { EditorView } from "@/server/views/editor";
-import { AppHeader } from "../layout/AppHeader";
+import { AppHeader, type HeaderAccount } from "../layout/AppHeader";
 import { createListenerFormat } from "../listener/format";
 import { subscribeNever } from "../shared/browser";
 import { stackGap } from "../shared/css";
@@ -49,7 +49,9 @@ export function Editor({
   editUrl,
   messages,
   locale,
-}: {
+  account,
+  authEnabled,
+}: HeaderAccount & {
   initial: EditorView;
   token: string;
   editUrl: string;
@@ -142,7 +144,7 @@ export function Editor({
 
   return (
     <EditorContext.Provider value={context}>
-      <AppHeader t={t}>
+      <AppHeader t={t} account={account} authEnabled={authEnabled}>
         <span className="save-state" role="status" data-state={snapshot.status}>
           <span className="save-state__dot" aria-hidden="true"></span>
           {saveText}

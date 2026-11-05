@@ -6,6 +6,15 @@ import { HttpError } from "@/server/http/errors";
 
 // `headers()` só existe dentro de um pedido; o banco, só com o serviço de verdade (que tem os seus testes).
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
+// A conta do pedido vem do banco e do cookie; estes testes são da página, e sem sessão o cabeçalho é o de sempre.
+const header = vi.hoisted(() => ({
+  value: { account: null, authEnabled: false } as {
+    account: { displayName: string } | null;
+    authEnabled: boolean;
+  },
+}));
+vi.mock("@/app/_lib/session", () => ({ currentAccount: async () => header.value }));
 const getEditor = vi.fn();
 vi.mock("@/server/services/editor", () => ({
   getEditor: (...args: unknown[]) => getEditor(...args),
@@ -17,6 +26,7 @@ import EditorNotFound from "./not-found";
 const run = (token: string) => EditorPage({ params: Promise.resolve({ token }) });
 
 beforeEach(() => {
+  header.value = { account: null, authEnabled: false };
   getEditor.mockReset();
   vi.stubEnv("DATABASE_URL", "postgres://sereno:sereno@127.0.0.1:5432/sereno");
   vi.stubEnv("PUBLIC_URL", "https://sereno.exemplo");
@@ -75,6 +85,27 @@ describe("/e/[token]", () => {
     expect(getEditor).toHaveBeenCalledWith(TOKEN, expect.any(Date));
   });
 
+  it("sem conta e sem formas de entrar, o editor recebe o cabeçalho de sempre", async () => {
+    getEditor.mockResolvedValue(makeView());
+    const tree = (await run(TOKEN)) as ReactElement<{
+      children: ReactElement<Record<string, unknown>>[];
+    }>;
+    const editor = tree.props.children[0]!.props;
+    expect(editor.account).toBeNull();
+    expect(editor.authEnabled).toBe(false);
+  });
+
+  it("com conta, o editor recebe só o nome dela (nada de e-mail, id ou sessão)", async () => {
+    header.value = { account: { displayName: "Ana" }, authEnabled: true };
+    getEditor.mockResolvedValue(makeView());
+    const tree = (await run(TOKEN)) as ReactElement<{
+      children: ReactElement<Record<string, unknown>>[];
+    }>;
+    const editor = tree.props.children[0]!.props;
+    expect(editor.account).toEqual({ displayName: "Ana" });
+    expect(editor.authEnabled).toBe(true);
+  });
+
   it("só repassa ao cliente os textos do editor", async () => {
     getEditor.mockResolvedValue(makeView());
     const tree = (await run(TOKEN)) as ReactElement<{
@@ -94,6 +125,8 @@ describe("/e/[token]", () => {
             "duration.seconds",
             "open.copied",
             "open.copyFailed",
+            "auth.account",
+            "auth.signIn",
           ].includes(key),
       ),
     ).toBe(true);

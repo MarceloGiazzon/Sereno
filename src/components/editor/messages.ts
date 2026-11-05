@@ -13,6 +13,8 @@ export type T = (key: MessageKey, vars?: Record<string, string | number>) => str
  */
 export const EDITOR_MESSAGE_KEYS: readonly MessageKey[] = [
   "app.brand",
+  "auth.account",
+  "auth.signIn",
   "duration.hours",
   "duration.minutes",
   "duration.seconds",

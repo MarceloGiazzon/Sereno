@@ -37,6 +37,15 @@ export async function remove(db: Executor, id: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.id, id));
 }
 
+/** Sair deste aparelho: apaga a sessão do token. `true` se havia o que apagar. */
+export async function removeByTokenHash(db: Executor, tokenHash: string): Promise<boolean> {
+  const rows = await db
+    .delete(sessions)
+    .where(eq(sessions.tokenHash, tokenHash))
+    .returning({ id: sessions.id });
+  return rows.length > 0;
+}
+
 /** Sair de todos os aparelhos, ou depois de trocar a senha. Devolve quantas sessões caíram. */
 export async function removeAllForUser(db: Executor, userId: string): Promise<number> {
   const rows = await db

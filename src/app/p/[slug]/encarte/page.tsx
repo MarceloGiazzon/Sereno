@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { currentAccount } from "@/app/_lib/session";
 import { Booklet } from "@/components/listener/Booklet";
 import { ListenerScreen } from "@/components/listener/ListenerScreen";
 import { MessageScreen } from "@/components/listener/MessageScreen";
@@ -47,8 +48,10 @@ export default async function BookletPage({ params }: Props) {
 
   const locale = getLocale(requestHeaders);
   const t = createT(locale);
-  if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} />;
-  if (result.kind === "needs-start") return <ListenerScreen view={result} t={t} locale={locale} />;
+  const header = await currentAccount();
+  if (result.kind === "gone") return <MessageScreen t={t} title={t("listener.gone")} {...header} />;
+  if (result.kind === "needs-start")
+    return <ListenerScreen view={result} t={t} locale={locale} {...header} />;
 
   return (
     <Booklet
@@ -58,6 +61,7 @@ export default async function BookletPage({ params }: Props) {
       serverNow={result.serverNow}
       t={t}
       locale={locale}
+      {...header}
     />
   );
 }

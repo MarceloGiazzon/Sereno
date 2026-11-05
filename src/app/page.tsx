@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { currentAccount } from "@/app/_lib/session";
 import { MyPlaylists } from "@/components/home/MyPlaylists";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -9,10 +10,11 @@ import { createT, getLocale } from "@/i18n";
 /** `/`: a ideia em uma frase, o botão de criar, os três passos e as playlists deste aparelho. */
 export default async function Home() {
   const t = createT(getLocale(await headers()));
+  const header = await currentAccount();
 
   return (
     <>
-      <AppHeader t={t} />
+      <AppHeader t={t} {...header} />
       <main className="page stack" style={stackGap(6)}>
         <section className="stack" style={stackGap(3)} aria-labelledby="home-title">
           <h1 className="display" id="home-title">
