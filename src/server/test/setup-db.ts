@@ -23,7 +23,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   const { db } = await import("../db/client");
-  await db.execute(sql`TRUNCATE playlists, instance_settings RESTART IDENTITY CASCADE`);
+  await db.execute(sql`TRUNCATE playlists, users, instance_settings RESTART IDENTITY CASCADE`);
 });
 
 afterAll(async () => {

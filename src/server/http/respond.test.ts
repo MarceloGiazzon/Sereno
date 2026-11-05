@@ -12,9 +12,14 @@ import {
   listenerCookie,
   listenerCookieName,
   noContent,
+  claimCookieName,
+  readAllClaimTokens,
+  readClaimToken,
   readJson,
   readListenerToken,
+  readSessionToken,
   rejectCrossSite,
+  SESSION_COOKIE,
 } from "./respond";
 
 function configure(publicUrl?: string) {
@@ -312,5 +317,77 @@ describe("isUuid", () => {
     ]) {
       expect(isUuid(id), JSON.stringify(id)).toBe(false);
     }
+  });
+});
+
+describe("cookies da conta (M9)", () => {
+  const token = "k7Qx9mPz2LwRa1B2c3D4e5F6";
+  const other = "Zz9Yy8Xx7Ww6Vv5Uu4Tt3Ss2";
+  const headers = (cookie?: string) => new Headers(cookie ? { cookie } : {});
+
+  describe("readSessionToken", () => {
+    it("o nome é sereno_session e o token vem do cabeçalho Cookie", () => {
+      expect(SESSION_COOKIE).toBe("sereno_session");
+      expect(readSessionToken(headers(`a=1; sereno_session=${token}; b=2`))).toBe(token);
+    });
+
+    it("só vale com a forma de um token: o resto nem vai ao banco", () => {
+      expect(readSessionToken(headers("sereno_session=curto"))).toBeUndefined();
+      expect(readSessionToken(headers(`sereno_session=${token}x`))).toBeUndefined();
+      expect(readSessionToken(headers("sereno_session=' or 1=1 --"))).toBeUndefined();
+      expect(readSessionToken(headers(`sereno_session=${token.slice(0, 23)}-`))).toBeUndefined();
+    });
+
+    it("sem cookie, vazio ou de outro nome: undefined", () => {
+      expect(readSessionToken(headers())).toBeUndefined();
+      expect(readSessionToken(headers("sereno_session="))).toBeUndefined();
+      expect(readSessionToken(headers(`xsereno_session=${token}`))).toBeUndefined();
+      expect(readSessionToken(headers(`sereno_sessions=${token}`))).toBeUndefined();
+    });
+  });
+
+  describe("readClaimToken", () => {
+    it("o nome é sereno_i_<slug>", () => {
+      expect(claimCookieName("minha-lista")).toBe("sereno_i_minha-lista");
+    });
+
+    it("lê o token do aparelho desta playlist, e só dela", () => {
+      const cookie = `sereno_i_outra=${other}; sereno_i_minha-lista=${token}`;
+      expect(readClaimToken(headers(cookie), "minha-lista")).toBe(token);
+      expect(readClaimToken(headers(cookie), "outra")).toBe(other);
+      expect(readClaimToken(headers(cookie), "terceira")).toBeUndefined();
+    });
+
+    it("token fora da forma, slug fora da forma e cookie do ouvinte não valem", () => {
+      expect(readClaimToken(headers("sereno_i_minha-lista=curto"), "minha-lista")).toBeUndefined();
+      expect(readClaimToken(headers(`sereno_i_Ab=${token}`), "Ab")).toBeUndefined();
+      expect(
+        readClaimToken(headers(`sereno_l_minha-lista=${token}`), "minha-lista"),
+      ).toBeUndefined();
+      expect(readClaimToken(headers(), "minha-lista")).toBeUndefined();
+    });
+  });
+
+  describe("readAllClaimTokens", () => {
+    it("junta os tokens de todas as playlists, sem repetir", () => {
+      const cookie = `a=1; sereno_i_um=${token}; sereno_i_dois=${other}; sereno_i_tres=${token}; sereno_l_um=${other}`;
+      expect(readAllClaimTokens(headers(cookie))).toEqual([token, other]);
+    });
+
+    it("ignora o que não tem a forma de um token, e o cookie do ouvinte e da sessão", () => {
+      const cookie = `sereno_i_um=curto; sereno_i_dois=; sereno_i_tres=${token}x; sereno_session=${other}; sereno_l_x=${other}`;
+      expect(readAllClaimTokens(headers(cookie))).toEqual([]);
+      expect(readAllClaimTokens(headers())).toEqual([]);
+    });
+
+    it("no máximo 50", () => {
+      const parts = Array.from({ length: 120 }, (_, i) => {
+        const value = String(i).padStart(24, "a");
+        return `sereno_i_p${i}=${value}`;
+      });
+      const tokens = readAllClaimTokens(headers(parts.join("; ")));
+      expect(tokens).toHaveLength(50);
+      expect(tokens[0]).toBe("a".repeat(23) + "0");
+    });
   });
 });

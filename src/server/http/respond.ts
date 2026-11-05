@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { env } from "../env";
+import { isToken } from "../security/tokens";
 import { forbidden, validation } from "./errors";
 
 /** Nunca `public`: nenhuma CDN guarda estado de edição nem de ouvinte (05-api.md). */
@@ -123,15 +124,62 @@ export const isUuid = (id: string) => UUID_SHAPE.test(id);
 
 export const listenerCookieName = (slug: string) => `sereno_l_${slug}`;
 
-/** O token do ouvinte desta playlist, lido do cabeçalho `Cookie`. */
-export function readListenerToken(headers: Headers, slug: string): string | undefined {
-  if (!isSlug(slug)) return undefined;
-  const name = listenerCookieName(slug);
+/** O valor do primeiro cookie com este nome, lido do cabeçalho `Cookie`. Vazio vale como ausente. */
+function readCookie(headers: Headers, name: string): string | undefined {
   for (const part of (headers.get("cookie") ?? "").split(";")) {
     const [key, ...rest] = part.trim().split("=");
     if (key === name) return rest.join("=") || undefined;
   }
   return undefined;
+}
+
+/** O token do ouvinte desta playlist, lido do cabeçalho `Cookie`. */
+export function readListenerToken(headers: Headers, slug: string): string | undefined {
+  if (!isSlug(slug)) return undefined;
+  return readCookie(headers, listenerCookieName(slug));
+}
+
+// --- Cookies da conta (M9) ---
+
+/** O cookie da sessão: `HttpOnly`, guarda o token; no banco, só o hash. */
+export const SESSION_COOKIE = "sereno_session";
+
+/** O token da sessão, só se tem a forma de um token (qualquer outra coisa nem vai ao banco). */
+export function readSessionToken(headers: Headers): string | undefined {
+  const value = readCookie(headers, SESSION_COOKIE);
+  return value !== undefined && isToken(value) ? value : undefined;
+}
+
+const CLAIM_COOKIE_PREFIX = "sereno_i_";
+/** Quantos cookies de convite um pedido pode trazer em conta (o resto é ignorado). */
+export const MAX_CLAIM_COOKIES = 50;
+
+/** O cookie do aparelho que abriu um convite desta playlist (o token do aparelho, T128). */
+export const claimCookieName = (slug: string) => `${CLAIM_COOKIE_PREFIX}${slug}`;
+
+/** O token do aparelho para esta playlist, só se tem a forma de um token. */
+export function readClaimToken(headers: Headers, slug: string): string | undefined {
+  if (!isSlug(slug)) return undefined;
+  const value = readCookie(headers, claimCookieName(slug));
+  return value !== undefined && isToken(value) ? value : undefined;
+}
+
+/**
+ * Os tokens de aparelho de **todas** as playlists que este navegador abriu (cookies `sereno_i_*`), sem
+ * repetir, só os que têm a forma de um token e no máximo `MAX_CLAIM_COOKIES`. Entram em `attachClaims`
+ * quando uma sessão nasce (8.5).
+ */
+export function readAllClaimTokens(headers: Headers): string[] {
+  const tokens = new Set<string>();
+  for (const part of (headers.get("cookie") ?? "").split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (!key?.startsWith(CLAIM_COOKIE_PREFIX)) continue;
+    const value = rest.join("=");
+    if (!isToken(value)) continue;
+    tokens.add(value);
+    if (tokens.size >= MAX_CLAIM_COOKIES) break;
+  }
+  return [...tokens];
 }
 
 /** Valor do `Set-Cookie` do ouvinte. `Secure` quando a instância é servida em https. */

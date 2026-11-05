@@ -1,7 +1,15 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { cryptoRandom, randomString } from "../../core/random";
 
-/** Token de edição ou de ouvinte: 24 caracteres base62 (cerca de 143 bits) de fonte criptográfica. */
+/** A forma de um token de `newToken()`. Qualquer outra coisa nem vai ao banco. */
+export const TOKEN_SHAPE = /^[0-9a-zA-Z]{24}$/;
+
+export const isToken = (value: string): boolean => TOKEN_SHAPE.test(value);
+
+/**
+ * Token de edição, de ouvinte, de sessão, de e-mail, de aparelho ou código de convite: 24 caracteres
+ * base62 (cerca de 143 bits) de fonte criptográfica.
+ */
 export function newToken(): string {
   return randomString(24, cryptoRandom);
 }
