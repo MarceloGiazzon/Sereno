@@ -103,3 +103,109 @@ export const resetLabels = (t: TFunction) => ({
   errors: fieldErrors(t),
 });
 export type ResetLabels = ReturnType<typeof resetLabels>;
+
+export const accountLabels = (t: TFunction) => ({
+  mine: t("account.mine"),
+  received: t("account.received"),
+  soon: t("account.soon"),
+  data: t("account.data"),
+  profile: {
+    name: t("account.name"),
+    nameSave: t("account.nameSave"),
+    saving: t("account.saving"),
+    nameSaved: t("account.nameSaved"),
+    locale: t("account.locale"),
+    localeHint: t("account.localeHint"),
+    localeSaved: t("account.localeSaved"),
+  },
+  email: {
+    label: t("account.email"),
+    verified: t("account.emailVerified"),
+    unverified: t("account.emailUnverified"),
+    resend: t("account.emailResend"),
+    resending: t("account.emailResending"),
+    resent: t("account.emailResent"),
+    none: t("account.emailNone"),
+    addHint: t("account.emailAddHint"),
+    addSubmit: t("account.emailAddSubmit"),
+    adding: t("account.emailAdding"),
+    // `{email}` fica para o cliente preencher com o que a pessoa digitou.
+    sent: t("account.emailSent", { email: "{email}" }),
+  },
+  methods: {
+    title: t("account.methods"),
+    password: t("account.methodPassword"),
+    passwordSet: t("account.passwordSet"),
+    passwordNone: t("account.passwordNone"),
+    linked: t("account.linked"),
+    notLinked: t("account.notLinked"),
+    link: t("account.link"),
+    unlink: t("account.unlink"),
+    unlinking: t("account.unlinking"),
+    // `{provider}` fica para o cliente preencher.
+    unlinked: t("account.unlinked", { provider: "{provider}" }),
+    providers: { google: t("auth.provider.google"), facebook: t("auth.provider.facebook") },
+    change: t("account.passwordChange"),
+    create: t("account.passwordCreate"),
+    current: t("account.passwordCurrent"),
+    new: t("account.passwordNew"),
+    repeat: t("account.passwordRepeat"),
+    hint: t("auth.passwordHint"),
+    submit: t("account.passwordSubmit"),
+    saving: t("account.saving"),
+    saved: t("account.passwordSaved"),
+    needsEmail: t("account.passwordNeedsEmail"),
+    passwordField: passwordLabels(t),
+  },
+  session: {
+    title: t("account.session"),
+    signOut: t("account.signOut"),
+    signingOut: t("account.signingOut"),
+    signOutAll: t("account.signOutAll"),
+    signOutAllHint: t("account.signOutAllHint"),
+  },
+  del: {
+    open: t("account.delete"),
+    hint: t("account.deleteHint"),
+    title: t("account.deleteTitle"),
+    body: t("account.deleteBody"),
+    // `{n}` e `{what}` ficam para o cliente preencher.
+    playlists: t("account.deletePlaylists", { n: "{n}" }),
+    playlistsHint: t("account.deletePlaylistsHint"),
+    confirm: t("account.deleteConfirm", { what: "{what}" }),
+    word: t("account.deleteWord"),
+    cancel: t("account.deleteCancel"),
+    action: t("account.deleteAction"),
+    deleting: t("account.deleting"),
+  },
+  errors: fieldErrors(t),
+});
+export type AccountLabels = ReturnType<typeof accountLabels>;
+
+/** O aviso de `/conta?erro=<código>&provedor=<id>` (a volta de “Ligar o Google” que não deu certo). */
+export function accountNotice(
+  code: string | undefined,
+  provider: string | undefined,
+  t: TFunction,
+): string | null {
+  const name =
+    provider === "google" || provider === "facebook" ? t(`auth.provider.${provider}`) : null;
+  switch (code) {
+    case "identidade-em-uso":
+      return name
+        ? t("account.notice.identidadeEmUso", { provider: name })
+        : t("auth.error.generic");
+    case "provedor-ja-ligado":
+      return name
+        ? t("account.notice.provedorJaLigado", { provider: name })
+        : t("auth.error.generic");
+    case "cancelado":
+      return t("auth.notice.cancelado");
+    case "state":
+      return t("auth.notice.state");
+    case "provedor":
+      return name ? t("auth.notice.provedor", { provider: name }) : t("auth.error.generic");
+    default:
+      return null;
+  }
+}

@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { playlists, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -86,6 +86,24 @@ export async function update(
     .where(eq(playlists.id, id))
     .returning();
   return row;
+}
+
+/** Quantas playlists a conta criou (as removidas pela moderação também contam: são dela). */
+export async function countOwned(db: Executor, ownerUserId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(playlists)
+    .where(eq(playlists.ownerUserId, ownerUserId));
+  return row?.n ?? 0;
+}
+
+/** Apaga todas as playlists da conta (apagar a conta, R26-6). Devolve quantas. */
+export async function removeOwnedBy(db: Executor, ownerUserId: string): Promise<number> {
+  const rows = await db
+    .delete(playlists)
+    .where(eq(playlists.ownerUserId, ownerUserId))
+    .returning({ id: playlists.id });
+  return rows.length;
 }
 
 /** Apaga a playlist e, em cascata, faixas, bilhetes, textos, ouvintes, inscrições e denúncias. */

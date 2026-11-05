@@ -69,8 +69,8 @@ export const GET = handle(async (request: Request, context: Context) => {
       const session = await resolveSession(db, readSessionToken(request.headers), now);
       if (!session) return finish("/entrar");
       const outcome = await linkIdentity(session.user.id, provider.id, profile, now);
-      if (outcome === "in-use") return fail("identidade-em-uso");
-      if (outcome === "provider-taken") return fail("provedor-ja-ligado");
+      if (outcome === "in-use") return fail("identidade-em-uso", true);
+      if (outcome === "provider-taken") return fail("provedor-ja-ligado", true);
       return finish("/conta");
     }
 

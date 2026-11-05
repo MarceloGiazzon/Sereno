@@ -18,7 +18,12 @@ export type AuthResult =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export async function postAuth(
+export const postAuth = (path: string, body: unknown, doFetch: typeof fetch = fetch) =>
+  requestJson("POST", path, body, doFetch);
+
+/** Uma chamada JSON à API do próprio site. Sem corpo (um `DELETE` ou um `POST` sem dados), não manda `Content-Type`. */
+export async function requestJson(
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body: unknown,
   doFetch: typeof fetch = fetch,
@@ -26,9 +31,10 @@ export async function postAuth(
   let response: Response;
   try {
     response = await doFetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      method,
+      ...(body === undefined
+        ? {}
+        : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
       credentials: "same-origin",
     });
   } catch {

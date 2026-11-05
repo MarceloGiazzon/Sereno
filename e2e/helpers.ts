@@ -73,6 +73,34 @@ export function fixedPlaylist(title: string, tracks: SeedTrack[]) {
 /** O instante (UTC) do dia `day` de dezembro de 2026, nas horas dadas. */
 export const dec = (day: number, hour = 0, minute = 0) => Date.UTC(2026, 11, day, hour, minute);
 
+/** Faz desta conta a dona da playlist (o que criar logado faz na T124): para os testes de apagar a conta. */
+export async function giveToAccount(slug: string, email: string): Promise<void> {
+  await server();
+  const [{ db }, { playlists, users }, { eq }] = await Promise.all([
+    import("../src/server/db/client"),
+    import("../src/server/db/schema"),
+    import("drizzle-orm"),
+  ]);
+  const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+  if (!owner) throw new Error(`sem conta para ${email}`);
+  await db.update(playlists).set({ ownerUserId: owner.id }).where(eq(playlists.slug, slug));
+}
+
+/** `true` se a playlist ainda existe no banco (pelo slug). */
+export async function playlistExists(slug: string): Promise<boolean> {
+  await server();
+  const [{ db }, { playlists }, { eq }] = await Promise.all([
+    import("../src/server/db/client"),
+    import("../src/server/db/schema"),
+    import("drizzle-orm"),
+  ]);
+  const rows = await db
+    .select({ id: playlists.id })
+    .from(playlists)
+    .where(eq(playlists.slug, slug));
+  return rows.length > 0;
+}
+
 /**
  * Apaga a conta que tem esta identidade do Google ou do Facebook (uma conta criada pelo Facebook, ou pelo Google
  * sem e-mail verificado, não tem e-mail para achá-la).

@@ -112,6 +112,11 @@ describe("dicionários", () => {
   const sameWords = {
     es: [
       // Palavras que se escrevem igual em espanhol e português (M9, telas de conta).
+      "account.deleteCancel",
+      "account.emailAdding",
+      "account.emailResending",
+      "account.emailVerified",
+      "account.methods",
       "auth.forgot.submitting",
       "auth.hide",
       "auth.login.resending",

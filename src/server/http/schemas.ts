@@ -230,5 +230,29 @@ export const loginBody = z.strictObject({
 /** `POST /api/auth/reset` */
 export const resetBody = z.strictObject({ token: z.string().max(200), password: newPassword });
 
+/** `PATCH /api/me`: os dois campos são opcionais, mas nenhum campo desconhecido passa. */
+export const profilePatch = z.strictObject({
+  displayName: text(MAX_DISPLAY_NAME)
+    .transform((value) => value.trim())
+    .pipe(z.string().min(1))
+    .optional(),
+  locale: z.enum(["pt-BR", "es", "en"]).optional(),
+});
+
+/** `POST /api/me/password`: a senha atual só é exigida de quem já tem senha (o serviço confere). */
+export const passwordChangeBody = z.strictObject({
+  currentPassword: z.string().max(MAX_PASSWORD).optional(),
+  newPassword: newPassword,
+});
+
+/** `POST /api/me/email`: só para conta sem e-mail. */
+export const addEmailBody = z.strictObject({ email: normalizedEmail });
+
+/** `DELETE /api/me`: o que a pessoa digitou para confirmar, e se as playlists dela saem junto. */
+export const deleteAccountBody = z.strictObject({
+  confirm: z.string().max(300),
+  deletePlaylists: z.boolean(),
+});
+
 export type SignupInput = z.infer<typeof signupBody>;
 export type LoginInput = z.infer<typeof loginBody>;

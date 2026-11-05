@@ -556,7 +556,7 @@ describe("a volta no modo `link` (Ligar o Google em Conta)", () => {
       { mode: "link", cookie: session },
     );
     const response = await back("google", backTo, oauthCookie, session);
-    expect(location(response)).toBe("/conta?erro=identidade-em-uso");
+    expect(location(response)).toBe("/conta?erro=identidade-em-uso&provedor=google");
     expect(await db.select().from(authIdentities)).toHaveLength(1);
   });
 
@@ -571,7 +571,7 @@ describe("a volta no modo `link` (Ligar o Google em Conta)", () => {
       { mode: "link", cookie: session },
     );
     expect(location(await back("google", backTo, oauthCookie, session))).toBe(
-      "/conta?erro=provedor-ja-ligado",
+      "/conta?erro=provedor-ja-ligado&provedor=google",
     );
   });
 

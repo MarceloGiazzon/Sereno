@@ -2,8 +2,21 @@ import { MAX_DISPLAY_NAME, normalizeEmail, safeNextPath } from "../../core/auth"
 import type { Locale } from "../../i18n";
 import { createSession } from "../auth/sessions";
 import { db } from "../db/client";
-import { accountLocked, emailUnverified, invalidCredentials, tokenInvalid } from "../http/errors";
+import { authMethods } from "../auth/config";
+import type { User } from "../db/schema";
+import {
+  accountLocked,
+  emailUnverified,
+  invalidCredentials,
+  locked,
+  notFound,
+  tokenInvalid,
+  unauthenticated,
+  validation,
+} from "../http/errors";
 import type { SignupInput } from "../http/schemas";
+import { toAccountView, type AccountView } from "../views/account";
+import * as playlistsRepo from "../repos/playlists";
 import type { Mail } from "../mail/transport";
 import {
   alreadyRegistered,
@@ -208,6 +221,19 @@ export async function verifyEmailToken(
   return signedIn;
 }
 
+/** Conta uma senha errada: 10 seguidas travam a conta por 15 minutos e o contador zera ao travar (R26-3). */
+async function registerFailedPassword(x: Executor, user: User, now: Date): Promise<void> {
+  const failed = user.failedLoginCount + 1;
+  await usersRepo.update(
+    x,
+    user.id,
+    failed >= MAX_FAILED_LOGINS
+      ? { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) }
+      : { failedLoginCount: failed },
+    now,
+  );
+}
+
 /**
  * Entrar com e-mail e senha (8.2).
  * - conta travada: `ACCOUNT_LOCKED` (429), mesmo com a senha certa;
@@ -248,15 +274,7 @@ export async function login(
     }
 
     if (!(await verifyPassword(input.password, user.passwordHash))) {
-      const failed = user.failedLoginCount + 1;
-      await usersRepo.update(
-        tx,
-        user.id,
-        failed >= MAX_FAILED_LOGINS
-          ? { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) }
-          : { failedLoginCount: failed },
-        now,
-      );
+      await registerFailedPassword(tx, user, now);
       return { kind: "bad" };
     }
 
@@ -459,4 +477,178 @@ export async function linkIdentity(
     if (!isUniqueViolation(error)) throw error;
     return attempt();
   }
+}
+
+// --- A tela Conta (12 · 9.2, `/api/me/*`) ---
+
+/** A conta como a tela a vê. */
+export async function readAccountView(x: Executor, user: User): Promise<AccountView> {
+  const [identities, ownedPlaylists] = await Promise.all([
+    identitiesRepo.listByUser(x, user.id),
+    playlistsRepo.countOwned(x, user.id),
+  ]);
+  return toAccountView({ user, identities, available: authMethods(), ownedPlaylists });
+}
+
+/** Mudar o nome e a língua dos e-mails. Um corpo vazio não muda nada. */
+export async function updateProfile(
+  userId: string,
+  patch: { displayName?: string | undefined; locale?: "pt-BR" | "es" | "en" | undefined },
+  now: Date,
+): Promise<AccountView> {
+  return db.transaction(async (tx) => {
+    const user = await usersRepo.lockById(tx, userId);
+    if (!user) throw unauthenticated();
+    const changes: { displayName?: string; locale?: string } = {};
+    if (patch.displayName !== undefined) changes.displayName = patch.displayName;
+    if (patch.locale !== undefined) changes.locale = patch.locale;
+    const updated =
+      Object.keys(changes).length > 0
+        ? ((await usersRepo.update(tx, userId, changes, now)) ?? user)
+        : user;
+    return readAccountView(tx, updated);
+  });
+}
+
+/** Uma senha só serve para entrar se a conta tem e-mail: sem ele não há como digitar o usuário. */
+const hasUsablePassword = (user: User) => user.passwordHash !== null && user.email !== null;
+
+/**
+ * Trocar a senha, ou criar uma (conta que entrava só por Google ou Facebook). Quem já tem senha precisa digitar a
+ * atual, e um erro conta para a trava de 10 seguidas, como no login (uma sessão roubada não serve para adivinhar a
+ * senha). Uma senha só se cria em conta com e-mail. Gravar **derruba todas as sessões** e abre uma só, nova, neste
+ * aparelho.
+ */
+export async function changePassword(
+  userId: string,
+  input: { currentPassword?: string | undefined; newPassword: string },
+  now: Date,
+): Promise<{ view: AccountView; sessionToken: string }> {
+  const passwordHash = await hashPassword(input.newPassword);
+
+  type Outcome =
+    | { kind: "ok"; view: AccountView; sessionToken: string }
+    | { kind: "bad" }
+    | { kind: "locked"; retryAfterSec: number };
+
+  const outcome = await db.transaction(async (tx): Promise<Outcome> => {
+    const user = await usersRepo.lockById(tx, userId);
+    if (!user) throw unauthenticated();
+    if (user.lockedUntil && user.lockedUntil > now) {
+      return {
+        kind: "locked",
+        retryAfterSec: Math.ceil((user.lockedUntil.getTime() - now.getTime()) / 1000),
+      };
+    }
+    if (user.passwordHash) {
+      if (!input.currentPassword) throw validation("error.currentPasswordRequired");
+      if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
+        await registerFailedPassword(tx, user, now);
+        return { kind: "bad" };
+      }
+    } else if (user.email === null) {
+      throw locked("error.passwordNeedsEmail");
+    }
+    const updated = await usersRepo.update(
+      tx,
+      userId,
+      { passwordHash, failedLoginCount: 0, lockedUntil: null },
+      now,
+    );
+    await sessionsRepo.removeAllForUser(tx, userId);
+    const sessionToken = await createSession(tx, userId, now);
+    return { kind: "ok", view: await readAccountView(tx, updated ?? user), sessionToken };
+  });
+
+  if (outcome.kind === "locked") throw accountLocked(outcome.retryAfterSec);
+  if (outcome.kind === "bad") throw invalidCredentials();
+  return { view: outcome.view, sessionToken: outcome.sessionToken };
+}
+
+/**
+ * Pôr um e-mail numa conta que não tem (a do Facebook): grava como **não verificado** e manda o link. Se o e-mail já
+ * é de **outra** conta, a resposta é a mesma e quem recebe o aviso “você já tem uma conta” é o dono dele: não se
+ * revela quem tem conta, e nada é ligado.
+ */
+export async function addEmail(
+  userId: string,
+  email: string,
+  now: Date,
+): Promise<{ mails: Mail[] }> {
+  const attempt = () =>
+    db.transaction(async (tx) => {
+      const mails: Mail[] = [];
+      const user = await usersRepo.lockById(tx, userId);
+      if (!user) throw unauthenticated();
+      if (user.email !== null) throw locked("error.emailAlreadySet");
+
+      const owner = await usersRepo.lockByEmail(tx, email);
+      if (owner) {
+        const token = await issueToken(tx, owner.id, "reset", now);
+        if (token) {
+          mails.push(withTo(email, alreadyRegistered(localeOf(owner.locale), resetLink(token))));
+        }
+        return { mails };
+      }
+      await usersRepo.update(tx, userId, { email, emailVerifiedAt: null }, now);
+      const token = await issueToken(tx, userId, "verify", now);
+      if (token) mails.push(withTo(email, verifyEmail(localeOf(user.locale), verifyLink(token))));
+      return { mails };
+    });
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return attempt(); // outro cadastro levou o e-mail no meio: agora ele existe
+  }
+}
+
+/**
+ * Desligar o Google ou o Facebook da conta. Recusado (`LOCKED`, `error.lastLoginMethod`) se for a **última** forma
+ * de entrar: sem senha utilizável e sem outra identidade, a conta ficaria sem como abrir (12 · 5.4, item 2).
+ */
+export async function unlinkIdentity(userId: string, provider: ProviderId): Promise<AccountView> {
+  return db.transaction(async (tx) => {
+    const user = await usersRepo.lockById(tx, userId);
+    if (!user) throw unauthenticated();
+    const identities = await identitiesRepo.listByUser(tx, userId);
+    if (!identities.some((identity) => identity.provider === provider)) throw notFound();
+    if (!hasUsablePassword(user) && identities.length <= 1) throw locked("error.lastLoginMethod");
+    await identitiesRepo.remove(tx, userId, provider);
+    return readAccountView(tx, user);
+  });
+}
+
+/** Sair de todos os aparelhos, **inclusive este**. */
+export async function logoutAll(userId: string): Promise<void> {
+  await sessionsRepo.removeAllForUser(db, userId);
+}
+
+/** O que a pessoa digita para apagar a conta: o e-mail; sem e-mail, o nome; sem nenhum, uma palavra. */
+function confirmMatches(user: User, confirm: string): boolean {
+  if (user.email !== null) return normalizeEmail(confirm) === user.email;
+  if (user.displayName.trim() !== "") return confirm.trim() === user.displayName.trim();
+  return ["apagar", "borrar", "delete"].includes(confirm.trim().toLowerCase());
+}
+
+/**
+ * Apagar a conta (R26-6). A pessoa digita o e-mail (ou o nome) para confirmar. Com `deletePlaylists`, as playlists que
+ * ela criou saem junto (faixas, bilhetes e ouvintes em cascata); sem, ficam sem dono e só abrem pelo link de edição.
+ * As sessões, as identidades e os links de e-mail saem em cascata, e os convites que a conta abriu perdem a ligação
+ * com ela. Devolve quantas playlists foram apagadas.
+ */
+export async function deleteAccount(
+  userId: string,
+  input: { confirm: string; deletePlaylists: boolean },
+): Promise<{ deletedPlaylists: number }> {
+  return db.transaction(async (tx) => {
+    const user = await usersRepo.lockById(tx, userId);
+    if (!user) throw unauthenticated();
+    if (!confirmMatches(user, input.confirm)) throw validation("error.confirmMismatch");
+    const deletedPlaylists = input.deletePlaylists
+      ? await playlistsRepo.removeOwnedBy(tx, userId)
+      : 0;
+    await usersRepo.remove(tx, userId);
+    return { deletedPlaylists };
+  });
 }

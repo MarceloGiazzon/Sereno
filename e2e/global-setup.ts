@@ -19,6 +19,8 @@ const ROUTES = [
   "/esqueci-senha",
   "/redefinir-senha",
   "/verificar-email",
+  "/conta",
+  "/api/me",
 ];
 
 /**
@@ -33,7 +35,13 @@ const POST_ROUTES = [
   "/api/auth/forgot",
   "/api/auth/reset",
   "/api/auth/logout",
+  "/api/me/password",
+  "/api/me/email",
+  "/api/me/logout-all",
 ];
+
+/** Rotas de DELETE (idem): sem sessão respondem 401, e é o bastante para compilar. */
+const DELETE_ROUTES = ["/api/me", "/api/me/identities/google"];
 
 /** As rotas de GET que respondem com redirecionamento: seguir o redirecionamento compilaria o que já está aquecido. */
 const REDIRECT_ROUTES = [
@@ -57,6 +65,13 @@ export default async function globalSetup() {
   for (const route of REDIRECT_ROUTES) {
     try {
       await fetch(base + route, { redirect: "manual", signal: AbortSignal.timeout(60_000) });
+    } catch {
+      // idem
+    }
+  }
+  for (const route of DELETE_ROUTES) {
+    try {
+      await fetch(base + route, { method: "DELETE", signal: AbortSignal.timeout(60_000) });
     } catch {
       // idem
     }

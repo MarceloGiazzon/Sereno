@@ -1,0 +1,47 @@
+import type { AccountView } from "@/server/views/account";
+import { requestJson, type AuthResult } from "./auth-api";
+
+export type { AccountView };
+
+// As chamadas da tela Conta a `/api/me/*` (12 · 9.2). Um sucesso de `GET`, `PATCH`, `POST /password` e `DELETE
+// /identities/:provider` traz a `AccountView`; o resto, só `{ ok }` ou nada.
+
+/** A `AccountView` de uma resposta de sucesso, ou `null` se ela não tem a forma esperada. */
+export function viewOf(result: AuthResult): AccountView | null {
+  if (!result.ok) return null;
+  const d = result.data;
+  const ok =
+    typeof d.displayName === "string" &&
+    typeof d.hasPassword === "boolean" &&
+    Array.isArray(d.identities) &&
+    typeof d.available === "object" &&
+    d.available !== null;
+  return ok ? (d as unknown as AccountView) : null;
+}
+
+export const saveProfile = (
+  patch: { displayName?: string; locale?: "pt-BR" | "es" | "en" },
+  doFetch?: typeof fetch,
+) => requestJson("PATCH", "/api/me", patch, doFetch);
+
+export const changePassword = (
+  input: { currentPassword?: string; newPassword: string },
+  doFetch?: typeof fetch,
+) => requestJson("POST", "/api/me/password", input, doFetch);
+
+export const addEmail = (email: string, doFetch?: typeof fetch) =>
+  requestJson("POST", "/api/me/email", { email }, doFetch);
+
+export const unlinkProvider = (provider: "google" | "facebook", doFetch?: typeof fetch) =>
+  requestJson("DELETE", `/api/me/identities/${provider}`, undefined, doFetch);
+
+export const logoutAll = (doFetch?: typeof fetch) =>
+  requestJson("POST", "/api/me/logout-all", undefined, doFetch);
+
+export const logout = (doFetch?: typeof fetch) =>
+  requestJson("POST", "/api/auth/logout", undefined, doFetch);
+
+export const deleteAccount = (
+  input: { confirm: string; deletePlaylists: boolean },
+  doFetch?: typeof fetch,
+) => requestJson("DELETE", "/api/me", input, doFetch);
