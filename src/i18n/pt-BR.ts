@@ -506,7 +506,7 @@ export const messages = {
   "privacy.title": "Privacidade",
   "privacy.eyebrow": "O que fica guardado",
   "privacy.lead":
-    "O Sereno não tem conta, anúncio nem estatística de uso. Esta página diz o que, mesmo assim, fica guardado, onde e por quanto tempo.",
+    "O Sereno não tem anúncio nem estatística de uso. Esta página diz o que fica guardado, onde e por quanto tempo, com ou sem conta.",
   "privacy.updated": "Atualizada em {date}.",
   "privacy.who.title": "Quem responde por esta instância",
   "privacy.who.named":
@@ -524,23 +524,55 @@ export const messages = {
   "privacy.server.listener":
     "De quem ouve no modo presente: um código anônimo por navegador (também só a impressão digital) e a hora em que começou. Sem nome, e-mail nem IP.",
   "privacy.server.push":
-    "De quem ativa os avisos: o endereço do serviço de notificação do navegador, as chaves que ele fornece e a língua da interface. Só existe se a pessoa ativar, e some quando ela desativa.",
+    "De quem ativa os avisos: o endereço do serviço de notificação do navegador, as chaves que ele fornece, a língua da interface e, numa playlist com convites, o convite pelo qual o aviso foi pedido. Só existe se a pessoa ativar, e some quando ela desativa (ou quando o convite é revogado).",
   "privacy.server.reports":
     "Das denúncias: o motivo e o texto opcional que a pessoa escreveu. Não guardam quem denunciou.",
   "privacy.server.replies":
     "Das respostas ao bilhete, quando quem criou as liga: só o texto e a hora. Sem nome nem nada que diga quem escreveu. Só quem tem o link de edição lê, e pode apagar uma ou todas.",
   "privacy.server.never":
-    "Não há conta, e-mail, telefone, cookie de publicidade ou de estatística. O IP é lido na hora, só em memória, para limitar abusos, e não vai para o banco. O provedor de hospedagem pode registrar acessos (veja mais abaixo).",
+    "Não há telefone, cookie de publicidade ou de estatística. O IP é lido na hora, só em memória, para limitar abusos, e não vai para o banco. O provedor de hospedagem pode registrar acessos (veja mais abaixo). A conta e os convites têm as seções deles, logo a seguir.",
+  "privacy.account.title": "Conta (opcional)",
+  "privacy.account.intro":
+    "A conta só existe se a instância oferece entrar com Google, Facebook ou e-mail e senha, e só se você criar uma. Criar, publicar, ouvir e convidar funcionam sem ela. Com conta, ficam guardados:",
+  "privacy.account.data":
+    "O seu nome, o e-mail (que pode faltar, se você entrou pelo Facebook), a língua dos e-mails e, para travar quem tenta adivinhar a senha, a conta de senhas erradas seguidas e até quando a conta fica travada.",
+  "privacy.account.password":
+    "A senha nunca é guardada: só uma impressão digital irreversível dela. Quem a esquece não a recupera, nem o operador: define uma nova por e-mail.",
+  "privacy.account.providers":
+    "Se você entra com o Google ou o Facebook: o identificador que eles mandam e o e-mail que informaram (só para mostrar em Conta). A foto do perfil não é guardada.",
+  "privacy.account.sessions":
+    "Uma sessão por aparelho em que você entrou: a impressão digital do código, quando começou, quando foi usada pela última vez e quando vence (30 dias sem uso, e nunca mais de um ano). Sem IP e sem o modelo do aparelho.",
+  "privacy.account.mail":
+    "Os e-mails saem só por uma ação sua: confirmar o endereço, criar uma nova senha ou avisar que o seu e-mail já tem conta. Não há novidade nem propaganda. Eles passam pelo serviço de e-mail que o operador configurou (veja “Outros serviços”).",
+  "privacy.account.playlists":
+    "As playlists que você cria entrando na conta ficam ligadas a ela, para aparecerem em “Minhas playlists” e abrirem sem o link de edição. Quem ouve não vê nada da sua conta: o seu nome só aparece para você, no cabeçalho.",
+  "privacy.invites.title": "Convites",
+  "privacy.invites.intro":
+    "Quem cria pode deixar a playlist só para convidados. Cada convite é um link de uso único. Ficam guardados:",
+  "privacy.invites.what":
+    "O código do convite, o “para quem” que quem criou escreveu (que pode ser o nome de outra pessoa), se já foi aberto e quando.",
+  "privacy.invites.seen":
+    "Se o convite foi aberto com uma conta, o servidor o liga a ela, e quem criou vê o nome da conta ao lado do convite. Aberto sem conta, aparece só como aberto. Quem ouve não vê nada disso.",
+  "privacy.invites.device":
+    "No aparelho que o abriu fica um cookie por playlist com o código do aparelho (no servidor, só a impressão digital dele). Dura um ano.",
+  "privacy.invites.listener":
+    "No modo presente, o convite guarda também o seu ouvinte (o dia em que você começou), para você continuar de onde parou em outro aparelho.",
+  "privacy.invites.revoke":
+    "Quem criou revoga um convite quando quiser: quem o tinha perde o acesso e os avisos. Ao apagar a playlist, os convites saem junto.",
   "privacy.device.title": "O que fica no seu aparelho",
   "privacy.device.intro":
     "Tudo isto serve só para o app funcionar. Por isso não há aviso de cookies.",
   "privacy.device.listenerCookie":
     "Um cookie por playlist que você começou, com o código anônimo do modo presente. Dura um ano.",
+  "privacy.device.inviteCookie":
+    "Um cookie por convite aberto neste aparelho, com o código do aparelho. Dura um ano.",
+  "privacy.device.sessionCookie":
+    "Se você entrou numa conta, um cookie com o código da sessão. Sai quando você sai da conta ou quando a sessão vence. Ao entrar com o Google ou o Facebook, outro cookie, de 10 minutos, confirma que a volta é a do seu pedido.",
   "privacy.device.localeCookie": "Um cookie com a língua que você escolheu. Dura um ano.",
   "privacy.device.storage":
-    "No armazenamento do navegador: o tema, quais faixas você já abriu, o aplicativo em que prefere abrir os links e, para quem cria, a lista “Minhas playlists” com os links de edição.",
+    "No armazenamento do navegador: o tema, quais faixas você já abriu, o aplicativo em que prefere abrir os links, os convites que você abriu sem conta (a lista “Recebidas neste aparelho”) e, para quem cria, a lista “Minhas playlists” com os links de edição.",
   "privacy.device.clear":
-    "Limpar os dados do site no navegador apaga tudo isso. Quem apagar os links de edição sem ter guardado uma cópia perde o acesso às playlists.",
+    "Limpar os dados do site no navegador apaga tudo isso. Quem apagar os links de edição sem ter guardado uma cópia perde o acesso às playlists. O mesmo vale para os convites abertos sem conta; com conta, eles continuam nela.",
   "privacy.third.title": "Outros serviços",
   "privacy.third.covers":
     "As capas são imagens dos servidores do YouTube e do Spotify. O seu navegador as pede direto a eles, que veem o seu IP e o seu aparelho; o Sereno pede ao navegador que não conte de qual página veio. Uma capa só é pedida depois que a faixa é liberada.",
@@ -548,6 +580,10 @@ export const messages = {
     "Quando quem cria cola um link, o servidor consulta o YouTube e o Spotify (título, artista e capa) e depois confere de tempos em tempos se o link ainda abre. Esses serviços veem o endereço do servidor, não o de quem criou.",
   "privacy.third.push":
     "Os avisos passam pelo serviço de notificação do navegador (Google, Mozilla ou Apple). O conteúdo vai cifrado, mas o serviço fica sabendo que um aviso foi enviado e quando.",
+  "privacy.third.login":
+    "Entrar com o Google ou o Facebook (só nas instâncias que oferecem) leva você ao site deles, que veem o seu acesso; eles devolvem o identificador, o nome e o e-mail. A política de cada um passa a valer.",
+  "privacy.third.mail":
+    "O e-mail da conta sai pelo servidor de e-mail que o operador escolheu, que fica sabendo do endereço e do envio.",
   "privacy.third.links":
     "Os botões “Abrir no YouTube” e “Abrir no Spotify” levam para fora do Sereno, e a política de cada um passa a valer.",
   "privacy.third.host":
@@ -555,9 +591,12 @@ export const messages = {
   "privacy.third.hostVercel":
     "Esta instância roda na Vercel, com o banco de dados na Neon, nos Estados Unidos. Os dois podem registrar os acessos segundo as políticas deles.",
   "privacy.time.title": "Por quanto tempo",
-  "privacy.time.keep": "Não há apagamento automático: os dados ficam enquanto a playlist existir.",
+  "privacy.time.keep":
+    "Não há apagamento automático: os dados ficam enquanto a playlist ou a conta existirem.",
   "privacy.time.delete":
-    "Quem criou apaga a playlist a qualquer momento no editor, e some tudo dela de uma vez: faixas, bilhetes, letras, respostas, registros de quem ouviu e avisos.",
+    "Quem criou apaga a playlist a qualquer momento no editor, e some tudo dela de uma vez: faixas, bilhetes, letras, respostas, convites, registros de quem ouviu e avisos.",
+  "privacy.time.account":
+    "A conta fica até você apagá-la. Só as sessões vencem sozinhas: 30 dias sem uso, e nunca mais de um ano.",
   "privacy.time.moderation":
     "O operador pode remover uma playlist denunciada. Ela deixa de abrir para quem ouve, mas o conteúdo continua guardado para quem criou ver.",
   "privacy.time.backups":
@@ -566,7 +605,7 @@ export const messages = {
   "privacy.rights.body":
     "Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir ao operador a confirmação de que há dados seus, o acesso a eles, a correção e a eliminação.",
   "privacy.rights.how":
-    "Como não há conta, o operador só encontra o que for seu se você indicar o endereço da playlist. Quem criou apaga sozinho no editor. Um registro de ouvinte é anônimo e não dá para ligá-lo a uma pessoa. Quem ouviu desativa os avisos no botão da playlist e limpa os dados do site no navegador.",
+    "Quem tem conta vê e corrige o nome, o e-mail e a senha na tela Conta, e apaga a conta lá. Sem conta, o operador só encontra o que for seu se você indicar o endereço da playlist. Quem criou apaga sozinho no editor. Um registro de ouvinte não tem nome; só se liga a uma conta se a pessoa abriu um convite logada. Quem ouviu desativa os avisos no botão da playlist e limpa os dados do site no navegador.",
   "mail.verify.subject": "Confirme seu e-mail no Sereno",
   "mail.verify.intro":
     "Para terminar de criar a sua conta no Sereno, confirme que este e-mail é seu.",
@@ -681,6 +720,8 @@ export const messages = {
   "privacy.delete.title": "Como apagar seus dados",
   "privacy.delete.playlist":
     "Playlists: quem criou apaga a playlist no editor, em “Mais opções”, e somem junto as faixas, os bilhetes, as respostas e os registros de quem ouviu.",
+  "privacy.delete.invites":
+    "Convites: quem criou revoga um no editor, ou apaga a playlist, e os convites saem junto. Quem abriu um e quer sair pede a quem criou que o revogue, ou escreve ao operador.",
   "privacy.delete.account":
     "Conta: quando a instância tem contas, “Apagar a conta”, na tela Conta, tira o seu nome, e-mail, senha, as ligações com o Google e o Facebook e as sessões, e pergunta se as playlists que você criou saem junto.",
   "privacy.delete.facebook":

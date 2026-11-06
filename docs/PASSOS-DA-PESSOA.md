@@ -14,6 +14,7 @@ Faça na ordem. Cada passo diz quanto tempo leva, o que você precisa ter em mã
 | 6 | [Feed num leitor de verdade (R-19)](#6-feed-num-leitor-de-verdade-r-19) | 15 min | O passo 1 pronto |
 | 7 | [Links em celulares de verdade (T00)](#7-links-em-celulares-de-verdade-t00) | 1 a 2 h | Um Android e um iPhone |
 | 8 | [Quem modera](#8-quem-modera) | 5 min | Uma decisão |
+| 9 | [Contas e convites: Google, Facebook e e-mail (M9, T134)](#9-contas-e-convites-m9-t134) | 1 a 2 h | O passo 1 pronto e o endereço definitivo |
 
 Quando terminar um passo, me diga como foi. Se algo sair diferente do que está escrito, copie a mensagem de erro (ou tire um print) e me mande: não tente consertar sozinho.
 
@@ -169,7 +170,8 @@ A página `/privacidade` explica quais dados o Sereno guarda. Eu escrevi o texto
 2. Abra `https://SEU-ENDERECO/privacidade`.
 3. Confira:
    - O seu nome aparece como responsável e o seu e-mail como contato. Se aparecer "o operador não se identificou", a variável não pegou: confira a grafia exata do nome e faça Redeploy.
-   - Tudo o que está escrito é verdade para você. Você já decidiu que **não haverá apagamento automático** (os dados ficam enquanto a playlist existir).
+   - Tudo o que está escrito é verdade para você. Você já decidiu que **não haverá apagamento automático** (os dados ficam enquanto a playlist ou a conta existirem).
+   - O texto agora descreve também a **conta (opcional)** e os **convites**: o que se guarda, por quanto tempo e como apagar (`/privacidade#apagar`). Leia essas duas seções com atenção: o “para quem” que quem cria escreve num convite pode ser o nome de outra pessoa, e quem cria vê o nome da conta que abriu cada convite.
 4. Troque o idioma em **Idioma**, no rodapé da página e leia as três versões.
 5. Me diga o que quer mudar, frase por frase. Eu altero o texto e a data de atualização da página.
 
@@ -347,6 +349,18 @@ Me diga quem será, para eu fechar esse ponto.
 
 ---
 
+## 9. Contas e convites (M9, T134)
+
+Isto só vale se você quiser oferecer **entrar com uma conta** (Google, Facebook ou e-mail e senha). Sem isso o Sereno funciona como sempre, e as playlists só para convidados também.
+
+**Faça depois de escolher o endereço definitivo** (o domínio): os endereços de volta do Google e do Facebook e os links dos e-mails ficam presos a ele.
+
+O passo a passo, com os cliques de cada serviço, está em [12 · seção 14](implementacao/12-contas-e-convites.md#14-o-que-só-a-pessoa-faz): Google (14.1), Facebook (14.2), servidor de e-mail (14.3) e como conferir (14.4). As variáveis que você vai pôr na Vercel estão em [self-hosting.md](self-hosting.md#variáveis-de-ambiente). Lembre de fazer um novo deploy depois de cada uma.
+
+Quando terminar, abra `https://SEU-ENDERECO/privacidade#apagar` (o Facebook pede esse endereço como instruções de exclusão de dados) e me diga o que viu em 14.4, principalmente o convite aberto dentro do WhatsApp.
+
+---
+
 ## Resumo do que me mandar
 
 - [ ] O endereço do site, quando estiver no ar (passos 1 e 2)
@@ -356,5 +370,6 @@ Me diga quem será, para eu fechar esse ponto.
 - [ ] O que viu no leitor de feed (passo 6)
 - [ ] A tabela dos celulares e o bloco de dados de cada aparelho (passo 7)
 - [ ] Quem modera (passo 8)
+- [ ] O resultado de 14.4: contas, convite no WhatsApp e no navegador do celular (passo 9)
 
-**Nunca me mande** o `CRON_SECRET`, o `ADMIN_TOKEN`, a senha do backup nem o `DATABASE_URL`.
+**Nunca me mande** o `CRON_SECRET`, o `ADMIN_TOKEN`, a senha do backup, o `DATABASE_URL`, as chaves secretas do Google e do Facebook nem a `SMTP_URL`.

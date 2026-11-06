@@ -91,8 +91,12 @@ A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compos
 | `ALLOW_SHORT_DAYS`    | `0`                                                       | `1` deixa criar playlists em que o "dia" dura de 1 a 1440 minutos. É para demonstração (veja abaixo)                                             |
 | `REPLIES_DISABLED`    | `0`                                                       | `1` bloqueia em toda a instância as respostas ao bilhete, que quem cria pode ligar por playlist (vêm desligadas). Útil se você não quer moderar texto de ouvinte |
 | `SPOTIFY_OG_METADATA` | `1`                                                       | `0` impede que o servidor leia a página pública do Spotify para descobrir o artista de uma faixa                                                 |
+| `SMTP_URL`, `MAIL_FROM` | vazios = sem cadastro por e-mail e senha | Servidor de e-mail (`smtps://usuario:senha@servidor:465`) e remetente (`Sereno <no-reply@seudominio.com>`). **As duas juntas, ou nenhuma** |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | vazios = sem Google | Entrar com o Google. As duas juntas, ou nenhuma. Passo a passo em [12 · 14.1](implementacao/12-contas-e-convites.md#141-google-cerca-de-15-minutos) |
+| `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` | vazios = sem Facebook | Entrar com o Facebook. As duas juntas, ou nenhuma. Passo a passo em [12 · 14.2](implementacao/12-contas-e-convites.md#142-facebook-cerca-de-30-minutos-pode-pedir-verificação) |
+| `CREATE_REQUIRES_ACCOUNT` | `0` | `1` só deixa criar playlist quem está logado. Precisa de ao menos uma forma de entrar acima: sem nenhuma, ninguém consegue criar |
 
-**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL`, `ALLOW_SHORT_DAYS` e `REPLIES_DISABLED`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
+**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL`, `ALLOW_SHORT_DAYS`, `REPLIES_DISABLED`, `SMTP_URL`, `MAIL_FROM`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` e `CREATE_REQUIRES_ACCOUNT`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
 
 ---
 
@@ -173,13 +177,22 @@ Quando dá certo, o `curl` não imprime nada (a resposta é 204, sem corpo); a p
 
 Em uma máquina de desenvolvimento, o mesmo arquivo funciona com `ALLOW_SHORT_DAYS=1 pnpm seed:json scripts/examples/demo.json`.
 
+### Contas e convites (opcionais)
+
+**Nada disto é preciso para criar, publicar, ouvir e convidar**: sem nenhuma das variáveis acima o Sereno funciona como sempre, só que sem contas. Cada forma de entrar (e-mail e senha, Google, Facebook) só aparece na tela de entrar quando a instância a configura; as playlists só para convidados e os convites funcionam com ou sem conta.
+
+- **Escolha o endereço definitivo antes.** Os endereços de volta do Google e do Facebook e os links dos e-mails usam o `PUBLIC_URL`; trocar de domínio depois exige refazer a configuração deles e derruba as sessões de todo mundo.
+- **Os passos em cada serviço** (Google, Facebook, SMTP) estão em [12 · seção 14](implementacao/12-contas-e-convites.md#14-o-que-só-a-pessoa-faz). Nunca ponha as chaves secretas nem a `SMTP_URL` em lugar público.
+- **`SERENO_FAKE_MAIL` e `SERENO_FAKE_OAUTH` são só para desenvolvimento e testes** e não fazem nada em produção.
+- **A página `/privacidade`** descreve a conta e os convites. Ela diz que a conta é opcional e vale para a sua instância com ou sem as variáveis acima: confira o texto com `OPERATOR_NAME` e `CONTACT_EMAIL` preenchidos antes de divulgar.
+
 ---
 
 ## Segurança da instância
 
 - **Sempre atrás de HTTPS e de um proxy que reescreve `X-Forwarded-For`.** O Caddy do caminho A e a Vercel fazem isso. Se você colocar o app direto na internet, qualquer pessoa escolhe o próprio IP e foge dos limites de uso.
 - O `ADMIN_TOKEN` viaja na barra de endereços de `/admin`. Se você pôs outro proxy na frente que registra os endereços, o token ficará no registro dele: troque-o se isso for um problema.
-- O servidor só fala com `www.youtube.com`, `open.spotify.com`, `spotify.link` e com os serviços de push dos navegadores. Não há outros destinos.
+- O servidor só fala com `www.youtube.com`, `open.spotify.com`, `spotify.link` e com os serviços de push dos navegadores. Se você liga as contas, fala também com o servidor de e-mail que configurou e, para entrar, com o Google (`accounts.google.com`, `oauth2.googleapis.com`, `openidconnect.googleapis.com`) e o Facebook (`www.facebook.com`, `graph.facebook.com`). Não há outros destinos.
 - Nada que revele uma faixa ainda fechada sai do servidor antes da hora. Isso é parte do produto, e há testes que o garantem (`pnpm test:e2e`).
 
 ---

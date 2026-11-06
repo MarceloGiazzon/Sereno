@@ -15,10 +15,21 @@ export type PrivacyOperator = {
 
 const EMAIL_SHAPE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
-const SECTIONS: readonly { id: string; title: MessageKey; items: readonly MessageKey[] }[] = [
+/** As seções de lista: uma frase de abertura, os itens e, se houver, uma frase de fecho. A ordem é a da página. */
+type Section = {
+  id: string;
+  title: MessageKey;
+  intro: MessageKey;
+  items: readonly MessageKey[];
+  outro?: MessageKey;
+};
+
+/** O que fica guardado: no servidor, na conta (opcional), nos convites e no aparelho. */
+const STORED: readonly Section[] = [
   {
     id: "server",
     title: "privacy.server.title",
+    intro: "privacy.server.intro",
     items: [
       "privacy.server.playlist",
       "privacy.server.editLink",
@@ -27,15 +38,45 @@ const SECTIONS: readonly { id: string; title: MessageKey; items: readonly Messag
       "privacy.server.reports",
       "privacy.server.replies",
     ],
+    outro: "privacy.server.never",
+  },
+  {
+    id: "account",
+    title: "privacy.account.title",
+    intro: "privacy.account.intro",
+    items: [
+      "privacy.account.data",
+      "privacy.account.password",
+      "privacy.account.providers",
+      "privacy.account.sessions",
+      "privacy.account.mail",
+      "privacy.account.playlists",
+    ],
+  },
+  {
+    id: "invites",
+    title: "privacy.invites.title",
+    intro: "privacy.invites.intro",
+    items: [
+      "privacy.invites.what",
+      "privacy.invites.seen",
+      "privacy.invites.device",
+      "privacy.invites.listener",
+      "privacy.invites.revoke",
+    ],
   },
   {
     id: "device",
     title: "privacy.device.title",
+    intro: "privacy.device.intro",
     items: [
       "privacy.device.listenerCookie",
+      "privacy.device.inviteCookie",
+      "privacy.device.sessionCookie",
       "privacy.device.localeCookie",
       "privacy.device.storage",
     ],
+    outro: "privacy.device.clear",
   },
 ];
 
@@ -78,7 +119,7 @@ function ContactLine({ sentence, email }: { sentence: string; email: string }) {
   );
 }
 
-/** `/privacidade`: o que o servidor e o aparelho guardam, com quem se fala e por quanto tempo. */
+/** `/privacidade`: o que o servidor, a conta, os convites e o aparelho guardam, com quem se fala e por quanto tempo. */
 export function PrivacyScreen({
   t,
   operator,
@@ -118,19 +159,15 @@ export function PrivacyScreen({
           </p>
         </Block>
 
-        {SECTIONS.map(({ id, title, items }) => (
+        {STORED.map(({ id, title, intro, items, outro }) => (
           <Block key={id} id={id} title={t(title)}>
-            {id === "server" ? (
-              <p>{t("privacy.server.intro")}</p>
-            ) : (
-              <p>{t("privacy.device.intro")}</p>
-            )}
+            <p>{t(intro)}</p>
             <ul className="stack" style={{ ...stackGap(2), ...list }}>
               {items.map((key) => (
                 <li key={key}>{t(key)}</li>
               ))}
             </ul>
-            <p>{t(id === "server" ? "privacy.server.never" : "privacy.device.clear")}</p>
+            {outro ? <p>{t(outro)}</p> : null}
           </Block>
         ))}
 
@@ -139,6 +176,8 @@ export function PrivacyScreen({
             <li>{t("privacy.third.covers")}</li>
             <li>{t("privacy.third.lookup")}</li>
             <li>{t("privacy.third.push")}</li>
+            <li>{t("privacy.third.login")}</li>
+            <li>{t("privacy.third.mail")}</li>
             <li>{t("privacy.third.links")}</li>
             <li>{t(operator.onVercel ? "privacy.third.hostVercel" : "privacy.third.host")}</li>
           </ul>
@@ -148,6 +187,7 @@ export function PrivacyScreen({
           <ul className="stack" style={{ ...stackGap(2), ...list }}>
             <li>{t("privacy.time.keep")}</li>
             <li>{t("privacy.time.delete")}</li>
+            <li>{t("privacy.time.account")}</li>
             <li>{t("privacy.time.moderation")}</li>
             <li>{t("privacy.time.backups")}</li>
           </ul>
@@ -162,6 +202,7 @@ export function PrivacyScreen({
         <Block id="apagar" anchor="apagar" title={t("privacy.delete.title")}>
           <ul className="stack" style={{ ...stackGap(2), ...list }}>
             <li>{t("privacy.delete.playlist")}</li>
+            <li>{t("privacy.delete.invites")}</li>
             <li>{t("privacy.delete.account")}</li>
             <li>{t("privacy.delete.facebook")}</li>
             <li>{t("privacy.delete.request")}</li>

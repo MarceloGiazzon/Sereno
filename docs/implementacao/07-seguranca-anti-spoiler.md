@@ -205,3 +205,18 @@ Também:
 - [x] Os `fetch` do servidor só vão para os hosts permitidos.
 - [x] O service worker não tem handler de `fetch`.
 - [x] Os testes E2E de vazamento passam.
+
+## Checklist do M9: contas e convites (T132; a T133 marca item a item)
+
+As regras do M9 estão em [12 · seção 7](12-contas-e-convites.md#7-segurança) e se somam às de cima. Cada item abaixo é verificado na T133 e o resultado vai na nota do PROGRESSO.
+
+- [ ] Nenhuma rota de conta registra e-mail, senha ou token em `console.*`.
+- [ ] `safeNextPath` em todo `next` que vem do cliente (login, cadastro, verificação, OAuth e convite).
+- [ ] Cada superfície do ouvinte tem um teste "sem acesso, nada sai" para playlist só para convidados (página, `GET /api/p/:slug`, bilhete, `start`, `.ics`, feed, encarte, OG, metadados, push, resposta e denúncia).
+- [ ] O cabeçalho recebe só `{ displayName }`: nunca o `User`, o e-mail, o id ou a sessão.
+- [ ] Desligar o último método de entrada é recusado (409 `LOCKED`, `error.lastLoginMethod`).
+- [ ] `SERENO_FAKE_MAIL` e `SERENO_FAKE_OAUTH` não fazem nada com `NODE_ENV=production` (teste em `env.test.ts`).
+- [ ] Só o `POST` gasta um convite ou um token de e-mail; o `GET` de `/c/<código>`, `/verificar-email` e `/redefinir-senha` só lê.
+- [ ] O token do aparelho (`sereno_i_<slug>`), o da sessão e os de e-mail ficam no banco só como `sha256`; o único código em texto é o do convite (D11), e só quem cria o vê.
+- [ ] `/c/`, `/verificar-email`, `/redefinir-senha`, `/entrar`, `/criar-conta` e `/conta` saem com `Referrer-Policy: no-referrer`, `noindex` e `Cache-Control: private, no-store`.
+- [ ] A `ListenerView` não mudou de forma, e o `<title>` e a imagem de compartilhamento de uma playlist só para convidados são genéricos até para quem tem acesso.

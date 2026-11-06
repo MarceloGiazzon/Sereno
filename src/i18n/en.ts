@@ -505,7 +505,7 @@ export const messages: Dictionary = {
   "privacy.title": "Privacy",
   "privacy.eyebrow": "What is kept",
   "privacy.lead":
-    "Sereno has no accounts, ads or usage statistics. This page says what is still kept, where and for how long.",
+    "Sereno has no ads or usage statistics. This page says what is kept, where and for how long, with or without an account.",
   "privacy.updated": "Updated on {date}.",
   "privacy.who.title": "Who is responsible for this instance",
   "privacy.who.named":
@@ -523,23 +523,55 @@ export const messages: Dictionary = {
   "privacy.server.listener":
     "Of people listening in present mode: an anonymous code per browser (also just the fingerprint) and the time they started. No name, email or IP.",
   "privacy.server.push":
-    "Of people who turn on notifications: the address of the browser's notification service, the keys it provides and the interface language. It exists only if the person turns it on, and goes away when they turn it off.",
+    "Of people who turn on notifications: the address of the browser's notification service, the keys it provides, the interface language and, on a playlist with invitations, the invitation the notification was requested through. It exists only if the person turns it on, and goes away when they turn it off (or when the invitation is revoked).",
   "privacy.server.reports":
     "Of reports: the reason and the optional text the person wrote. They do not keep who reported.",
   "privacy.server.replies":
     "Of replies to the notes, when the creator turns them on: only the text and the time. No name nor anything that says who wrote it. Only whoever has the edit link reads them, and can delete one or all.",
   "privacy.server.never":
-    "There is no account, email, phone number, or advertising or statistics cookie. The IP is read on the spot, in memory only, to limit abuse, and does not go to the database. The hosting provider may log requests (see below).",
+    "There is no phone number, or advertising or statistics cookie. The IP is read on the spot, in memory only, to limit abuse, and does not go to the database. The hosting provider may log requests (see below). Accounts and invitations have their own sections, next.",
+  "privacy.account.title": "Account (optional)",
+  "privacy.account.intro":
+    "An account exists only if the instance offers signing in with Google, Facebook or email and password, and only if you create one. Creating, publishing, listening and inviting all work without it. With an account, this is kept:",
+  "privacy.account.data":
+    "Your name, your email (which may be missing, if you signed in with Facebook), the language of the emails and, to slow down anyone trying to guess the password, a count of wrong passwords in a row and until when the account is locked.",
+  "privacy.account.password":
+    "The password is never kept: only an irreversible fingerprint of it. Whoever forgets it cannot get it back, and neither can the operator: they set a new one by email.",
+  "privacy.account.providers":
+    "If you sign in with Google or Facebook: the identifier they send and the email they report (only to show it in Account). The profile picture is not kept.",
+  "privacy.account.sessions":
+    "One session for each device you signed in on: the code's fingerprint, when it started, when it was last used and when it expires (30 days without use, and never more than a year). No IP and no device model.",
+  "privacy.account.mail":
+    "Emails go out only because of something you did: confirming the address, creating a new password, or warning that your email already has an account. No news, no promotions. They go through the email service the operator set up (see “Other services”).",
+  "privacy.account.playlists":
+    "Playlists you create while signed in are tied to the account, so they appear in “My playlists” and open without the edit link. Listeners see nothing of your account: your name only appears to you, in the header.",
+  "privacy.invites.title": "Invitations",
+  "privacy.invites.intro":
+    "A creator can make a playlist invitation-only. Each invitation is a single-use link, and this is kept:",
+  "privacy.invites.what":
+    "The invitation's code, the “for whom” the creator wrote (which can be someone else's name), whether it has been opened and when.",
+  "privacy.invites.seen":
+    "If the invitation was opened with an account, the server ties it to that account, and the creator sees the account's name next to the invitation. Opened without an account, it just shows as opened. Listeners see none of this.",
+  "privacy.invites.device":
+    "On the device that opened it, there is one cookie per playlist with the device's code (on the server, only its fingerprint). It lasts one year.",
+  "privacy.invites.listener":
+    "In present mode, the invitation also keeps your listener (the day you started), so you can carry on where you left off on another device.",
+  "privacy.invites.revoke":
+    "The creator can revoke an invitation whenever they want: whoever held it loses access and notifications. Deleting the playlist takes the invitations with it.",
   "privacy.device.title": "What stays on your device",
   "privacy.device.intro":
     "All of this exists only so the app works. That is why there is no cookie banner.",
   "privacy.device.listenerCookie":
     "One cookie for each playlist you started, with the anonymous code for present mode. It lasts one year.",
+  "privacy.device.inviteCookie":
+    "One cookie for each invitation opened on this device, with the device's code. It lasts one year.",
+  "privacy.device.sessionCookie":
+    "If you signed in to an account, one cookie with the session code. It goes away when you sign out or when the session expires. When signing in with Google or Facebook, another cookie, for 10 minutes, confirms that the return is the one you asked for.",
   "privacy.device.localeCookie": "One cookie with the language you picked. It lasts one year.",
   "privacy.device.storage":
-    "In the browser's storage: the theme, which tracks you have opened, the app you prefer to open links in and, for creators, the “My playlists” list with the edit links.",
+    "In the browser's storage: the theme, which tracks you have opened, the app you prefer to open links in, the invitations you opened without an account (the “Received on this device” list) and, for creators, the “My playlists” list with the edit links.",
   "privacy.device.clear":
-    "Clearing the site's data in the browser removes all of this. Whoever erases the edit links without keeping a copy loses access to their playlists.",
+    "Clearing the site's data in the browser removes all of this. Whoever erases the edit links without keeping a copy loses access to their playlists. The same goes for invitations opened without an account; with an account, they stay in it.",
   "privacy.third.title": "Other services",
   "privacy.third.covers":
     "Covers are images from YouTube's and Spotify's servers. Your browser asks them directly, and they see your IP and your device; Sereno asks the browser not to say which page it came from. A cover is requested only after its track is released.",
@@ -547,6 +579,10 @@ export const messages: Dictionary = {
     "When a creator pastes a link, the server asks YouTube and Spotify (title, artist and cover) and later checks from time to time that the link still opens. Those services see the server's address, not the creator's.",
   "privacy.third.push":
     "Notifications go through the browser's notification service (Google, Mozilla or Apple). The content is encrypted, but the service learns that a notification was sent and when.",
+  "privacy.third.login":
+    "Signing in with Google or Facebook (only on instances that offer it) takes you to their site, which sees your visit; they send back the identifier, the name and the email. Each service's own policy applies.",
+  "privacy.third.mail":
+    "The account's email goes out through the mail server the operator chose, which learns the address and that a message was sent.",
   "privacy.third.links":
     "The “Open in YouTube” and “Open in Spotify” buttons take you out of Sereno, and each service's own policy applies.",
   "privacy.third.host":
@@ -554,9 +590,12 @@ export const messages: Dictionary = {
   "privacy.third.hostVercel":
     "This instance runs on Vercel, with the database on Neon, in the United States. Both may log requests under their own policies.",
   "privacy.time.title": "For how long",
-  "privacy.time.keep": "There is no automatic deletion: data stays as long as the playlist exists.",
+  "privacy.time.keep":
+    "There is no automatic deletion: data stays as long as the playlist or the account exists.",
   "privacy.time.delete":
-    "Whoever created the playlist can delete it at any time in the editor, and everything goes at once: tracks, notes, lyrics, replies, records of listeners and notifications.",
+    "Whoever created the playlist can delete it at any time in the editor, and everything goes at once: tracks, notes, lyrics, replies, invitations, records of listeners and notifications.",
+  "privacy.time.account":
+    "The account stays until you delete it. Only sessions expire on their own: 30 days without use, and never more than a year.",
   "privacy.time.moderation":
     "The operator can remove a reported playlist. It stops opening for listeners, but the content stays stored for its creator to see.",
   "privacy.time.backups":
@@ -565,7 +604,7 @@ export const messages: Dictionary = {
   "privacy.rights.body":
     "Under Brazil's General Data Protection Law (Law 13.709/2018), you can ask the operator to confirm that data about you exists, and to give you access to it, correct it and delete it.",
   "privacy.rights.how":
-    "Since there are no accounts, the operator can only find what is yours if you give the playlist's address. Creators can delete on their own in the editor. A listener record is anonymous and cannot be tied to a person. Listeners turn off notifications with the playlist's button and clear the site's data in the browser.",
+    "Whoever has an account sees and corrects the name, email and password on the Account screen, and deletes it there. Without an account, the operator can only find what is yours if you give the playlist's address. Creators can delete on their own in the editor. A listener record has no name; it is tied to an account only if the person opened an invitation while signed in. Listeners turn off notifications with the playlist's button and clear the site's data in the browser.",
   "mail.verify.subject": "Confirm your email on Sereno",
   "mail.verify.intro": "To finish creating your Sereno account, confirm that this email is yours.",
   "mail.verify.button": "Confirm my email",
@@ -682,6 +721,8 @@ export const messages: Dictionary = {
   "privacy.delete.title": "How to delete your data",
   "privacy.delete.playlist":
     "Playlists: whoever created it deletes the playlist in the editor, under “More options”, and the tracks, notes, replies and records of listeners go with it.",
+  "privacy.delete.invites":
+    "Invitations: the creator revokes one in the editor, or deletes the playlist, and the invitations go with it. Whoever opened one and wants out asks the creator to revoke it, or writes to the operator.",
   "privacy.delete.account":
     "Account: when the instance has accounts, “Delete account”, on the Account screen, removes your name, email, password, the links to Google and Facebook and your sessions, and asks whether the playlists you created go too.",
   "privacy.delete.facebook":

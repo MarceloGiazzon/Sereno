@@ -490,6 +490,19 @@ O plano completo está em [12 · seção 9.2](12-contas-e-convites.md#92-conta-e
 - **Trava.** 10 senhas erradas seguidas travam a conta por 15 minutos, **mesmo para a senha certa**; a trava vale entre réplicas porque está no banco. O contador zera num acerto e ao travar.
 - **Mesmo erro, mesmo tempo.** E-mail que não existe, e-mail sem forma de e-mail, conta que só entra por Google ou Facebook e senha errada dão o mesmo `401 INVALID_CREDENTIALS`, e as quatro gastam o tempo de uma conferência de senha.
 
+### Google e Facebook: `/api/auth/:provider/*` (T121 e T122)
+
+`:provider` é `google` ou `facebook`; outro valor, ou um provedor que a instância não configurou (`AUTH_<PROVEDOR>_ID` e `_SECRET`), dá **404**. São rotas `GET` de navegação: a pessoa nunca vê JSON, e todo problema volta como um redirecionamento.
+
+| Rota | Entrada | Saída |
+|---|---|---|
+| `GET /api/auth/:provider/start` | query `mode=login` (padrão) ou `link`, `next?` (passa por `safeNextPath`) | **302** ao provedor + cookie `sereno_oauth` (`HttpOnly`, `SameSite=Lax`, `Path=/api/auth`, 10 minutos) com `state`, `verifier` (PKCE, S256), provedor, modo e `next`. `mode=link` (“Ligar” em Conta) exige a sessão; sem ela, vai a `/entrar`. 30 por hora por IP |
+| `GET /api/auth/:provider/callback` | query `code` e `state` (ou `error`) | **302** a `next` (modo `login`: abre uma sessão **nova** e anexa à conta os convites e playlists do aparelho; modo `link`: volta a `/conta`) ou a `/entrar?erro=<código>`. **Sempre** apaga o cookie `sereno_oauth` |
+
+- O `state` do cookie é comparado em tempo constante com o da URL; sem cookie ou diferente é erro. O `verifier` nunca sai do servidor.
+- As regras de quem entra (conta nova, e-mail de conta existente, identidade já ligada a outra conta) estão em [12 · 8.4](12-contas-e-convites.md#84-google-e-facebook). Nenhum erro de log leva o código, o token ou o perfil.
+- **Só em dev e testes** (`SERENO_FAKE_OAUTH=1`, ignorada em produção; senão **404**): `GET /api/auth/fake/authorize` e `GET /api/auth/fake/approve` fazem o papel do provedor, sem internet. O `approve` volta sempre ao `callback` **da própria instância**, nunca a um endereço do pedido.
+
 ### Minha conta: `/api/me/*` (T123 e T125)
 
 Toda rota daqui exige a sessão (**401 `UNAUTHENTICATED`** sem ela) e funciona mesmo que a instância tenha desligado as formas de entrar depois. As que mudam algo recusam pedido de outro site (`403`) e só aceitam JSON. Resposta sempre com `Cache-Control: private, no-store`. O plano, com os tipos, está em [12 · seção 9.2](12-contas-e-convites.md#92-conta-e-autenticação).

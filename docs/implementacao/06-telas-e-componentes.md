@@ -318,6 +318,14 @@ Arquivo: `src/app/e/[token]/page.tsx` (Server) busca a `EditorView` e renderiza 
 - **`/conta` · Minhas playlists (T125):** a mesma `OwnedList` com todas as da conta (até 200), o botão "Nova playlist" (leva a `/nova`; criar logado já grava a conta como dona) e, só no navegador, o cartão **"Trazer N playlists deste aparelho"** (`AttachLocal`): as de `sereno-mine` que a conta ainda não tem, mandadas a `POST /api/me/playlists/attach`. Diz quantas foram e, se sobraram, que "ficam só neste aparelho"; o cartão não volta com o que já foi mandado nesta visita.
 - `AppFooter`.
 
+## Tela de privacidade: `/privacidade`
+
+- `PrivacyScreen` (servidor): `AppHeader`, `.eyebrow`, `h1.display`, o parágrafo de abertura e a data (`PRIVACY_UPDATED`, que **muda junto com o texto**), depois **nove seções**, nesta ordem: **Quem responde** (o nome e o contato vêm de `OPERATOR_NAME` e `CONTACT_EMAIL`; o e-mail só vira `mailto:` se tiver forma de e-mail), **O que fica no servidor**, **Conta (opcional)**, **Convites**, **O que fica no seu aparelho**, **Outros serviços**, **Por quanto tempo**, **Seus direitos** e **Como apagar seus dados** (`#apagar`).
+- As quatro primeiras de “o que fica guardado” são a mesma estrutura (`STORED`: frase de abertura, lista e, se houver, uma frase de fecho); o resto é lista simples.
+- **M9 (T132):** a **conta** diz que é opcional (só existe se a instância oferece entrar e se a pessoa cria uma; criar, publicar, ouvir e convidar funcionam sem ela) e o que guarda (nome, e-mail, hash da senha, ids do Google e do Facebook sem foto, sessões sem IP, e-mails só por ação da pessoa, playlists ligadas à conta). Os **convites** dizem que o “para quem” de quem cria pode ser o nome de outra pessoa, que quem cria vê o nome da conta que abriu, o cookie do aparelho e que o convite guarda o ouvinte do modo presente. A página vale **com ou sem** as formas de entrar configuradas: ela não esconde a conta quando `authEnabled` é falso, porque uma conta criada antes continua existindo.
+- **`#apagar`** (T122): âncora única na seção, que o Facebook pede como “instruções de exclusão de dados”. Cinco itens: playlist, convites, conta, Facebook e pedido ao operador.
+- Todo o texto passa por `t()` (`privacy.*`, nas três línguas). Rascunho meu, **não é parecer jurídico** (R-15).
+
 ---
 
 ## Acessibilidade (verifique em cada tela)
