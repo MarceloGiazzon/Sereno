@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-031 · Duas vulnerabilidades conhecidas em dependências transitivas de `@vercel/queue`
+
+- **Tarefa:** revisão pós-M9 (`pnpm audit --prod`, 2026-11-06)
+- **Contexto:** (1) `zod` 4.1.11 (alta, “pode esgotar a memória validando coleções grandes”), que entra por `@vercel/queue > @vercel/oidc > @vercel/cli-config`; o `zod` do app é o 4.6.7, já corrigido. (2) `minimatch` 10.2.6 (moderada, negação de serviço por amplificação de `globparts`), por `@vercel/queue`; a correção é a 11. Os dois ficam dentro do SDK da fila da Vercel (configuração do token OIDC e padrões internos), que nunca recebe texto de uma pessoa. A `@vercel/queue@0.11.0` (a mais nova) mantém `minimatch ^10` e `@vercel/oidc ^3`, então subir a versão não resolve.
+- **Dúvida:** vale forçar versões novas (`pnpm.overrides`)?
+- **Opções:** (a) deixar como está até a Vercel publicar um `@vercel/queue` que dependa das versões corrigidas; (b) `pnpm.overrides` para `zod >=4.6.6` dentro do SDK (mesma versão maior, risco baixo) e deixar a `minimatch` (a 11 muda de versão maior); (c) trocar a fila por outro mecanismo, o que não vale por isso.
+- **Minha sugestão:** (a), e rodar `pnpm audit --prod` de novo a cada atualização. Fica com você porque mexe no `package.json` e no lockfile.
+- **Status:** aberta. Nada foi alterado.
+
 ### D-030 · Um erro do banco dentro de uma página vai para o log do Next com os valores da consulta
 
 - **Tarefa:** T133 (revisão de segurança do M9, item 1 do checklist)
