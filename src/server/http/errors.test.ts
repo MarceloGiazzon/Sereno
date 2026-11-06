@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   HttpError,
+  describeError,
   forbidden,
   gone,
   handle,
@@ -202,7 +203,9 @@ describe("handle", () => {
     expect(text).toBe('{"error":{"code":"INTERNAL","message":"Erro interno."}}');
     expect(text).not.toContain("hunter2");
     expect(text).not.toContain("stack");
-    expect(spy).toHaveBeenCalledWith(secret);
+    // O erro inteiro não vai para o log (ele pode trazer os valores da consulta): só o resumo.
+    expect(spy).not.toHaveBeenCalledWith(secret);
+    expect(spy).toHaveBeenCalledWith("erro inesperado", describeError(secret));
   });
 
   it("até um valor que não é Error é tratado", async () => {
@@ -211,5 +214,104 @@ describe("handle", () => {
       throw "texto solto";
     })();
     expect(response.status).toBe(500);
+  });
+});
+
+// O erro do Drizzle repete os valores da consulta na `message`, no `stack` e em `params`; o do Postgres, no `detail`.
+// Numa rota de conta eles são o e-mail, o hash da senha, o rótulo de um convite ou o código dele (checklist do M9).
+const SECRETS = [
+  "alvo@exemplo.com",
+  "scrypt$HASH_SECRETO",
+  "CODIGO_DO_CONVITE_EM_TEXTO",
+  "ROTULO_PESSOAL",
+];
+
+function queryError(): Error {
+  const driver = Object.assign(
+    new Error('duplicate key value violates unique constraint "users_email_uq"'),
+    {
+      name: "PostgresError",
+      code: "23505",
+      constraint_name: "users_email_uq",
+      detail: "Key (email)=(alvo@exemplo.com) already exists.",
+    },
+  );
+  const sql = 'insert into "users" ("email", "password_hash") values ($1, $2)';
+  const params = [
+    "alvo@exemplo.com",
+    "scrypt$HASH_SECRETO",
+    "CODIGO_DO_CONVITE_EM_TEXTO",
+    "ROTULO_PESSOAL",
+  ];
+  const wrapped = Object.assign(new Error(`Failed query: ${sql}\nparams: ${params.join(",")}`), {
+    query: sql,
+    params,
+    cause: driver,
+  });
+  wrapped.stack = `Error: Failed query: ${sql}\nparams: ${params.join(",")}\n    at queryWithCache (session.js:41:15)\n    at process (task_queues:104:5)`;
+  return wrapped;
+}
+
+describe("describeError", () => {
+  it("não deixa nenhum valor da consulta, nem na mensagem, nem no stack, nem no detail do Postgres", () => {
+    const text = JSON.stringify(describeError(queryError()));
+    for (const secret of SECRETS) expect(text, secret).not.toContain(secret);
+    expect(text).not.toContain("params");
+    expect(text).not.toContain("detail");
+  });
+
+  it("guarda o que ajuda a achar o defeito: a consulta com $1, o código e a restrição do Postgres, e onde foi", () => {
+    expect(describeError(queryError())).toEqual({
+      name: "Error",
+      message: 'Failed query: insert into "users" ("email", "password_hash") values ($1, $2)',
+      at: ["at queryWithCache (session.js:41:15)", "at process (task_queues:104:5)"],
+      cause: {
+        name: "PostgresError",
+        message: 'duplicate key value violates unique constraint "users_email_uq"',
+        code: "23505",
+        constraint: "users_email_uq",
+        at: expect.any(Array),
+      },
+    });
+  });
+
+  it("só a primeira linha da mensagem, cortada em 300 caracteres, e no máximo 6 linhas do stack", () => {
+    const err = new Error(`${"x".repeat(400)}\nsegunda linha com segredo`);
+    err.stack = `Error: x\n${Array.from({ length: 10 }, (_, i) => `    at f${i} (a.js:1:1)`).join("\n")}`;
+    const summary = describeError(err);
+    expect(summary.message).toHaveLength(300);
+    expect(JSON.stringify(summary)).not.toContain("segredo");
+    expect(summary.at).toHaveLength(6);
+  });
+
+  it("segue as causas até 3 níveis e não se perde numa causa que aponta para si mesma", () => {
+    const loop = new Error("volta");
+    loop.cause = loop;
+    let depth = 0;
+    for (let cause = describeError(loop).cause; cause; cause = cause.cause) depth += 1;
+    expect(depth).toBe(3);
+  });
+
+  it("um valor que não é Error vira só o tipo: o texto solto pode trazer um segredo", () => {
+    expect(describeError("senha=hunter2")).toEqual({
+      name: "non-error:string",
+      message: "",
+      at: [],
+    });
+    expect(describeError(undefined).name).toBe("non-error:undefined");
+  });
+
+  it("handle() registra o resumo e não o erro do banco inteiro", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = queryError();
+    const response = await handle(async () => {
+      throw failing;
+    })();
+    expect(response.status).toBe(500);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalledWith(failing);
+    const logged = JSON.stringify(spy.mock.calls);
+    for (const secret of SECRETS) expect(logged, secret).not.toContain(secret);
+    expect(logged).toContain("users_email_uq");
   });
 });

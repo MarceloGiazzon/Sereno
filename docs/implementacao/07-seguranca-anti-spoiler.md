@@ -206,17 +206,17 @@ Também:
 - [x] O service worker não tem handler de `fetch`.
 - [x] Os testes E2E de vazamento passam.
 
-## Checklist do M9: contas e convites (T132; a T133 marca item a item)
+## Checklist do M9: contas e convites (T132; marcado na T133, 2026-11-06)
 
-As regras do M9 estão em [12 · seção 7](12-contas-e-convites.md#7-segurança) e se somam às de cima. Cada item abaixo é verificado na T133 e o resultado vai na nota do PROGRESSO.
+As regras do M9 estão em [12 · seção 7](12-contas-e-convites.md#7-segurança) e se somam às de cima. Cada item foi verificado na T133, com a evidência ao lado. As varreduras de código estão em `src/security-checklist.test.ts`.
 
-- [ ] Nenhuma rota de conta registra e-mail, senha ou token em `console.*`.
-- [ ] `safeNextPath` em todo `next` que vem do cliente (login, cadastro, verificação, OAuth e convite).
-- [ ] Cada superfície do ouvinte tem um teste "sem acesso, nada sai" para playlist só para convidados (página, `GET /api/p/:slug`, bilhete, `start`, `.ics`, feed, encarte, OG, metadados, push, resposta e denúncia).
-- [ ] O cabeçalho recebe só `{ displayName }`: nunca o `User`, o e-mail, o id ou a sessão.
-- [ ] Desligar o último método de entrada é recusado (409 `LOCKED`, `error.lastLoginMethod`).
-- [ ] `SERENO_FAKE_MAIL` e `SERENO_FAKE_OAUTH` não fazem nada com `NODE_ENV=production` (teste em `env.test.ts`).
-- [ ] Só o `POST` gasta um convite ou um token de e-mail; o `GET` de `/c/<código>`, `/verificar-email` e `/redefinir-senha` só lê.
-- [ ] O token do aparelho (`sereno_i_<slug>`), o da sessão e os de e-mail ficam no banco só como `sha256`; o único código em texto é o do convite (D11), e só quem cria o vê.
-- [ ] `/c/`, `/verificar-email`, `/redefinir-senha`, `/entrar`, `/criar-conta` e `/conta` saem com `Referrer-Policy: no-referrer`, `noindex` e `Cache-Control: private, no-store`.
-- [ ] A `ListenerView` não mudou de forma, e o `<title>` e a imagem de compartilhamento de uma playlist só para convidados são genéricos até para quem tem acesso.
+- [x] Nenhuma rota de conta registra e-mail, senha ou token em `console.*`. **Achado e corrigido na T133:** nenhuma rota chamava `console.*` com um dado seu, mas o `handle()` registrava o erro inteiro (`console.error(err)`), e o erro do Drizzle repete os **valores da consulta** na `message`, no `stack` e em `params` (reproduzido: o código em texto de um convite e o rótulo apareciam). Agora o `handle()` registra `describeError(err)`: nome, código e restrição do Postgres, a primeira linha da mensagem (a consulta com `$1`) e as linhas `at` do stack. Testes: `http/errors.test.ts`, `http/errors.int.test.ts` (com um erro real do banco) e a varredura (os únicos `console.*` da área de conta registram `{ provider }` e `{ kind }`; nenhum `console.*` recebe um erro cru). **Resíduo, que a varredura não cobre:** um erro lançado dentro de uma **página** (Server Component) é registrado pelo próprio Next com a `message` original, que traz `params`. Ver D-030.
+- [x] `safeNextPath` em todo `next` que vem do cliente (login, cadastro, verificação, OAuth e convite). `entrar`, `criar-conta` e `verificar-email` (páginas), `auth/start` e `auth/callback` (rotas) e o `openSession` e o link do e-mail (serviço) passam por ele; a rota `verify` só repassa o `next` do corpo ao serviço. A varredura lista os leitores de `next` e falha se surgir um novo sem `safeNextPath`. Testes: `core/auth.test.ts`, `accounts.int.test.ts` ("o `next` sai pelo `safeNextPath`").
+- [x] Cada superfície do ouvinte tem um teste "sem acesso, nada sai" para playlist só para convidados. Serviços: `access.int.test.ts` (página, nota, começar, avisos, resposta, denúncia, prévia genérica); rotas: `app/api/access-api.int.test.ts`; todas as portas (página, API, `.ics`, feed, OG, encarte): `e2e/anti-spoiler.spec.ts`. A varredura falha se uma rota ou página nova de `api/p`, de `p` ou `api/reports` não perguntar quem pede (`listenerWhoFrom`) ou usar a prévia genérica; o feed nunca pergunta (D15).
+- [x] O cabeçalho recebe só `{ displayName }`: `app/account-header.int.test.ts` (nenhum outro dado da conta chega ao HTML).
+- [x] Desligar o último método de entrada é recusado (409 `LOCKED`, `error.lastLoginMethod`): `app/api/me-api.int.test.ts` ("com duas identidades e sem senha, desliga uma; a última, não" e "a senha só conta como forma de entrar se a conta tem e-mail").
+- [x] `SERENO_FAKE_MAIL` e `SERENO_FAKE_OAUTH` não fazem nada com `NODE_ENV=production`: `server/env.test.ts`.
+- [x] Só o `POST` gasta um convite ou um token de e-mail: `invites.int.test.ts` ("a página do convite só lê (D9)"), `app/c/[code]/invite-page.int.test.ts` e `app/account-pages.test.ts` ("/verificar-email (D10: abrir o link não gasta nada)").
+- [x] O token do aparelho (`sereno_i_<slug>`), o da sessão e os de e-mail ficam no banco só como `sha256` (`auth/sessions.int.test.ts`, `accounts.int.test.ts`, `invites.int.test.ts`). O único código em texto é o do convite (D11), e só a visão de quem cria o leva (`toEditorInvite`); a página `/c`, a lista Recebidas e a `ListenerView` não.
+- [x] `/c/`, `/verificar-email`, `/redefinir-senha`, `/entrar`, `/criar-conta`, `/esqueci-senha` e `/conta` saem com `Referrer-Policy: no-referrer`, `noindex` e `Cache-Control: private, no-store`, e os prefixos com token ficam fora do log de pedidos: `server/security/next-config.test.ts`.
+- [x] A `ListenerView` não mudou de forma (`server/views/listener.test.ts`), e o `<title>` e a imagem de compartilhamento de uma playlist só para convidados são genéricos até para quem tem acesso (`access.int.test.ts`, `og-image.int.test.ts`).

@@ -27,6 +27,15 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Status:** aberta. A T33 foi feita com as hipóteses de `openTargets` (Android: `intent://`, iPhone: `youtube://`, Brave: `intent://` do pacote); no Chrome emulado os `href` saem como o aceite pede, mas **o que o aparelho faz com eles** só o spike diz. Quando houver resultado, o ajuste fica em `src/core/links/targets.ts` e nos testes dele.
 - **2026-10-31:** a pessoa perguntou se dava para testar com ferramentas de web scraping. Não: um navegador automatizado só confere o `href` que a página gera (já conferido); o que o aparelho faz ao tocar em `intent://` ou `youtube://` depende do sistema e dos apps instalados. Continua com a pessoa.
 
+### D-030 · Um erro do banco dentro de uma página vai para o log do Next com os valores da consulta
+
+- **Tarefa:** T133 (revisão de segurança do M9, item 1 do checklist)
+- **Contexto:** o erro do Drizzle (`DrizzleQueryError`) repete os **valores** da consulta na `message` e no `stack` (`Failed query: … params: a,b`). As rotas passam pelo `handle()`, que desde a T133 registra só um resumo (`describeError`). Uma **página** (Server Component) que lança esse erro é registrada pelo próprio Next, com a `message` original. Páginas que consultam dado de conta: `/c/<código>` (o código do convite, em texto, D11), `/e/<token>` (a impressão digital do token), `/conta` e o cabeçalho de toda página (a impressão digital da sessão, que não serve de cookie). Só acontece quando o banco falha no meio do pedido (queda, tempo esgotado).
+- **Dúvida:** vale tapar também o log das páginas?
+- **Opções:** (a) aceitar: só quem lê o log da hospedagem vê, e quem o lê já tem o banco; (b) um `app/error.tsx` e um `global-error.tsx` não adiantam (o Next registra antes); (c) trocar o `DrizzleQueryError` por um erro sem os valores no cliente do banco (um `Proxy` sobre `db`, que captura e relança), o que mexe em todo acesso ao banco e pede teste próprio; (d) filtrar no dreno de logs da Vercel as linhas com `params:`.
+- **Minha sugestão:** (a) agora e (d) se um dia o log for compartilhado com mais gente. (c) só se a instância for de mais pessoas, porque o custo é alto para um risco pequeno.
+- **Status:** aberta. A T133 seguiu a opção (a) para as páginas.
+
 ### D-029 · Um ouvinte que já tinha cookie antes do convite não é adotado por ele
 
 - **Tarefa:** T131

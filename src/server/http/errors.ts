@@ -88,6 +88,45 @@ export const rateLimited = (retryAfterSec: number) =>
     "Retry-After": String(retryAfterSec),
   });
 
+/** Um erro inesperado como vai para o log: sem os valores da consulta (veja `describeError`). */
+export type ErrorSummary = {
+  name: string;
+  message: string;
+  code?: string;
+  constraint?: string;
+  at: string[];
+  cause?: ErrorSummary;
+};
+
+const MAX_CAUSES = 3;
+
+/**
+ * O que se registra de um erro inesperado. **Nunca o erro inteiro**: o do Drizzle (`DrizzleQueryError`) traz a consulta
+ * com os **valores** (`params`, e a `message` e o `stack` os repetem), e o do Postgres traz o `detail` (`Key (email)=(...)`).
+ * Numa rota de conta isso é o e-mail, o hash da senha, o rótulo de um convite ou o código dele, que fica em texto (D11), e o
+ * log da hospedagem passaria a guardar tudo isso (checklist do M9, 07). Fica o nome, o código e a restrição do Postgres, a
+ * primeira linha da mensagem (a consulta com `$1`, `$2`) e as linhas do stack que apontam para o código, com as causas.
+ */
+export function describeError(err: unknown, depth = 0): ErrorSummary {
+  if (!(err instanceof Error)) return { name: `non-error:${typeof err}`, message: "", at: [] };
+  const fields = err as Error & { code?: unknown; constraint_name?: unknown; constraint?: unknown };
+  const summary: ErrorSummary = {
+    name: err.name,
+    message: err.message.split("\n")[0]!.slice(0, 300),
+    at: (err.stack ?? "")
+      .split("\n")
+      .filter((line) => /^\s+at /.test(line))
+      .slice(0, 6)
+      .map((line) => line.trim()),
+  };
+  if (typeof fields.code === "string") summary.code = fields.code;
+  const constraint = fields.constraint_name ?? fields.constraint;
+  if (typeof constraint === "string") summary.constraint = constraint;
+  if (err.cause !== undefined && depth < MAX_CAUSES)
+    summary.cause = describeError(err.cause, depth + 1);
+  return summary;
+}
+
 /**
  * Envolve um Route Handler: devolve o erro no formato acima, nunca com `stack`, e sempre sem cache.
  * Um `ZodError` (de `schema.parse`) vira `VALIDATION`; qualquer outro erro vira `INTERNAL`.
@@ -107,7 +146,7 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
           { status: err.status, headers: { "Cache-Control": "no-store", ...err.headers } },
         );
       }
-      console.error(err);
+      console.error("erro inesperado", describeError(err));
       return Response.json(
         { error: { code: "INTERNAL", message: createT(locale)("error.internal") } },
         { status: 500, headers: { "Cache-Control": "no-store" } },

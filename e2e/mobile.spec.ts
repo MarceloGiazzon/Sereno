@@ -1,11 +1,21 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { makeAccount, waitHydrated } from "./account-helpers";
 import { ALLOW, MIN_FIELD_FONT, MIN_TARGET, WIDTH, audit, type Failure } from "./mobile-audit";
-import { clockAt, dec, removePlaylist, seedPlaylist, type SeededPlaylist } from "./helpers";
+import {
+  clockAt,
+  dec,
+  removeAccount,
+  removePlaylist,
+  seedPlaylist,
+  type SeededPlaylist,
+} from "./helpers";
 
 // A guarda do celular (T93): cada tela, a 390 px com o dedo (`pointer: coarse`), sem rolagem lateral,
 // com campos de 16 px ou mais e alvos de 44×44 ou mais, no claro e no escuro e, em cinco telas, nas
 // outras duas línguas. Mede a marcação final: o que falhar aqui é um defeito (ou uma exceção
 // justificada em `ALLOW`). As capturas vão para o relatório e não são comparadas.
+// M9 (T133): entrar, criar conta, esqueci a senha, os links de e-mail, a Conta, a página do convite, o portão e a pausa
+// do ouvinte, e o editor com os convites. Os `locales` valem para as telas com mais texto.
 
 test.use({
   viewport: { width: WIDTH, height: 844 },
@@ -47,11 +57,41 @@ const playlistFile = (title: string, over: Record<string, unknown> = {}) => ({
 
 let fixed: SeededPlaylist;
 let present: SeededPlaylist;
+/** Só para convidados, com dois convites: o 1º pendente, o 2º já aberto por outro aparelho. */
+let invited: SeededPlaylist;
+let pending: string;
+let opened: string;
+/** Despublicada (pausada). */
+let paused: SeededPlaylist;
+/** Contas criadas pelas telas que precisam de uma sessão: saem no fim. */
+const accounts: string[] = [];
+
+/** O código de um convite, do endereço `…/c/<código>` que o editor mostra. */
+const codeOf = (url: string) => url.slice(url.lastIndexOf("/") + 1);
 
 test.beforeAll(async ({ request }) => {
   fixed = await seedPlaylist(playlistFile("Celular fixo"));
   present = await seedPlaylist(
     playlistFile("Celular presente", { calendarMode: "per_listener", releaseTime: "00:00" }),
+  );
+  invited = await seedPlaylist(playlistFile("Celular convidados"));
+  const toInvite = await request.patch(`${ORIGIN}/api/edit/${invited.editToken}`, {
+    data: { audience: "invite" },
+  });
+  expect(toInvite.status()).toBe(200);
+  const generated = await request.post(`${ORIGIN}/api/edit/${invited.editToken}/invites`, {
+    data: { labels: ["Ana", "Beto"] },
+  });
+  expect(generated.status()).toBe(201);
+  const urls = ((await generated.json()) as { invites: { items: { url: string }[] } }).invites
+    .items;
+  pending = codeOf(urls[0]!.url);
+  opened = codeOf(urls[1]!.url);
+  // O 2º convite é aberto por um aparelho sem cookie nenhum (o do navegador do teste fica de fora).
+  expect((await request.post(`${ORIGIN}/api/c/${opened}/claim`, { data: {} })).status()).toBe(200);
+  paused = await seedPlaylist(playlistFile("Celular pausada"));
+  expect((await request.post(`${ORIGIN}/api/edit/${paused.editToken}/unpublish`)).status()).toBe(
+    200,
   );
   // Respostas ligadas na playlist fixa (a chave só existe pelo editor).
   const res = await request.patch(`${ORIGIN}/api/edit/${fixed.editToken}`, {
@@ -60,7 +100,9 @@ test.beforeAll(async ({ request }) => {
   expect(res.status()).toBe(200);
 });
 test.afterAll(async () => {
-  for (const playlist of [fixed, present]) if (playlist) await removePlaylist(playlist);
+  for (const playlist of [fixed, present, invited, paused])
+    if (playlist) await removePlaylist(playlist);
+  for (const email of accounts) await removeAccount(email);
 });
 
 interface State {
@@ -75,7 +117,18 @@ interface State {
   prepare?: (page: Page) => Promise<void>;
   /** Faz de novo o que a troca de língua desfaz (o que `prepare` abriu). */
   reopen?: (page: Page) => Promise<void>;
+  /** O que a tela tem de mostrar: sem isto, um redirecionamento ou um 404 também passaria nas medidas. */
+  shows?: string;
+  /** Antes de abrir a página: uma conta com a sessão aberta neste contexto. */
+  setup?: (context: BrowserContext) => Promise<void>;
 }
+
+/** Uma conta nova, com a sessão aberta no contexto. Cada tela usa o seu IP: o cadastro tem limite por IP. */
+const signedIn = (slot: number) => async (context: BrowserContext) => {
+  const email = `celular-${slot}-${Date.now()}@exemplo.com`;
+  accounts.push(email);
+  await makeAccount(context, email, `10.93.0.${slot}`, "Dona do Celular");
+};
 
 /** O `next dev` hidrata tarde: um clique antes disso não faz nada; repete até o efeito aparecer. */
 async function until(check: () => Promise<boolean>, act: () => Promise<void>) {
@@ -102,6 +155,12 @@ async function openEditorSections(page: Page) {
   }
 }
 
+/** As seções abertas e, dentro de Quem pode ouvir, os dois convites (o nome de cada um num campo). */
+async function openInvitedEditor(page: Page) {
+  await openEditorSections(page);
+  await expect(page.locator("li.card--quiet input[maxlength='60']")).toHaveCount(2);
+}
+
 const STATES: State[] = [
   {
     name: "/ com Minhas playlists",
@@ -109,10 +168,82 @@ const STATES: State[] = [
     path: () => "/",
     prepare: async (page) => {
       await expect(page.getByRole("link", { name: /Celular fixo/ })).toBeVisible();
+      await expect(page.getByText("Convite do Celular")).toBeVisible();
     },
   },
   { name: "/nova", locales: true, path: () => "/nova" },
-  { name: "/privacidade", path: () => "/privacidade" },
+  { name: "/privacidade", locales: true, path: () => "/privacidade" },
+  { name: "/entrar", locales: true, shows: "Entrar", path: () => "/entrar" },
+  { name: "/criar-conta", locales: true, shows: "Criar conta", path: () => "/criar-conta" },
+  { name: "/esqueci-senha", shows: "Esqueci a senha", path: () => "/esqueci-senha" },
+  {
+    name: "/verificar-email com o link",
+    shows: "Confirmar o e-mail",
+    path: () => "/verificar-email?token=AbCdEfGhIjKlMnOpQrStUvWx",
+  },
+  {
+    name: "/redefinir-senha com o link",
+    shows: "Nova senha",
+    path: () => "/redefinir-senha?token=AbCdEfGhIjKlMnOpQrStUvWx",
+  },
+  {
+    name: "/conta",
+    locales: true,
+    shows: "Dona do Celular",
+    setup: signedIn(1),
+    path: () => "/conta",
+    prepare: async (page) => {
+      await waitHydrated(page, "#account-delete-open");
+    },
+  },
+  {
+    name: "/conta com o diálogo de apagar",
+    setup: signedIn(2),
+    path: () => "/conta",
+    prepare: async (page) => {
+      await waitHydrated(page, "#account-delete-open");
+      await until(
+        async () => (await page.locator("dialog[open]").count()) > 0,
+        () => page.locator("#account-delete-open").click({ timeout: 2_000 }),
+      );
+    },
+  },
+  {
+    name: "convite pendente (/c)",
+    locales: true,
+    shows: "te enviou uma playlist:",
+    path: () => `/c/${pending}`,
+  },
+  {
+    name: "convite já aberto por outra pessoa (/c)",
+    shows: "Este convite já foi aberto.",
+    path: () => `/c/${opened}`,
+  },
+  {
+    name: "convite que não existe (/c)",
+    shows: "Este convite não vale mais.",
+    path: () => "/c/AAAAAAAAAAAAAAAAAAAAAAAA",
+  },
+  {
+    name: "playlist só para convidados, sem convite",
+    locales: true,
+    shows: "Esta playlist é só para convidados.",
+    now: dec(2, 12),
+    path: () => `/p/${invited.slug}`,
+  },
+  {
+    name: "playlist pausada",
+    now: dec(2, 12),
+    shows: "Esta playlist está pausada por quem criou.",
+    path: () => `/p/${paused.slug}`,
+  },
+  {
+    name: "editor só para convidados, com os convites",
+    locales: true,
+    path: () => `/e/${invited.editToken}`,
+    prepare: openInvitedEditor,
+    reopen: openInvitedEditor,
+  },
   { name: "ouvinte fixo antes da primeira faixa", now: dec(1, 0), path: () => `/p/${fixed.slug}` },
   { name: "ouvinte fixo no dia 2", locales: true, now: dec(2, 12), path: () => `/p/${fixed.slug}` },
   {
@@ -247,12 +378,31 @@ for (const state of STATES) {
           },
           ["sereno-mine", fixed.editToken],
         );
+        // M9: um convite aberto neste aparelho, para a lista “Recebidas neste aparelho” da página inicial.
+        await page.addInitScript(
+          ([key, slug]) => {
+            localStorage.setItem(
+              key!,
+              JSON.stringify([
+                {
+                  slug,
+                  title: "Convite do Celular",
+                  claimToken: "AbCdEfGhIjKlMnOpQrStUvWx",
+                  claimedAt: new Date().toISOString(),
+                },
+              ]),
+            );
+          },
+          ["sereno-received", invited.slug],
+        );
       }
       const failures: string[] = [];
 
+      await state.setup?.(context);
       await page.goto(state.path());
       await settle(page);
       await state.prepare?.(page);
+      if (state.shows) await expect(page.locator("body")).toContainText(state.shows);
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
         failures.push(...(await measure(page, state.name, "pt-BR", scheme)));
