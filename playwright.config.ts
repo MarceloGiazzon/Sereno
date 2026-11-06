@@ -8,6 +8,9 @@ export default defineConfig({
   // Todas as specs falam com o mesmo servidor e o mesmo banco; cada uma semeia a própria playlist.
   fullyParallel: false,
   workers: 1,
+  // As asserções esperam até 10 s, e não os 5 s do padrão: numa rodada de 137 testes com a máquina ocupada o `next dev` às vezes
+  // leva mais de 5 s para responder (um teste que leva 7 s levou 22 s e perdeu por isso, e passou 8 de 8 sozinho).
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
