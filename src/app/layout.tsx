@@ -17,6 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(env().publicUrl),
     title: t("app.name"),
     description: t("app.tagline"),
+    // Sem um `<link rel="icon">` o navegador pede `/favicon.ico` a cada primeira visita (um 404, e a aba sem ícone). O SVG
+    // é o que os navegadores atuais usam; o PNG é a alternativa dos que não o aceitam, e a maçã é o ícone do iPhone.
+    icons: {
+      icon: [
+        { url: "/icons/icon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    },
   };
 }
 
