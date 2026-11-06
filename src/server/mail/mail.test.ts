@@ -206,3 +206,12 @@ describe("links", () => {
     }
   });
 });
+
+describe("a pasta do e-mail falso e o rastreamento do build", () => {
+  it("o caminho dinâmico da pasta leva `turbopackIgnore`: sem isso, o build rastreia o projeto inteiro (e o .env) para a saída", async () => {
+    // O Turbopack avisa ("Dynamic filesystem access causes tracing of the whole project") e leva para `.next/standalone` o
+    // projeto todo: docs, e2e, mockup, o código-fonte e arquivos locais. A pasta do e-mail falso só existe em dev e teste.
+    const source = await readFile(path.join(process.cwd(), "src/server/mail/transport.ts"), "utf8");
+    expect(source).toMatch(/path\.resolve\(\/\*\s*turbopackIgnore:\s*true\s*\*\/\s*fakeDir\)/);
+  });
+});

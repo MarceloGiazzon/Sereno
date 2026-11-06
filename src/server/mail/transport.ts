@@ -25,7 +25,9 @@ const shared = globalThis as unknown as { serenoMailer?: Transporter };
 export async function sendMail(mail: Mail, fakeDir: string = FAKE_MAIL_DIR): Promise<void> {
   const e = env();
   if (e.fakeMail) {
-    const dir = path.resolve(fakeDir);
+    // Só em desenvolvimento e teste: o caminho vem de um argumento, e sem o comentário o Turbopack passa a rastrear o
+    // projeto inteiro (inclusive o `.env`) para dentro da saída de produção.
+    const dir = path.resolve(/* turbopackIgnore: true */ fakeDir);
     await mkdir(dir, { recursive: true });
     // O instante primeiro, para a pasta ficar em ordem; o sufixo aleatório evita colisão no mesmo milissegundo.
     const stamp = new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-");
