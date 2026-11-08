@@ -112,6 +112,53 @@ test("a rota do bilhete da faixa 3 só diz que está fechada, e a da 2 não traz
   expect(JSON.stringify(note2)).not.toContain(second.note);
 });
 
+/** Só as letras, em minúsculas: o mesmo texto, seja o bilhete em palavras, seja em letras soltas. */
+const lettersOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+test("a ordem do bilhete em revelação nunca sai certa, em nenhum instante da janela (D-032)", async ({
+  request,
+}) => {
+  // A faixa 2 chega em 2/12 às 08:00 e o bilhete se revela nas 24 h antes. Do começo a 1 ms antes da liberação.
+  const instants = [
+    dec(1, 8, 1),
+    dec(1, 12),
+    dec(1, 20),
+    dec(2, 6),
+    dec(2, 7, 30),
+    dec(2, 7, 59),
+    dec(2, 8) - 1_000,
+    dec(2, 8) - 1,
+  ];
+  const original = lettersOf(second.note);
+  let sawScrambled = false;
+  for (const now of instants) {
+    const response = await request.get(`/api/p/${playlist.slug}/tracks/2/note`, {
+      headers: clockAt(now),
+    });
+    expect(response.status(), new Date(now).toISOString()).toBe(200);
+    const state = (await response.json()) as {
+      phase: string;
+      reveal?: { tokens: { id: string; t: string; settled: boolean }[]; settled: number };
+    };
+    expect(state.phase, new Date(now).toISOString()).toBe("revealing");
+    const tokens = state.reveal?.tokens ?? [];
+    if (tokens.length === 0) continue; // este bilhete não se embaralha: só aparece na liberação
+    sawScrambled = true;
+    const shown = tokens.map((token) => token.t).join("");
+    // São as mesmas peças do bilhete (a rota não inventa nem esconde nada)...
+    expect([...lettersOf(shown)].sort().join(""), new Date(now).toISOString()).toBe(
+      [...original].sort().join(""),
+    );
+    // ...mas nunca na ordem certa, nem com tudo assentado, até o último milissegundo.
+    expect(lettersOf(shown), `na ordem certa em ${new Date(now).toISOString()}`).not.toBe(original);
+    expect(
+      tokens.filter((token) => token.settled).length,
+      `tudo assentado em ${new Date(now).toISOString()}`,
+    ).toBeLessThan(tokens.length);
+  }
+  expect(sawScrambled).toBe(true); // o teste não pode passar à toa por falta de bilhete embaralhado
+});
+
 test("o .ics lista as faixas futuras sem dizer quais músicas são", async ({ request }) => {
   const doors = await everyDoor(request, dec(1, 12));
   expect(doors.ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
