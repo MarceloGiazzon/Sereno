@@ -1,7 +1,13 @@
 import { optionalUserId } from "@/server/auth/require";
 import { getNow } from "@/server/clock";
 import { handle, inviteUsed, locked, notFound } from "@/server/http/errors";
-import { claimCookie, json, readAllClaimTokens, rejectCrossSite } from "@/server/http/respond";
+import {
+  claimCookie,
+  json,
+  readAllClaimTokens,
+  readListenerToken,
+  rejectCrossSite,
+} from "@/server/http/respond";
 import { enforceLimit, limiters } from "@/server/security/limiters";
 import { claimInvite } from "@/server/services/invites";
 
@@ -15,7 +21,8 @@ type Context = { params: Promise<{ code: string }> };
  * convite fica ligado à conta; em qualquer caso, a este aparelho, pelo cookie `sereno_i_<slug>`. Saída: `{ slug,
  * claimToken }`, com o `claimToken` nulo se este aparelho ou esta conta já tinha aberto este convite. Já aberto por
  * outra pessoa, 409 `INVITE_USED`; código que não vale (inexistente, revogado, playlist removida), 404; playlist ainda
- * rascunho, 409 `LOCKED`.
+ * rascunho, 409 `LOCKED`. No modo presente, o convite que se gasta herda o ouvinte do cookie `sereno_l_<slug>` do aparelho
+ * (D-029).
  */
 export const POST = handle(async (request: Request, { params }: Context) => {
   rejectCrossSite(request);
@@ -27,6 +34,7 @@ export const POST = handle(async (request: Request, { params }: Context) => {
     {
       userId: await optionalUserId(request.headers, now),
       claimTokens: readAllClaimTokens(request.headers),
+      listenerTokenFor: (slug) => readListenerToken(request.headers, slug),
     },
     now,
   );

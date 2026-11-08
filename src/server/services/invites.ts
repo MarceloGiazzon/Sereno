@@ -4,6 +4,8 @@ import type { Invite, Playlist } from "../db/schema";
 import { limit, locked, notFound, validation } from "../http/errors";
 import type { EditorKey } from "../http/editor-key";
 import * as invitesRepo from "../repos/invites";
+import * as listenersRepo from "../repos/listeners";
+import type { Executor } from "../repos/executor";
 import * as playlistsRepo from "../repos/playlists";
 import * as pushRepo from "../repos/push";
 import { hashToken, isToken, newToken, safeEqual } from "../security/tokens";
@@ -127,8 +129,16 @@ export async function reopenInvite(
 
 // --- Quem recebe ---
 
-/** Quem abre o convite: a conta da sessão e **todos** os tokens de aparelho dos cookies `sereno_i_*` do pedido. */
-export type ClaimWho = { userId: string | null; claimTokens: readonly string[] };
+/**
+ * Quem abre o convite: a conta da sessão e **todos** os tokens de aparelho dos cookies `sereno_i_*` do pedido. Para o
+ * modo presente (D-029), `listenerTokenFor(slug)` devolve o cookie `sereno_l_<slug>` do aparelho; o resgate só sabe o
+ * `slug` depois de carregar o convite, por isso é uma função e não um valor.
+ */
+export type ClaimWho = {
+  userId: string | null;
+  claimTokens: readonly string[];
+  listenerTokenFor?: ((slug: string) => string | undefined) | undefined;
+};
 
 /** O convite já é de quem pede: da conta, ou de um dos aparelhos (cookies) que ela traz. */
 function isMine(invite: Invite, who: ClaimWho): boolean {
@@ -147,7 +157,8 @@ export type ClaimResult =
 /**
  * Abre o convite **uma vez**, para a conta (se há sessão) e para este aparelho (o token novo vai no cookie; no banco só
  * o hash). O mesmo aparelho ou a mesma conta abrindo de novo recebe `ok` sem token novo; outra pessoa, `used`. Quem já
- * tem acesso à playlist por **outro** convite recebe `ok` sem token e **sem gastar** este (D-028). Código
+ * tem acesso à playlist por **outro** convite recebe `ok` sem token e **sem gastar** este (D-028). No modo presente, o
+ * convite gasto herda o ouvinte que o aparelho já tinha (D-029). Código
  * fora do formato, inexistente, revogado ou de playlist removida: `not-found`, sem dizer qual. A trava na linha do
  * convite faz dois pedidos ao mesmo tempo passarem um de cada vez.
  */
@@ -176,15 +187,42 @@ export async function claimInvite(code: string, who: ClaimWho, now: Date): Promi
     if (already) return { kind: "ok", slug: playlist.slug, claimToken: null };
 
     const claimToken = newToken();
+    const listenerId = await deviceListenerFor(
+      tx,
+      playlist,
+      invite,
+      who.listenerTokenFor?.(playlist.slug),
+    );
     await invitesRepo.update(tx, invite.id, {
       status: "claimed",
       claimedAt: now,
       claimedUserId: who.userId,
       claimTokenHash: hashToken(claimToken),
+      ...(listenerId ? { listenerId } : {}),
       updatedAt: now,
     });
     return { kind: "ok", slug: playlist.slug, claimToken };
   });
+}
+
+/**
+ * D-029, o modo presente: quem já tinha começado a playlist **antes** de o convite existir (ela era aberta, ou o link foi
+ * aberto antes) tem um ouvinte no cookie `sereno_l_<slug>` deste aparelho, e o convite que ele abre agora herda esse
+ * ouvinte, para a conta ver o mesmo dia em outro aparelho em vez de recomeçar. Só vale se a playlist é do modo presente,
+ * se o convite ainda não tem ouvinte, se o token é de um ouvinte **desta** playlist e se nenhum outro convite já o usa.
+ */
+async function deviceListenerFor(
+  x: Executor,
+  playlist: Playlist,
+  invite: Invite,
+  token: string | undefined,
+): Promise<string | null> {
+  if (playlist.calendarMode !== "per_listener" || invite.listenerId) return null;
+  if (token === undefined || !isToken(token)) return null;
+  const listener = await listenersRepo.findByTokenHash(x, playlist.id, hashToken(token));
+  if (!listener) return null;
+  if (await invitesRepo.findByListener(x, playlist.id, listener.id)) return null;
+  return listener.id;
 }
 
 /**

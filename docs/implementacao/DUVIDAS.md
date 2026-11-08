@@ -52,7 +52,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** o convite deve adotar o ouvinte do cookie quando é resgatado?
 - **Opções:** (a) deixar como está, que é o que o plano manda (o ouvinte vem do cookie e só `startListener` grava o convite); (b) `claimInvite` (e `POST /api/c/:code/claim`) recebe também o cookie do ouvinte do aparelho e, numa playlist do modo presente, grava `invites.listenerId` com ele, se o convite ainda não tem; (c) o mesmo na hora de carregar a página, quando o aparelho tem cookie e o convite não tem ouvinte (gravar num GET, que prefiro evitar).
 - **Minha sugestão:** (b). É pequena e cobre o caso real (o criador troca a playlist para só convidados depois de a pessoa já ter começado). Fica com você porque a rota de resgate passa a ler mais um cookie e o plano não prevê.
-- **Status:** aberta. A T131 seguiu a opção (a).
+- **Status:** **decidida em 2026-11-07 (T138):** a pessoa escolheu (b). `POST /api/c/:code/claim` passa ao serviço o cookie `sereno_l_<slug>` (por uma função, porque o `slug` só se sabe depois de carregar o convite) e o convite que se gasta herda o ouvinte, nas condições de 05 (modo presente, convite sem ouvinte, token de um ouvinte desta playlist, nenhum outro convite já o usa). A página `/c` continua só lendo (a opção c, descartada). Não adota no caminho do "já é seu" nem no da D-028, que não gastam o convite.
 
 ### D-028 · Abrir um segundo convite da mesma playlist no mesmo aparelho troca o cookie e deixa o primeiro sem dono utilizável
 

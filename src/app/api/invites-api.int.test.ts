@@ -5,6 +5,7 @@ import { db } from "@/server/db/client";
 import { invites, playlists } from "@/server/db/schema";
 import { resetEnvForTests } from "@/server/env";
 import * as invitesRepo from "@/server/repos/invites";
+import * as listenersRepo from "@/server/repos/listeners";
 import * as usersRepo from "@/server/repos/users";
 import { hashToken, newToken } from "@/server/security/tokens";
 import { DAY, T0, at, seedPlaylist } from "@/server/test/fixtures";
@@ -324,6 +325,34 @@ describe("POST /api/c/:code/claim", () => {
     expect((await rowsOf(playlist.id)).find((row) => row.id === second!.id)!.status).toBe(
       "pending",
     );
+  });
+
+  it("D-029: no modo presente, o cookie `sereno_l_<slug>` do aparelho vira o ouvinte do convite", async () => {
+    const { playlist, invite } = await pending({ calendarMode: "per_listener" });
+    const token = newToken();
+    const listener = await listenersRepo.insert(db, {
+      playlistId: playlist.id,
+      tokenHash: hashToken(token),
+    });
+
+    const response = await claim(invite.code, { cookie: `sereno_l_${playlist.slug}=${token}` });
+    expect(response.status).toBe(200);
+    expect((await rowsOf(playlist.id))[0]!).toMatchObject({
+      status: "claimed",
+      listenerId: listener.id,
+    });
+  });
+
+  it("D-029: sem o cookie do ouvinte, ou com o de outra playlist, o convite fica sem ouvinte", async () => {
+    const { playlist, invite } = await pending({ calendarMode: "per_listener" });
+    const other = await seedPlaylist({ calendarMode: "per_listener" });
+    const token = newToken();
+    await listenersRepo.insert(db, { playlistId: other.id, tokenHash: hashToken(token) });
+
+    expect((await claim(invite.code, { cookie: `sereno_l_${other.slug}=${token}` })).status).toBe(
+      200,
+    );
+    expect((await rowsOf(playlist.id))[0]!.listenerId).toBeNull();
   });
 
   it("o aparelho com cookies de outras playlists também reconhece o seu", async () => {

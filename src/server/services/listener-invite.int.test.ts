@@ -1,7 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db/client";
-import { invites, listeners, pushSubscriptions, type Invite, type Playlist } from "../db/schema";
+import {
+  invites,
+  listeners,
+  playlists,
+  pushSubscriptions,
+  type Invite,
+  type Playlist,
+} from "../db/schema";
 import { resetEnvForTests } from "../env";
 import { tokenKey } from "../http/editor-key";
 import * as invitesRepo from "../repos/invites";
@@ -379,5 +386,117 @@ describe("revogar e reabrir soltam o ouvinte e apagam os avisos", () => {
     expect(await getListenerPage(playlist.slug, LATER, null, who)).toMatchObject({
       kind: "forbidden",
     });
+  });
+});
+
+describe("o resgate adota o ouvinte do aparelho (D-029)", () => {
+  /** Uma playlist do modo presente que era aberta: o aparelho A começou com o cookie, e só depois ela virou só para convidados. */
+  async function startedBeforeTheInvite() {
+    const playlist = await seedPlaylist({ ...present, audience: "link" });
+    const started = await startListener(playlist.slug, START, null);
+    if (started.kind !== "started") throw new Error("esperava started");
+    const [listener] = await db
+      .select()
+      .from(listeners)
+      .where(eq(listeners.playlistId, playlist.id));
+    await db.update(playlists).set({ audience: "invite" }).where(eq(playlists.id, playlist.id));
+    const user = await usersRepo.insert(db, {
+      email: `a${newToken()}@exemplo.com`,
+      displayName: "A",
+    });
+    const [invite] = await invitesRepo.insertMany(db, [
+      { playlistId: playlist.id, code: newToken(), status: "pending" },
+    ]);
+    return { playlist, user, invite: invite!, listener: listener!, cookieToken: started.token };
+  }
+
+  const claimWith = (
+    code: string,
+    userId: string | null,
+    cookies: Record<string, string> = {},
+    claimTokens: string[] = [],
+  ) => claimInvite(code, { userId, claimTokens, listenerTokenFor: (slug) => cookies[slug] }, LATER);
+
+  it("o convite herda o ouvinte do cookie, e a conta, em outro aparelho, vê o mesmo dia", async () => {
+    const { playlist, user, invite, listener, cookieToken } = await startedBeforeTheInvite();
+    const result = await claimWith(invite.code, user.id, { [playlist.slug]: cookieToken });
+    expect(result.kind).toBe("ok");
+    expect((await inviteRow(invite.id)).listenerId).toBe(listener.id);
+
+    // O aparelho B (só a conta) vê o dia do ouvinte que já tinha começado, e não um dia 1 novo.
+    const found = await findListener(playlist, null, await inviteRow(invite.id));
+    expect(found?.id).toBe(listener.id);
+    const onB = await getListenerPage(playlist.slug, LATER, null, deviceB(user.id));
+    if (onB.kind !== "ready") throw new Error("esperava ready");
+    expect(onB.tracks.filter((track) => track.phase === "released").length).toBe(3);
+    // E começar de novo, lá, é "já começou": nenhum ouvinte novo.
+    expect(await startListener(playlist.slug, LATER, null, deviceB(user.id))).toEqual({
+      kind: "already-started",
+    });
+    expect(await listenersRepo.countByPlaylist(db, playlist.id)).toBe(1);
+  });
+
+  it("sem o cookie do ouvinte, o convite fica sem ouvinte, como antes; sem `listenerTokenFor`, também", async () => {
+    const first = await startedBeforeTheInvite();
+    await claimWith(first.invite.code, first.user.id);
+    expect((await inviteRow(first.invite.id)).listenerId).toBeNull();
+
+    const second = await startedBeforeTheInvite();
+    await claimInvite(second.invite.code, { userId: null, claimTokens: [] }, LATER);
+    expect((await inviteRow(second.invite.id)).listenerId).toBeNull();
+  });
+
+  it("um token que não é de um ouvinte desta playlist não é adotado: forma errada, de outra playlist ou inventado", async () => {
+    const { playlist, invite } = await startedBeforeTheInvite();
+    const other = await seedPlaylist({ ...present });
+    const foreign = await startListener(other.slug, START, null);
+    if (foreign.kind !== "started") throw new Error("esperava started");
+
+    for (const token of ["curto", "%".repeat(24), newToken(), foreign.token]) {
+      await claimWith(invite.code, null, { [playlist.slug]: token });
+      const row = await inviteRow(invite.id);
+      // Cada tentativa gasta o convite; reabre para a seguinte.
+      expect(row.listenerId, token).toBeNull();
+      await db
+        .update(invites)
+        .set({ status: "pending", claimedAt: null, claimTokenHash: null })
+        .where(eq(invites.id, invite.id));
+    }
+  });
+
+  it("só no modo presente: no calendário fixo o convite não ganha ouvinte", async () => {
+    const { playlist, user, invite, cookieToken } = await startedBeforeTheInvite();
+    await db.update(playlists).set({ calendarMode: "fixed" }).where(eq(playlists.id, playlist.id));
+    await claimWith(invite.code, user.id, { [playlist.slug]: cookieToken });
+    expect((await inviteRow(invite.id)).listenerId).toBeNull();
+  });
+
+  it("um ouvinte já usado por outro convite não é adotado de novo", async () => {
+    const { playlist, user, invite, listener, cookieToken } = await startedBeforeTheInvite();
+    const [taken] = await invitesRepo.insertMany(db, [
+      {
+        playlistId: playlist.id,
+        code: newToken(),
+        status: "claimed",
+        claimedAt: START,
+        claimTokenHash: hashToken(newToken()),
+        listenerId: listener.id,
+      },
+    ]);
+    await claimWith(invite.code, user.id, { [playlist.slug]: cookieToken });
+    expect((await inviteRow(invite.id)).listenerId).toBeNull();
+    expect((await inviteRow(taken!.id)).listenerId).toBe(listener.id);
+  });
+
+  it("um convite que já aponta para um ouvinte (um pendente nunca aponta; é a defesa) mantém o seu", async () => {
+    const { playlist, user, invite, cookieToken } = await startedBeforeTheInvite();
+    const other = await listenersRepo.insert(db, {
+      playlistId: playlist.id,
+      tokenHash: hashToken(newToken()),
+      startedAt: START,
+    });
+    await db.update(invites).set({ listenerId: other.id }).where(eq(invites.id, invite.id));
+    await claimWith(invite.code, user.id, { [playlist.slug]: cookieToken });
+    expect((await inviteRow(invite.id)).listenerId).toBe(other.id);
   });
 });

@@ -260,7 +260,7 @@ Tipos para exportar no fim do arquivo: `User`, `AuthIdentity`, `Session`, `Email
 ### 5.4 Regras de integridade que o código garante
 
 1. O e-mail é sempre gravado normalizado (`normalizeEmail`, 11.3). Nunca grave o e-mail como veio.
-2. Uma conta sem `passwordHash` e sem nenhuma identidade não pode existir. Desligar o último método é recusado (409 `LOCKED`, `error.lastLoginMethod`).
+2. Uma conta sem `passwordHash` e sem nenhuma identidade não pode existir. Desligar o último método é recusado (409 `LOCKED`, `error.lastLoginMethod`). **Exceção desde a R-27:** a conta criada por e-mail que ainda não foi verificada e teve a senha apagada por um segundo cadastro com outra senha fica sem forma de entrar até a pessoa confirmar o e-mail (o link abre a sessão) e criar a senha, em "esqueci a senha" ou na Conta; o "esqueci a senha" funciona sem senha.
 3. `invites.status = 'claimed'` implica `claimedAt` e `claimTokenHash` preenchidos. Reabrir zera os quatro campos de resgate (`claimedAt`, `claimedUserId`, `claimTokenHash`, `listenerId`).
 4. Todo resgate roda numa transação com `SELECT ... FOR UPDATE` no convite (11.6). Dois cliques ao mesmo tempo: um ganha, o outro recebe `INVITE_USED`.
 5. `playlists.status = 'paused'` só nasce de `published`. Publicar de novo leva a `published`. A moderação continua podendo levar qualquer status a `removed`. Restaurar da moderação leva a `published` (como hoje).
@@ -488,7 +488,7 @@ Playlist com audiência `link`: tudo como hoje. `listenerAccess` ainda procura o
 | `claimed` por esta conta ou por este aparelho | Redireciona (no servidor) a `/p/<slug>`. |
 | `claimed` por outra pessoa | "Este convite já foi aberto." / "Se foi você, em outro navegador ou aparelho, entre com a conta que usou, ou peça a quem te enviou para reabrir o convite." / O botão **Entrar** (se houver métodos de entrada). |
 
-O botão **Abrir** chama `POST /api/c/<código>/claim`. A resposta tem `{ slug, claimToken | null }` e o `Set-Cookie` de `sereno_i_<slug>` quando há token novo. O cliente grava `{ slug, title, claimToken, claimedAt }` em `sereno-received` (11.8) e navega a `/p/<slug>`. **Quem já tem acesso à playlist por outro convite** (a conta ou um cookie, de um convite resgatado e não revogado) recebe `claimToken: null` e **não gasta** o convite novo, que segue pendente (D-028, decidida em 2026-11-07, T137). O efeito colateral: duas pessoas que dividem o mesmo aparelho ficam as duas dentro com um convite só.
+O botão **Abrir** chama `POST /api/c/<código>/claim`. A resposta tem `{ slug, claimToken | null }` e o `Set-Cookie` de `sereno_i_<slug>` quando há token novo. O cliente grava `{ slug, title, claimToken, claimedAt }` em `sereno-received` (11.8) e navega a `/p/<slug>`. **Quem já tem acesso à playlist por outro convite** (a conta ou um cookie, de um convite resgatado e não revogado) recebe `claimToken: null` e **não gasta** o convite novo, que segue pendente (D-028, decidida em 2026-11-07, T137). O efeito colateral: duas pessoas que dividem o mesmo aparelho ficam as duas dentro com um convite só. **No modo presente** (D-029, T138), o convite que se gasta herda o ouvinte do cookie `sereno_l_<slug>` do aparelho (só se for de um ouvinte desta playlist, o convite ainda não tiver ouvinte e nenhum outro convite o usar): quem começou antes de a playlist virar só para convidados continua no mesmo dia em outro aparelho. Só o `POST` faz isso, nunca a página (um GET não grava nada).
 
 ### 8.9 Pausar e publicar de novo
 

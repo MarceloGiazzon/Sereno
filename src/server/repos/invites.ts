@@ -102,6 +102,20 @@ export async function countByPlaylist(db: Executor, playlistId: string): Promise
   return row?.n ?? 0;
 }
 
+/** O convite desta playlist que já aponta para o ouvinte (`listener_id`), se há um (T138: um ouvinte, um convite). */
+export async function findByListener(
+  db: Executor,
+  playlistId: string,
+  listenerId: string,
+): Promise<Invite | undefined> {
+  const [row] = await db
+    .select()
+    .from(invites)
+    .where(and(eq(invites.playlistId, playlistId), eq(invites.listenerId, listenerId)))
+    .limit(1);
+  return row;
+}
+
 /** O convite de um código, **sem** trava (a página só lê). */
 export async function findByCode(db: Executor, code: string): Promise<Invite | undefined> {
   const [row] = await db.select().from(invites).where(eq(invites.code, code)).limit(1);
