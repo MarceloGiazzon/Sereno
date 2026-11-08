@@ -1241,7 +1241,7 @@ Legenda e definição de pronto: as de [10-tarefas.md](10-tarefas.md). Uma taref
 
 Faça **depois** de escolher o endereço definitivo (o domínio). Os endereços de volta do Google e do Facebook e os links dos e-mails usam o `PUBLIC_URL`; trocar de domínio depois exige refazer os passos 14.1 e 14.2 e derruba as sessões de todo mundo.
 
-Troque `SEU-ENDERECO` pelo endereço do site (hoje, `sereno-black.vercel.app`).
+Troque `SEU-ENDERECO` pelo endereço do site (decidido em 2026-11-07: `sonoro-sereno.vercel.app`, o projeto da Vercel renomeado para `sonoro-sereno`; até então era `sereno-black.vercel.app`).
 
 ### 14.1 Google (cerca de 15 minutos)
 
