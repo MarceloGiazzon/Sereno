@@ -680,7 +680,8 @@ export const messages: Dictionary = {
   "auth.signup.have": "Ya tengo cuenta",
   "auth.signup.sentTitle": "Revisa tu correo",
   "auth.signup.sent": "Enviamos un enlace a {email}. Vale por 24 horas.",
-  "auth.signup.sentHint": "¿No llegó? Mira la carpeta de spam o pide otro enlace.",
+  "auth.signup.sentHint":
+    "¿No llegó? Mira la carpeta de spam o pide otro enlace. Si ya lo habías intentado antes, abre el enlace más reciente; si la contraseña no entra, usa «Olvidé la contraseña».",
   "auth.signup.resend": "Reenviar el enlace",
   "auth.signup.resending": "Enviando…",
   "auth.signup.resent": "Listo: enviamos otro enlace, si hay una cuenta por confirmar.",

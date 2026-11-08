@@ -672,7 +672,8 @@ export const messages: Dictionary = {
   "auth.signup.have": "I already have an account",
   "auth.signup.sentTitle": "Check your email",
   "auth.signup.sent": "We sent a link to {email}. It is valid for 24 hours.",
-  "auth.signup.sentHint": "Didn't arrive? Check your spam folder or ask for another link.",
+  "auth.signup.sentHint":
+    "Didn't arrive? Check your spam folder or ask for another link. If you tried before, open the most recent link; if the password doesn't work, use “Forgot password”.",
   "auth.signup.resend": "Resend the link",
   "auth.signup.resending": "Sending…",
   "auth.signup.resent": "Done: we sent another link, if there is an account to confirm.",

@@ -131,9 +131,11 @@ function withTo(to: string, body: { subject: string; text: string; html: string 
 /**
  * Cadastro (8.1). A rota responde 202 sempre, com o mesmo corpo, em qualquer um dos três casos:
  * - e-mail novo: cria a conta (sem verificar) e manda o link de verificação;
- * - e-mail de conta **não** verificada: troca a senha e o nome e manda outro link;
+ * - e-mail de conta **não** verificada: **não troca** a senha nem o nome (R-27, opção c) e manda outro link; se a
+ *   senha digitada agora não é a que está guardada, a guardada é **apagada**, porque pode ser de quem cadastrou o
+ *   e-mail alheio antes da dona (quem confirma o e-mail define uma senha em "esqueci a senha" ou na Conta);
  * - e-mail de conta verificada: não muda nada e manda "você já tem uma conta", com o link de nova senha.
- * A senha é processada nos três casos, para o tempo não revelar nada.
+ * A senha é processada duas vezes nos três casos (a do cadastro e a conferência), para o tempo não revelar nada.
  */
 export async function signup(
   input: SignupInput,
@@ -165,6 +167,13 @@ export async function signup(
     }
     if (!user) return; // não acontece: acabou de existir
 
+    // A conferência da senha só tem sentido numa conta que já existia sem verificar; nos outros casos gasta o mesmo
+    // tempo à toa, para a resposta não dizer em qual dos três o e-mail está.
+    const sameSecret =
+      !created && !user.emailVerifiedAt && user.passwordHash !== null
+        ? await verifyPassword(input.password, user.passwordHash)
+        : (await burnPasswordTime(input.password), false);
+
     if (user.emailVerifiedAt) {
       const token = await issueToken(tx, user.id, "reset", now);
       if (token)
@@ -172,15 +181,12 @@ export async function signup(
       return;
     }
 
-    if (!created) {
-      // Conta que nunca foi verificada: quem cadastra de novo é quem tem o e-mail (ou tenta ter), e a senha
-      // anterior pode ser de quem cadastrou o e-mail alheio antes (7.3).
-      await usersRepo.update(
-        tx,
-        user.id,
-        { passwordHash, displayName: input.displayName, locale },
-        now,
-      );
+    if (!created && user.passwordHash !== null && !sameSecret) {
+      // Conta que nunca foi verificada (R-27, opção c). Cadastrar de novo **não** põe a senha nova (quem o faz logo
+      // depois da vítima ficaria com a conta quando ela clicasse no segundo e-mail), mas a guardada também não pode
+      // ficar: se foi digitada por quem cadastrou o e-mail alheio antes da dona, quem confirmar o e-mail receberia uma
+      // conta com a senha dele. Sem senha, a conta só se abre pelo link e quem a confirma cria a sua (7.3).
+      await usersRepo.update(tx, user.id, { passwordHash: null }, now);
     }
     const token = await issueToken(tx, user.id, "verify", now);
     if (token) mails.push(withTo(input.email, verifyEmail(locale, verifyLink(token, input.next))));

@@ -170,7 +170,7 @@ describe("signup: perde a corrida no e-mail", () => {
     ]);
   });
 
-  it("o e-mail é de uma conta ainda não verificada: troca a senha e manda o link de verificação", async () => {
+  it("o e-mail é de uma conta ainda não verificada: apaga a senha guardada (R-27), mantém o nome e manda o link de verificação", async () => {
     const owner = await usersRepo.insert(db, {
       email: EMAIL,
       displayName: "Antigo",
@@ -182,8 +182,8 @@ describe("signup: perde a corrida no e-mail", () => {
 
     expect(await allUsers()).toHaveLength(1);
     const user = await userRow(owner.id);
-    expect(user.passwordHash).not.toBe("scrypt$antigo");
-    expect(user.displayName).toBe("Ana Souza");
+    expect(user.passwordHash).toBeNull();
+    expect(user.displayName).toBe("Antigo");
     expect(mails).toHaveLength(1);
     expect(mails[0]).toMatchObject({ to: EMAIL, subject: "Confirme seu e-mail no Sereno" });
   });

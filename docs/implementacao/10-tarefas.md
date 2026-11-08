@@ -1137,3 +1137,19 @@ O pedido da pessoa tem prioridade sobre o resto. O **plano inteiro** do M9 (deci
 | [T134](12-contas-e-convites.md#t134--chaves-smtp-e-teste-em-aparelhos-reais) | Chaves, SMTP e teste em aparelhos reais | 🧑 |
 
 Cada uma segue a definição de pronto do topo deste arquivo, mais `pnpm test:int` verde e `pnpm prettier --check src e2e` limpo (12 · seção 13). Uma tarefa por vez, na ordem da tabela.
+
+### Depois do M9, a pedido da pessoa (2026-11-07)
+
+As respostas da Parte 1 de [TAREFAS-PARA-VOCE.md](../TAREFAS-PARA-VOCE.md) (D-023, D-027, D-028 e D-029, todas pela opção que eu recomendava) viraram quatro tarefas pequenas, na ordem da tabela. Valem as regras do M9 (a definição de pronto, `pnpm test:int` e o Prettier em `src` e `e2e`), e **só entram antes de 1/12**.
+
+| Tarefa | O que é | Quem |
+|---|---|---|
+| T135 | **R-27 (D-023, opção c):** cadastrar de novo um e-mail ainda não verificado **não troca** a senha nem o nome; a senha guardada é apagada se a digitada for outra | 🤖 |
+| T136 | **D-027, opção b:** o endereço de uma playlist "só para convidados" nasce sem o título (`playlist-xxxxxxxx`) | 🤖 |
+| T137 | **D-028, opção b:** abrir um segundo convite da mesma playlist num aparelho que já tem acesso não gasta o convite novo | 🤖 |
+| T138 | **D-029, opção b:** o resgate do convite adota o ouvinte do cookie do aparelho, se o convite ainda não tem ouvinte | 🤖 |
+
+- **T135.** Arquivos: `src/server/services/accounts.ts` (ramo `!created` de `signup`), `accounts.int.test.ts`, `accounts-races.int.test.ts`, `src/i18n/*` (`auth.signup.sentHint`), 05 e 12 (7.3, 8.1). Aceite: o cadastro antecipado (quem cadastra o e-mail da vítima antes dela) e o caminho inverso (logo depois dela) não dão a conta a ninguém; a mesma senha digitada duas vezes continua valendo; o tempo é o mesmo nos três casos. Mutação: voltar a trocar a senha, e não apagar a guardada, derrubam testes.
+- **T136.** Arquivos: `src/server/services/editor.ts` (`publish`), `editor.int.test.ts` (ou `editor-audience.int.test.ts`), 12 e 05. Aceite: publicar com audiência `invite` dá `playlist-xxxxxxxx`; com `link`, o slug de hoje; mudar a audiência **depois** de publicar não muda o endereço (limite documentado).
+- **T137.** Arquivos: `src/server/services/invites.ts` (`claimInvite`), o teste de integração dos convites, 05 e 12. Aceite: quem já tem acesso à playlist (pela conta ou por um cookie de convite dela) e abre outro convite recebe `ok` sem gastar o novo, que continua pendente; quem não tem acesso gasta como hoje.
+- **T138.** Arquivos: `src/server/services/invites.ts` e a rota `POST /api/c/:code/claim` (e a página `/c`, se também resgatar), `listener-invite.int.test.ts`, 05 e 12. Aceite: playlist no modo presente, convite sem ouvinte, aparelho com o cookie `sereno_l_<slug>`: o resgate grava `invites.listenerId`; em outro aparelho, a mesma conta vê o mesmo dia. Nunca adota o ouvinte de outra playlist, nem rouba o de um convite que já tem ouvinte.

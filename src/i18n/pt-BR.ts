@@ -673,7 +673,8 @@ export const messages = {
   "auth.signup.have": "Já tenho conta",
   "auth.signup.sentTitle": "Confira o seu e-mail",
   "auth.signup.sent": "Enviamos um link para {email}. Ele vale por 24 horas.",
-  "auth.signup.sentHint": "Não chegou? Olhe a caixa de spam ou peça outro link.",
+  "auth.signup.sentHint":
+    "Não chegou? Olhe a caixa de spam ou peça outro link. Se você já tinha tentado antes, abra o link mais recente; se a senha não entrar, use “Esqueci a senha”.",
   "auth.signup.resend": "Reenviar o link",
   "auth.signup.resending": "Enviando…",
   "auth.signup.resent": "Pronto: enviamos outro link, se houver uma conta a confirmar.",

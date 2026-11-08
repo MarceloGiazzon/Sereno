@@ -343,7 +343,7 @@ Leia junto com [07-seguranca-anti-spoiler.md](07-seguranca-anti-spoiler.md). As 
 |---|---|
 | Descobrir se um e-mail tem conta | Cadastro, reenvio e "esqueci a senha" respondem **sempre 202** com o mesmo corpo. O login responde o mesmo `INVALID_CREDENTIALS` para e-mail inexistente e senha errada, no mesmo tempo. |
 | Força bruta de senha | Limite por IP em memória (10 por 15 min) **e** trava por conta no banco (R26-3), que vale entre instâncias da Vercel. A regra do firewall da Vercel (`POST /api/*`) cobre o resto. |
-| Cadastrar o e-mail de outra pessoa antes dela | Conta não verificada não entra nem tem nada. Cadastrar de novo o mesmo e-mail ainda não verificado **substitui** a senha e manda outro link. O Google com e-mail verificado assume a conta e apaga a senha (R26-2). |
+| Cadastrar o e-mail de outra pessoa antes dela | Conta não verificada não entra nem tem nada. Cadastrar de novo o mesmo e-mail ainda não verificado **não troca** a senha nem o nome e manda outro link; se a senha digitada não é a guardada, a guardada é **apagada** (R-27, decidida em 2026-11-07: o plano antes mandava substituir, o que deixava o caminho inverso aberto, e a opção "nunca trocar" pura deixaria o cadastro antecipado aberto). Quem confirma o e-mail define a senha em "esqueci a senha" ou na Conta. O Google com e-mail verificado assume a conta e apaga a senha (R26-2). |
 | Redirecionamento aberto (`?next=https://mal.com`) | `safeNextPath` (11.3) em **todo** `next` que vem do cliente: login, cadastro, verificação, OAuth e convite. |
 | CSRF | Toda rota que muda algo chama `rejectCrossSite(request)`. As rotas de conta também exigem `Content-Type: application/json` (o `readJson` já recusa outro tipo; confira). O cookie de sessão é `SameSite=Lax`. |
 | CSRF de login no OAuth | O `state` aleatório no cookie é comparado com o da volta (`safeEqual`). Sem cookie, ou diferente: erro. |
@@ -372,7 +372,7 @@ Leia junto com [07-seguranca-anti-spoiler.md](07-seguranca-anti-spoiler.md). As 
 1. `/criar-conta`: nome, e-mail, senha (com "mostrar senha"), e o link "Já tenho conta".
 2. `POST /api/auth/signup` → **202**, sempre. Por dentro:
    - e-mail de conta **verificada** → manda o e-mail "Você já tem uma conta" (com o link de nova senha) e não muda nada;
-   - e-mail de conta **não verificada** → troca a senha e o nome e manda um link de verificação novo;
+   - e-mail de conta **não verificada** → **não troca** a senha nem o nome (R-27) e manda um link de verificação novo; se a senha digitada não é a guardada, apaga a guardada (ver 7.3);
    - e-mail novo → cria a conta (`emailVerifiedAt` nulo) e manda o link.
    - Mais de 3 e-mails do mesmo tipo para a mesma conta na última hora: não manda, e responde 202 do mesmo jeito.
 3. A tela mostra "Enviamos um link para <e-mail>. Ele vale por 24 horas.", com o botão "Reenviar" (`POST /api/auth/resend`).
@@ -1046,7 +1046,7 @@ Siga [08-testes.md](08-testes.md). Para cada tarefa: testes unitários do que é
 
 | Arquivo | Casos mínimos |
 |---|---|
-| `accounts.int.test.ts` | Cadastro novo; cadastro de e-mail verificado não muda nada e manda "já tem conta"; de não verificado troca a senha; verificar abre sessão; token usado ou vencido dá `TOKEN_INVALID`; login certo, errado e inexistente (mesmo `code`); 10 erros travam; trava vence sozinha; e-mail não verificado dá `EMAIL_UNVERIFIED`; nova senha derruba as outras sessões; as 5 regras de 8.4 (uma linha de teste cada); modo `link` com identidade de outra conta; desligar o último método recusa; apagar a conta com e sem `deletePlaylists`. |
+| `accounts.int.test.ts` | Cadastro novo; cadastro de e-mail verificado não muda nada e manda "já tem conta"; de não verificado não troca a senha e apaga a guardada se a digitada for outra (R-27); verificar abre sessão; token usado ou vencido dá `TOKEN_INVALID`; login certo, errado e inexistente (mesmo `code`); 10 erros travam; trava vence sozinha; e-mail não verificado dá `EMAIL_UNVERIFIED`; nova senha derruba as outras sessões; as 5 regras de 8.4 (uma linha de teste cada); modo `link` com identidade de outra conta; desligar o último método recusa; apagar a conta com e sem `deletePlaylists`. |
 | `sessions.int.test.ts` | Vence com 30 dias parada; renova com uso; nunca passa de 365 dias; token fora do formato nem vai ao banco. |
 | `invites.int.test.ts` | Gerar por `labels` e por `count`; limite de 200; resgate logado, sem conta, repetido (mesmo aparelho, mesma conta), por outra pessoa (`used`), concorrente (11.6); revogar; reabrir zera tudo; `attachClaims` não rouba convite de outra conta. |
 | `access.int.test.ts` | **Uma linha por superfície da tabela 8.6**, sem acesso e com acesso. Sem acesso: a resposta **não contém** o título, o `creatorName`, nenhum título de faixa nem nenhuma palavra do bilhete (procure as strings no corpo). |

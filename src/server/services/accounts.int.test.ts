@@ -131,7 +131,7 @@ describe("signup", () => {
     expect(await db.select().from(users)).toHaveLength(1);
   });
 
-  it("e-mail de conta não verificada: troca a senha e o nome e manda outro link; o anterior deixa de valer", async () => {
+  it("e-mail de conta não verificada (R-27): não troca a senha nem o nome, apaga a que estava guardada e manda outro link; o anterior deixa de valer", async () => {
     const first = await signup(
       { ...SIGNUP, password: "senha de quem cadastrou antes" },
       "pt-BR",
@@ -144,10 +144,17 @@ describe("signup", () => {
     );
 
     const [user] = await db.select().from(users);
-    expect(user).toMatchObject({ displayName: "Ana Souza", locale: "es", emailVerifiedAt: null });
-    expect(await verifyPassword("senha da dona do e-mail", user!.passwordHash!)).toBe(true);
-    expect(await verifyPassword("senha de quem cadastrou antes", user!.passwordHash!)).toBe(false);
+    // O nome e a língua são os do primeiro cadastro, e nenhuma das duas senhas ficou: a nova nunca entra, e a
+    // antiga pode ser de quem cadastrou o e-mail alheio.
+    expect(user).toMatchObject({
+      displayName: "Ana",
+      locale: "pt-BR",
+      emailVerifiedAt: null,
+      passwordHash: null,
+    });
     expect(await db.select().from(users)).toHaveLength(1);
+    // O e-mail novo sai na língua de quem cadastrou agora.
+    expect(second.mails).toHaveLength(1);
 
     await expectError(
       verifyEmailToken(tokenIn(first.mails[0]!), undefined, [], after(6 * MIN)),
@@ -161,6 +168,69 @@ describe("signup", () => {
       after(6 * MIN),
     );
     expect(signedIn.sessionToken).toMatch(/^[0-9a-zA-Z]{24}$/);
+  });
+
+  it("R-27, o cadastro antecipado: quem cadastrou o e-mail da vítima antes dela não entra na conta depois que ela confirma", async () => {
+    await signup(
+      { ...SIGNUP, password: "senha do atacante", displayName: "Atacante" },
+      "pt-BR",
+      NOW,
+    );
+    const victim = await signup(
+      { ...SIGNUP, password: "senha da vítima", displayName: "Vítima" },
+      "pt-BR",
+      after(10 * MIN),
+    );
+    await verifyEmailToken(tokenIn(victim.mails[0]!), undefined, [], after(11 * MIN));
+
+    await expectError(
+      login({ email: SIGNUP.email, password: "senha do atacante" }, [], after(12 * MIN)),
+      401,
+      "INVALID_CREDENTIALS",
+    );
+    // O custo da regra: a senha que a vítima digitou também não vale; ela define uma na Conta ou em "esqueci a senha".
+    await expectError(
+      login({ email: SIGNUP.email, password: "senha da vítima" }, [], after(12 * MIN)),
+      401,
+      "INVALID_CREDENTIALS",
+    );
+  });
+
+  it("R-27, o caminho inverso: quem cadastra o mesmo e-mail logo depois da vítima, antes de ela confirmar, não fica com a conta", async () => {
+    await signup({ ...SIGNUP, password: "senha da vítima" }, "pt-BR", NOW);
+    const attacker = await signup(
+      { ...SIGNUP, password: "senha do atacante", displayName: "Atacante" },
+      "pt-BR",
+      after(1 * MIN),
+    );
+    // A vítima clica no último e-mail que recebeu, que é o do atacante.
+    await verifyEmailToken(tokenIn(attacker.mails[0]!), undefined, [], after(2 * MIN));
+
+    await expectError(
+      login({ email: SIGNUP.email, password: "senha do atacante" }, [], after(3 * MIN)),
+      401,
+      "INVALID_CREDENTIALS",
+    );
+    expect((await db.select().from(users))[0]).toMatchObject({ displayName: "Ana" });
+  });
+
+  it("R-27: cadastrar de novo com a mesma senha (quem não viu o e-mail) não mexe em nada, e a senha continua valendo", async () => {
+    const first = await signup(SIGNUP, "pt-BR", NOW);
+    const [before] = await db.select().from(users);
+    const second = await signup({ ...SIGNUP, displayName: "Outro nome" }, "pt-BR", after(5 * MIN));
+
+    const [user] = await db.select().from(users);
+    expect(user!.passwordHash).toBe(before!.passwordHash);
+    expect(user!.displayName).toBe("Ana");
+    await expectError(
+      verifyEmailToken(tokenIn(first.mails[0]!), undefined, [], after(6 * MIN)),
+      400,
+      "TOKEN_INVALID",
+    );
+    await verifyEmailToken(tokenIn(second.mails[0]!), undefined, [], after(6 * MIN));
+    expect(
+      (await login({ email: SIGNUP.email, password: PASSWORD }, [], after(7 * MIN))).sessionToken,
+    ).toMatch(/^[0-9a-zA-Z]{24}$/);
   });
 
   it("no máximo 3 e-mails de verificação por hora para a mesma conta; passada a hora, volta a mandar", async () => {
