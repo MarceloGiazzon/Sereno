@@ -314,8 +314,9 @@ export async function publish(key: EditorKey, now: Date): Promise<EditorView> {
     if ((await tracksRepo.countByPlaylist(tx, playlist.id)) === 0) {
       throw validation("error.publishTracks");
     }
+    // Só para convidados (D-027): o endereço é público mesmo com a página fechada, então não leva o título.
     const published = await playlistsRepo.update(tx, playlist.id, {
-      slug: makeSlug(playlist.title, cryptoRandom),
+      slug: makeSlug(playlist.audience === "invite" ? "" : playlist.title, cryptoRandom),
       status: "published",
       publishedAt: now,
     });

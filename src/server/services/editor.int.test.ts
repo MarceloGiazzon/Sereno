@@ -20,6 +20,7 @@ import {
   getEditor,
   publish,
   reorderTracks,
+  unpublish,
   updatePlaylist,
   updateTrack,
 } from "./editor";
@@ -856,6 +857,36 @@ describe("publish", () => {
     expect(view.playlist.slug).not.toBe(draftSlug);
     expect(view.playlist.publicUrl).toBe(`https://sereno.example.com/p/${view.playlist.slug}`);
     expect((await playlistOf(token))!.publishedAt).toEqual(BEFORE);
+  });
+
+  it("só para convidados (D-027): o endereço nasce sem o título, e a audiência `link` continua com ele", async () => {
+    const hidden = await draft(1);
+    await updatePlaylist(
+      tokenKey(hidden),
+      { title: "Para a Ana, 30 anos", audience: "invite" },
+      BEFORE,
+    );
+    const { playlist } = await publish(tokenKey(hidden), BEFORE);
+    expect(playlist.slug).toMatch(/^playlist-[a-z2-9]{8}$/);
+    expect(playlist.slug).not.toContain("ana");
+    expect(playlist.publicUrl).toBe(`https://sereno.example.com/p/${playlist.slug}`);
+    expect(playlist.title).toBe("Para a Ana, 30 anos"); // o título é o mesmo; só o endereço o esconde
+
+    const open = await draft(1);
+    await updatePlaylist(tokenKey(open), { title: "Para a Ana, 30 anos" }, BEFORE);
+    expect((await publish(tokenKey(open), BEFORE)).playlist.slug).toMatch(
+      /^para-a-ana-30-anos-[a-z2-9]{8}$/,
+    );
+  });
+
+  it("D-027, o limite: mudar a audiência depois de publicar não troca o endereço, e pausar e publicar de novo também não", async () => {
+    const token = await draft(1);
+    await updatePlaylist(tokenKey(token), { title: "Para a Ana, 30 anos" }, BEFORE);
+    const { playlist } = await publish(tokenKey(token), BEFORE);
+    await updatePlaylist(tokenKey(token), { audience: "invite" }, BEFORE);
+    expect((await playlistOf(token))!.slug).toBe(playlist.slug);
+    await unpublish(tokenKey(token), BEFORE);
+    expect((await publish(tokenKey(token), BEFORE)).playlist.slug).toBe(playlist.slug);
   });
 
   it("é idempotente: publicar de novo não troca o slug nem a data", async () => {

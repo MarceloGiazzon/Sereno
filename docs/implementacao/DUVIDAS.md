@@ -70,7 +70,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** vale impedir que o título vire parte do endereço quando a playlist é só para convidados?
 - **Opções:** (a) deixar como está e avisar no editor, na seção "Quem pode ouvir" (T129): "O endereço da playlist leva o título"; (b) gerar o slug sem o título (`playlist-xxxxxxxx`) quando a audiência é `invite` no momento de publicar, e manter o slug que já existe se a audiência mudar depois; (c) deixar a pessoa editar o slug antes de publicar.
 - **Minha sugestão:** (a) agora, com o aviso na T129, e (b) se você quiser que isso valha por construção: é uma linha em `publish` (`makeSlug` com um título vazio) e não muda nada para quem já publicou.
-- **Status:** aberta. A T127 seguiu a opção (a) (sem aviso ainda: ele vem com a seção do editor, na T129).
+- **Status:** **decidida em 2026-11-07 (T136):** a pessoa escolheu (b). `publish` gera o slug sem o título quando a audiência é `invite` no momento de publicar; quem muda a audiência depois de publicar fica com o endereço de antes (o limite está em 05).
 
 ### D-026 · A moderação não remove uma playlist pausada
 

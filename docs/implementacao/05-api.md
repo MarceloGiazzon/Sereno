@@ -284,7 +284,7 @@ Saída: `EditorView`.
 ### `POST /api/edit/:token/publish`
 
 - Exige título não vazio e pelo menos 1 faixa; senão 400 com uma mensagem específica.
-- Gera o slug definitivo com `makeSlug(title)`, define `status = published` e `publishedAt = now`.
+- Gera o slug definitivo com `makeSlug(title)`, define `status = published` e `publishedAt = now`. **Numa playlist `audience = invite` o slug nasce sem o título** (`playlist-xxxxxxxx`, D-027): o endereço é público mesmo com a página fechada. O slug não muda depois: passar a `invite` **depois** de publicar mantém o endereço com o título.
 - Republicar uma playlist já publicada não faz nada (idempotente).
 - **Publicar de novo uma pausada (M9, T126, D7):** volta a `published` **mantendo** o `slug` e o `publishedAt`; não confere título nem faixas de novo (o título de uma pausada nunca fica vazio). Depois de publicar, a fila de avisos é acordada (`wakeAfterChange`): quem pediu aviso pode ter uma faixa devida.
 
