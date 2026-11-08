@@ -933,4 +933,48 @@ export const messages: Dictionary = {
   "home.received": "Received on this device",
   "home.receivedHint":
     "This list stays only on this device. With an account, you listen on any device.",
+  "about.link": "About Sereno",
+  "about.pageTitle": "About",
+  "about.eyebrow": "A playlist, one song a day",
+  "about.title": "Give someone a song a day, and a note that unscrambles itself.",
+  "about.lead":
+    "Sereno is a way to give a playlist slowly. You paste the links, write a few words for each song, and send one link. The other person gets one song a day, and the note for the next one starts putting itself in order during the 24 hours before it arrives.",
+  "about.demo.title": "The wait is part of the gift",
+  "about.demo.lead":
+    "This is how the note for the next song behaves. The words start shuffled and settle into place as the hour approaches. Until then, the title, artist, cover and link stay on the server.",
+  "about.demo.stage1": "24 hours before: still scrambled",
+  "about.demo.stage2": "Halfway: the words are finding their places",
+  "about.demo.stage3": "On the hour: the whole note, and the song arrives",
+  "about.demo.s1": "chorus the on I came this you time of first thought",
+  "about.demo.s2": "I thought time you the chorus first this of came on",
+  "about.demo.s3": "I thought of you the first time this chorus came on",
+  "about.make.title": "If you’re making the playlist",
+  "about.make.a": "Paste YouTube or Spotify links, one for each day, in the order you want.",
+  "about.make.b":
+    "Write a note for each song. Add the lyrics, a translation or chords if you like.",
+  "about.make.c":
+    "Send the link. You keep a private edit link; whoever receives the playlist only opens the public one.",
+  "about.listen.title": "If you’re listening",
+  "about.listen.a": "Open the link. No account, nothing to install.",
+  "about.listen.b":
+    "See today’s song with the note that came with it, and open it in your own YouTube or Spotify app.",
+  "about.listen.c":
+    "If you like, get a reminder when the next one is released, or add the days to your calendar.",
+  "about.principles.title": "What it promises",
+  "about.principles.nosignup.title": "No sign-up",
+  "about.principles.nosignup.text":
+    "Creating, publishing, listening and inviting all work without an account. Signing in is optional and only appears if whoever hosts it turns it on.",
+  "about.principles.nokeys.title": "No keys",
+  "about.principles.nokeys.text":
+    "It needs no third-party account or API key. The only required setting is the address of a database.",
+  "about.principles.nospoiler.title": "No spoilers, by construction",
+  "about.principles.nospoiler.text":
+    "A song that hasn’t been released never reaches anyone’s browser: no title, artist, cover, link or note text. The server decides the time, not your device.",
+  "about.principles.links.title": "Only links",
+  "about.principles.links.text":
+    "Sereno stores no audio and puts no player on the page. It opens the song in the listener’s own YouTube or Spotify app.",
+  "about.open.title": "Free and open source",
+  "about.open.text":
+    "Sereno is MIT-licensed. Anyone can run their own instance on a small server or on Vercel’s free plan, and the playlists stay with whoever hosts them.",
+  "about.final.title": "Ready to give someone a song a day?",
 };

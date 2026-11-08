@@ -942,4 +942,48 @@ export const messages: Dictionary = {
   "home.received": "Recibidas en este dispositivo",
   "home.receivedHint":
     "Esta lista queda solo en este dispositivo. Con una cuenta, escuchas en cualquier dispositivo.",
+  "about.link": "Acerca de Sereno",
+  "about.pageTitle": "Acerca de",
+  "about.eyebrow": "Una playlist, una canción por día",
+  "about.title": "Regala a alguien una canción por día, con una nota que se arma sola.",
+  "about.lead":
+    "Sereno es una forma de regalar una playlist despacio. Pegas los enlaces, escribes unas palabras para cada canción y envías un solo enlace. La otra persona recibe una canción por día, y la nota de la siguiente empieza a ordenarse en las 24 horas previas a su llegada.",
+  "about.demo.title": "La espera es parte del regalo",
+  "about.demo.lead":
+    "Así se comporta la nota de la próxima canción. Las palabras empiezan desordenadas y se van acomodando a medida que se acerca la hora. Hasta entonces, el título, el artista, la portada y el enlace se quedan en el servidor.",
+  "about.demo.stage1": "24 horas antes: todavía desordenada",
+  "about.demo.stage2": "A la mitad: las palabras buscan su lugar",
+  "about.demo.stage3": "A la hora: la nota completa y llega la canción",
+  "about.demo.s1": "estribillo. ti sonó Pensé vez este la que en primera",
+  "about.demo.s2": "Pensé en estribillo. la primera este que vez ti sonó",
+  "about.demo.s3": "Pensé en ti la primera vez que sonó este estribillo.",
+  "about.make.title": "Si estás armando la playlist",
+  "about.make.a": "Pega enlaces de YouTube o Spotify, uno para cada día, en el orden que quieras.",
+  "about.make.b":
+    "Escribe una nota para cada canción. Si quieres, añade la letra, la traducción o los acordes.",
+  "about.make.c":
+    "Envía el enlace. Tú te quedas con un enlace secreto de edición; quien la recibe solo abre el enlace público.",
+  "about.listen.title": "Si estás escuchando",
+  "about.listen.a": "Abre el enlace. Sin cuenta y sin instalar nada.",
+  "about.listen.b":
+    "Mira la canción de hoy con la nota que vino con ella y ábrela en tu propia app de YouTube o Spotify.",
+  "about.listen.c":
+    "Si quieres, recibe un aviso cuando se libere la siguiente o agrega los días a tu calendario.",
+  "about.principles.title": "Lo que promete",
+  "about.principles.nosignup.title": "Sin registro",
+  "about.principles.nosignup.text":
+    "Crear, publicar, escuchar e invitar funcionan sin cuenta. Iniciar sesión es opcional y solo aparece si quien aloja la instancia lo activa.",
+  "about.principles.nokeys.title": "Sin claves",
+  "about.principles.nokeys.text":
+    "No exige cuentas ni claves de API de terceros. La única configuración obligatoria es la dirección de una base de datos.",
+  "about.principles.nospoiler.title": "Sin spoilers, por diseño",
+  "about.principles.nospoiler.text":
+    "Una canción que aún no se libera no llega al navegador de nadie: ni título, artista, portada, enlace ni texto de la nota. La hora la decide el servidor, no tu dispositivo.",
+  "about.principles.links.title": "Solo enlaces",
+  "about.principles.links.text":
+    "Sereno no guarda audio ni pone un reproductor en la página. Abre la canción en la app de YouTube o Spotify de quien escucha.",
+  "about.open.title": "Gratis y de código abierto",
+  "about.open.text":
+    "Sereno tiene licencia MIT. Cualquiera puede ejecutar su propia instancia en un servidor pequeño o en el plan gratuito de Vercel, y las playlists quedan con quien la aloja.",
+  "about.final.title": "¿Listo para regalar a alguien una canción por día?",
 };

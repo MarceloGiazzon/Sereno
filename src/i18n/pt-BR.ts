@@ -933,6 +933,50 @@ export const messages = {
   "home.received": "Recebidas neste aparelho",
   "home.receivedHint":
     "Esta lista fica só neste aparelho. Com uma conta, você ouve em qualquer aparelho.",
+  "about.link": "Sobre o Sereno",
+  "about.pageTitle": "Sobre",
+  "about.eyebrow": "Uma playlist, uma música por dia",
+  "about.title": "Dê a alguém uma música por dia, com um bilhete que se monta sozinho.",
+  "about.lead":
+    "O Sereno é um jeito de presentear com uma playlist devagar. Você cola os links, escreve umas palavras para cada música e manda um único link. A outra pessoa recebe uma música por dia, e o bilhete da próxima começa a se organizar nas 24 horas antes de ela chegar.",
+  "about.demo.title": "A espera faz parte do presente",
+  "about.demo.lead":
+    "Assim se comporta o bilhete da próxima música. As palavras começam embaralhadas e vão se assentando conforme a hora se aproxima. Até lá, título, artista, capa e link ficam no servidor.",
+  "about.demo.stage1": "24 horas antes: ainda embaralhado",
+  "about.demo.stage2": "Na metade: as palavras achando o lugar",
+  "about.demo.stage3": "Na hora: o bilhete inteiro e a música chega",
+  "about.demo.s1": "refrão você tocou. Pensei vez esse na que em primeira",
+  "about.demo.s2": "Pensei em refrão na primeira esse que vez você tocou.",
+  "about.demo.s3": "Pensei em você na primeira vez que esse refrão tocou.",
+  "about.make.title": "Se você está montando a playlist",
+  "about.make.a": "Cole links do YouTube ou do Spotify, um para cada dia, na ordem que quiser.",
+  "about.make.b":
+    "Escreva um bilhete para cada música. Se quiser, junte a letra, a tradução ou as cifras.",
+  "about.make.c":
+    "Mande o link. Você fica com um link secreto de edição; quem recebe só abre o link público.",
+  "about.listen.title": "Se você está ouvindo",
+  "about.listen.a": "Abra o link. Sem conta e sem instalar nada.",
+  "about.listen.b":
+    "Veja a música de hoje com o bilhete que veio junto e abra no seu próprio app do YouTube ou do Spotify.",
+  "about.listen.c":
+    "Se quiser, receba um aviso quando a próxima for liberada ou ponha os dias na sua agenda.",
+  "about.principles.title": "O que ele promete",
+  "about.principles.nosignup.title": "Sem cadastro",
+  "about.principles.nosignup.text":
+    "Criar, publicar, ouvir e convidar funcionam sem conta. Entrar é opcional e só aparece se quem hospeda ligar.",
+  "about.principles.nokeys.title": "Sem chaves",
+  "about.principles.nokeys.text":
+    "Não exige conta nem chave de API de terceiros. A única configuração obrigatória é o endereço de um banco de dados.",
+  "about.principles.nospoiler.title": "Sem spoiler, por construção",
+  "about.principles.nospoiler.text":
+    "Uma música ainda não liberada não chega ao navegador de ninguém: nem título, artista, capa, link ou texto do bilhete. Quem decide a hora é o servidor, não o seu aparelho.",
+  "about.principles.links.title": "Só links",
+  "about.principles.links.text":
+    "O Sereno não guarda áudio nem põe um player na página. Ele abre a música no app do YouTube ou do Spotify de quem ouve.",
+  "about.open.title": "Gratuito e de código aberto",
+  "about.open.text":
+    "O Sereno tem licença MIT. Qualquer pessoa pode rodar a própria instância num servidor pequeno ou no plano gratuito da Vercel, e as playlists ficam com quem hospeda.",
+  "about.final.title": "Pronto para dar a alguém uma música por dia?",
 } as const;
 
 export type MessageKey = keyof typeof messages;

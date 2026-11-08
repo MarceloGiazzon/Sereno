@@ -1116,3 +1116,29 @@
   }
   .app-footer [data-theme-toggle] { min-width: var(--tap-min); justify-content: center; }
 }
+
+/* ---------- Apresentação (/sobre) ---------- */
+.about-text { max-width: 40rem; }
+
+.about-stages,
+.about-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+}
+
+.about-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+
+.about-stage { margin: 0; display: flex; flex-direction: column; }
+.about-stage figcaption { margin-top: auto; }
+
+.about-quad {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.about-promise {
+  font-size: var(--text-m, 1rem);
+  font-weight: 650;
+}

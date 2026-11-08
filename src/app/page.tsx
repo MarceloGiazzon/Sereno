@@ -29,9 +29,14 @@ export default async function Home() {
             {t("home.title")}
           </h1>
           <p className="muted">{t("home.lead")}</p>
-          <Link className="btn btn--primary" href="/nova">
-            {t("home.cta")}
-          </Link>
+          <div className="cluster">
+            <Link className="btn btn--primary" href="/nova">
+              {t("home.cta")}
+            </Link>
+            <Link className="btn btn--ghost" href="/sobre">
+              {t("about.link")}
+            </Link>
+          </div>
         </section>
 
         {/* O espaço entre as seções vem do `main`; quem não é o primeiro filho não pode redefinir o seu. */}
