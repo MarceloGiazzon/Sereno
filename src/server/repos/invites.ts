@@ -45,9 +45,26 @@ export async function findClaimedFor(
   playlistId: string,
   who: { userId: string | null; claimTokenHash: string | null },
 ): Promise<Invite | undefined> {
+  return findClaimedForAny(db, playlistId, {
+    userId: who.userId,
+    claimTokenHashes: who.claimTokenHash ? [who.claimTokenHash] : [],
+  });
+}
+
+/**
+ * O mesmo, para um aparelho com **vários** tokens (os cookies `sereno_i_*` de todas as playlists que ele abriu): vale se
+ * algum deles é de um convite resgatado desta playlist. É o que o resgate usa para não gastar um segundo convite (D-028).
+ */
+export async function findClaimedForAny(
+  db: Executor,
+  playlistId: string,
+  who: { userId: string | null; claimTokenHashes: readonly string[] },
+): Promise<Invite | undefined> {
   const sides: SQL[] = [];
   if (who.userId) sides.push(eq(invites.claimedUserId, who.userId));
-  if (who.claimTokenHash) sides.push(eq(invites.claimTokenHash, who.claimTokenHash));
+  if (who.claimTokenHashes.length > 0) {
+    sides.push(inArray(invites.claimTokenHash, [...who.claimTokenHashes]));
+  }
   if (sides.length === 0) return undefined;
   const [row] = await db
     .select()

@@ -309,6 +309,23 @@ describe("POST /api/c/:code/claim", () => {
     expect(again.headers.get("set-cookie")).toBeNull();
   });
 
+  it("D-028: com o cookie de um convite desta playlist, abrir outro dá 200 sem token e sem Set-Cookie, e o outro continua pendente", async () => {
+    const { playlist, invite } = await pending();
+    const [second] = await invitesRepo.insertMany(db, [
+      { playlistId: playlist.id, code: newToken(), label: "" },
+    ]);
+    const first = await data(await claim(invite.code));
+    const cookie = `sereno_i_${playlist.slug}=${first.claimToken}`;
+
+    const response = await claim(second!.code, { cookie });
+    expect(response.status).toBe(200);
+    expect(await data(response)).toEqual({ slug: playlist.slug, claimToken: null });
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect((await rowsOf(playlist.id)).find((row) => row.id === second!.id)!.status).toBe(
+      "pending",
+    );
+  });
+
   it("o aparelho com cookies de outras playlists também reconhece o seu", async () => {
     const { playlist, invite } = await pending();
     const first = await data(await claim(invite.code));

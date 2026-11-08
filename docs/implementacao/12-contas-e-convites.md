@@ -488,7 +488,7 @@ Playlist com audiência `link`: tudo como hoje. `listenerAccess` ainda procura o
 | `claimed` por esta conta ou por este aparelho | Redireciona (no servidor) a `/p/<slug>`. |
 | `claimed` por outra pessoa | "Este convite já foi aberto." / "Se foi você, em outro navegador ou aparelho, entre com a conta que usou, ou peça a quem te enviou para reabrir o convite." / O botão **Entrar** (se houver métodos de entrada). |
 
-O botão **Abrir** chama `POST /api/c/<código>/claim`. A resposta tem `{ slug, claimToken | null }` e o `Set-Cookie` de `sereno_i_<slug>` quando há token novo. O cliente grava `{ slug, title, claimToken, claimedAt }` em `sereno-received` (11.8) e navega a `/p/<slug>`.
+O botão **Abrir** chama `POST /api/c/<código>/claim`. A resposta tem `{ slug, claimToken | null }` e o `Set-Cookie` de `sereno_i_<slug>` quando há token novo. O cliente grava `{ slug, title, claimToken, claimedAt }` em `sereno-received` (11.8) e navega a `/p/<slug>`. **Quem já tem acesso à playlist por outro convite** (a conta ou um cookie, de um convite resgatado e não revogado) recebe `claimToken: null` e **não gasta** o convite novo, que segue pendente (D-028, decidida em 2026-11-07, T137). O efeito colateral: duas pessoas que dividem o mesmo aparelho ficam as duas dentro com um convite só.
 
 ### 8.9 Pausar e publicar de novo
 

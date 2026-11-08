@@ -6,7 +6,7 @@ import type { EditorKey } from "../http/editor-key";
 import * as invitesRepo from "../repos/invites";
 import * as playlistsRepo from "../repos/playlists";
 import * as pushRepo from "../repos/push";
-import { hashToken, newToken, safeEqual } from "../security/tokens";
+import { hashToken, isToken, newToken, safeEqual } from "../security/tokens";
 import type { EditorView } from "../views/editor";
 import { assertNotRemoved, lockPlaylist, readView } from "./editor";
 
@@ -146,7 +146,8 @@ export type ClaimResult =
 
 /**
  * Abre o convite **uma vez**, para a conta (se há sessão) e para este aparelho (o token novo vai no cookie; no banco só
- * o hash). O mesmo aparelho ou a mesma conta abrindo de novo recebe `ok` sem token novo; outra pessoa, `used`. Código
+ * o hash). O mesmo aparelho ou a mesma conta abrindo de novo recebe `ok` sem token novo; outra pessoa, `used`. Quem já
+ * tem acesso à playlist por **outro** convite recebe `ok` sem token e **sem gastar** este (D-028). Código
  * fora do formato, inexistente, revogado ou de playlist removida: `not-found`, sem dizer qual. A trava na linha do
  * convite faz dois pedidos ao mesmo tempo passarem um de cada vez.
  */
@@ -164,6 +165,15 @@ export async function claimInvite(code: string, who: ClaimWho, now: Date): Promi
         ? { kind: "ok", slug: playlist.slug, claimToken: null }
         : { kind: "used" };
     }
+
+    // D-028: quem já tem acesso a esta playlist por outro convite (a conta, ou um dos cookies deste aparelho) não gasta
+    // este: ele continua pendente, para outra pessoa. Quem abriria um segundo convite à toa é a mesma pessoa que recebeu
+    // dois links, ou quem criou e testa os próprios convites no mesmo navegador.
+    const already = await invitesRepo.findClaimedForAny(tx, playlist.id, {
+      userId: who.userId,
+      claimTokenHashes: who.claimTokens.filter(isToken).map(hashToken),
+    });
+    if (already) return { kind: "ok", slug: playlist.slug, claimToken: null };
 
     const claimToken = newToken();
     await invitesRepo.update(tx, invite.id, {

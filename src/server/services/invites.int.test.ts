@@ -394,6 +394,113 @@ describe("abrir o convite (claimInvite)", () => {
     });
   });
 
+  describe("quem já tem acesso por outro convite não gasta o segundo (D-028)", () => {
+    const pendingOf = async (playlistId: string, code: string) =>
+      (await rowsOf(playlistId)).find((row) => row.code === code)!;
+
+    it("o aparelho com o cookie do primeiro: ok sem token, e o segundo continua pendente", async () => {
+      const { playlist, key } = await inviteOnly();
+      const first = await oneInvite(key, playlist.id, "A");
+      const opened = await claimInvite(first.code, NOBODY, NOW);
+      const token = (opened as { claimToken: string }).claimToken;
+      const second = await oneInvite(key, playlist.id, "B");
+
+      expect(await claimInvite(second.code, { userId: null, claimTokens: [token] }, NOW)).toEqual({
+        kind: "ok",
+        slug: playlist.slug,
+        claimToken: null,
+      });
+      expect(await pendingOf(playlist.id, second.code)).toMatchObject({
+        status: "pending",
+        claimedAt: null,
+        claimedUserId: null,
+        claimTokenHash: null,
+      });
+      // E o segundo ainda serve a outra pessoa.
+      const other = await claimInvite(second.code, NOBODY, NOW);
+      expect((other as { claimToken: string | null }).claimToken).toBeTruthy();
+    });
+
+    it("a conta que abriu o primeiro, em outro aparelho: o mesmo", async () => {
+      const { playlist, key } = await inviteOnly();
+      const user = await account();
+      const first = await oneInvite(key, playlist.id);
+      await claimInvite(first.code, { userId: user.id, claimTokens: [] }, NOW);
+      const second = await oneInvite(key, playlist.id);
+
+      expect(
+        await claimInvite(second.code, { userId: user.id, claimTokens: [] }, NOW),
+      ).toMatchObject({ kind: "ok", claimToken: null });
+      expect((await pendingOf(playlist.id, second.code)).status).toBe("pending");
+    });
+
+    it("o token vem entre os cookies de outras playlists, e um token com forma errada é ignorado", async () => {
+      const { playlist, key } = await inviteOnly();
+      const first = await oneInvite(key, playlist.id);
+      const token = ((await claimInvite(first.code, NOBODY, NOW)) as { claimToken: string })
+        .claimToken;
+      const second = await oneInvite(key, playlist.id);
+      const result = await claimInvite(
+        second.code,
+        { userId: null, claimTokens: ["curto", newToken(), token, "%".repeat(24)] },
+        NOW,
+      );
+      expect(result).toMatchObject({ kind: "ok", claimToken: null });
+      expect((await pendingOf(playlist.id, second.code)).status).toBe("pending");
+    });
+
+    it("o primeiro foi revogado ou reaberto: já não dá acesso, e o segundo é gasto como sempre", async () => {
+      const { playlist, key } = await inviteOnly();
+      const first = await oneInvite(key, playlist.id);
+      const token = ((await claimInvite(first.code, NOBODY, NOW)) as { claimToken: string })
+        .claimToken;
+      const second = await oneInvite(key, playlist.id);
+      await revokeInvite(key, first.id, NOW);
+
+      const result = await claimInvite(second.code, { userId: null, claimTokens: [token] }, NOW);
+      expect((result as { claimToken: string | null }).claimToken).toBeTruthy();
+      expect((await pendingOf(playlist.id, second.code)).status).toBe("claimed");
+
+      const third = await oneInvite(key, playlist.id);
+      const reopenedToken = (result as { claimToken: string }).claimToken;
+      await reopenInvite(key, second.id, NOW);
+      const again = await claimInvite(
+        third.code,
+        { userId: null, claimTokens: [reopenedToken] },
+        NOW,
+      );
+      expect((again as { claimToken: string | null }).claimToken).toBeTruthy();
+    });
+
+    it("o convite de OUTRA playlist não conta: o segundo é gasto", async () => {
+      const { playlist, key } = await inviteOnly();
+      const other = await seedPlaylist({ audience: "invite" }, 1);
+      const [elsewhere] = await invitesRepo.insertMany(db, [
+        { playlistId: other.id, code: newToken(), status: "pending" },
+      ]);
+      const token = ((await claimInvite(elsewhere!.code, NOBODY, NOW)) as { claimToken: string })
+        .claimToken;
+      const mine = await oneInvite(key, playlist.id);
+
+      const result = await claimInvite(mine.code, { userId: null, claimTokens: [token] }, NOW);
+      expect((result as { claimToken: string | null }).claimToken).toBeTruthy();
+      expect((await pendingOf(playlist.id, mine.code)).status).toBe("claimed");
+    });
+
+    it("um convite que outra pessoa já abriu continua `used`, mesmo para quem tem acesso por outro", async () => {
+      const { playlist, key } = await inviteOnly();
+      const first = await oneInvite(key, playlist.id);
+      const token = ((await claimInvite(first.code, NOBODY, NOW)) as { claimToken: string })
+        .claimToken;
+      const second = await oneInvite(key, playlist.id);
+      await claimInvite(second.code, NOBODY, NOW);
+
+      expect(await claimInvite(second.code, { userId: null, claimTokens: [token] }, NOW)).toEqual({
+        kind: "used",
+      });
+    });
+  });
+
   it("o convite de uma playlist não abre outra: o acesso é só dela", async () => {
     const { playlist, key } = await inviteOnly();
     const invite = await oneInvite(key, playlist.id);

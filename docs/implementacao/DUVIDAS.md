@@ -61,7 +61,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Dúvida:** o resgate deve gastar o segundo convite?
 - **Opções:** (a) deixar como está, que é o que o plano manda (o "Pré-visualizar" existe justamente para quem cria não abrir os próprios links); (b) se o pedido **já tem acesso** a esta playlist por outro convite (a conta ou um dos cookies), `claimInvite` responde `ok` sem gastar o novo, que continua pendente para outra pessoa; (c) guardar vários tokens por playlist.
 - **Minha sugestão:** (b), que é pequena (a checagem de `isMine` olha também os outros convites da playlist) e evita o convite gasto à toa. Fica com você porque muda o que "abre para uma pessoa só" quer dizer.
-- **Status:** aberta. A T128 seguiu a opção (a).
+- **Status:** **decidida em 2026-11-07 (T137):** a pessoa escolheu (b). `claimInvite` consulta (`findClaimedForAny`) se a conta ou algum dos cookies do aparelho já tem um convite resgatado e não revogado **desta** playlist; se tem, responde `ok` sem token e sem gastar o novo. Convite que outra pessoa já abriu continua `used`. O convite de outra playlist não conta.
 
 ### D-027 · O endereço de uma playlist só para convidados leva o título
 
