@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { invites, playlists, users, type Invite, type Playlist } from "../db/schema";
 import type { Executor } from "./executor";
 
@@ -70,8 +70,21 @@ export async function findClaimedForAny(
     .select()
     .from(invites)
     .where(and(eq(invites.playlistId, playlistId), eq(invites.status, "claimed"), or(...sides)))
+    // Uma conta pode ter dois convites resgatados da mesma playlist (um de cada aparelho, depois do login): sem ordem,
+    // o escolhido (e o dia do modo presente) poderia mudar de um pedido para outro. Vale o mais antigo.
+    .orderBy(asc(invites.claimedAt), asc(invites.id))
     .limit(1);
   return row;
+}
+
+/**
+ * Serializa os resgates **de uma mesma playlist** até o fim da transação (D-032, itens 1 e 2): dois convites abertos
+ * quase juntos pela mesma pessoa não se enxergam pelas travas de linha, e cada um acharia que ela ainda não tem acesso.
+ * A trava é consultiva (não toca em linha nenhuma), então não entra na ordem de travas do editor. Colisão entre dois
+ * ids só faz duas playlists esperarem uma pela outra, sem erro.
+ */
+export async function lockClaimsOf(db: Executor, playlistId: string): Promise<void> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${"invite-claim:" + playlistId}))`);
 }
 
 export type InvitePatch = Partial<

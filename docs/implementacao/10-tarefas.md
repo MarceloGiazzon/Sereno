@@ -1148,6 +1148,7 @@ As respostas da Parte 1 de [TAREFAS-PARA-VOCE.md](../TAREFAS-PARA-VOCE.md) (D-02
 | T136 | **D-027, opção b:** o endereço de uma playlist "só para convidados" nasce sem o título (`playlist-xxxxxxxx`) | 🤖 |
 | T137 | **D-028, opção b:** abrir um segundo convite da mesma playlist num aparelho que já tem acesso não gasta o convite novo | 🤖 |
 | T138 | **D-029, opção b:** o resgate do convite adota o ouvinte do cookie do aparelho, se o convite ainda não tem ouvinte | 🤖 |
+| T139 | **D-032, itens 1 a 3 do revisor de convites:** o resgate de convites da mesma playlist passa por uma trava consultiva por playlist, e `findClaimedFor*` ordena por `claimed_at, id` | 🤖 |
 
 - **T135.** Arquivos: `src/server/services/accounts.ts` (ramo `!created` de `signup`), `accounts.int.test.ts`, `accounts-races.int.test.ts`, `src/i18n/*` (`auth.signup.sentHint`), 05 e 12 (7.3, 8.1). Aceite: o cadastro antecipado (quem cadastra o e-mail da vítima antes dela) e o caminho inverso (logo depois dela) não dão a conta a ninguém; a mesma senha digitada duas vezes continua valendo; o tempo é o mesmo nos três casos. Mutação: voltar a trocar a senha, e não apagar a guardada, derrubam testes.
 - **T136.** Arquivos: `src/server/services/editor.ts` (`publish`), `editor.int.test.ts` (ou `editor-audience.int.test.ts`), 12 e 05. Aceite: publicar com audiência `invite` dá `playlist-xxxxxxxx`; com `link`, o slug de hoje; mudar a audiência **depois** de publicar não muda o endereço (limite documentado).

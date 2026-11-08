@@ -501,6 +501,89 @@ describe("abrir o convite (claimInvite)", () => {
     });
   });
 
+  describe("resgates da mesma playlist ao mesmo tempo (D-032)", () => {
+    it("a mesma conta abrindo dois convites juntos gasta um só; o outro continua pendente", async () => {
+      const { playlist, key } = await inviteOnly();
+      const user = await account();
+      const first = await oneInvite(key, playlist.id, "A");
+      const second = await oneInvite(key, playlist.id, "B");
+      const who = { userId: user.id, claimTokens: [] as string[] };
+
+      const results = await Promise.all([
+        claimInvite(first.code, who, NOW),
+        claimInvite(second.code, who, NOW),
+      ]);
+
+      expect(results.every((r) => r.kind === "ok")).toBe(true);
+      const rows = await rowsOf(playlist.id);
+      expect(rows.filter((row) => row.status === "claimed")).toHaveLength(1);
+      expect(rows.filter((row) => row.status === "pending")).toHaveLength(1);
+    });
+
+    it("dois convites abertos juntos por pessoas diferentes, com o mesmo cookie de ouvinte: só um herda o ouvinte", async () => {
+      const playlist = await seedPlaylist({
+        audience: "invite",
+        calendarMode: "per_listener",
+        editTokenHash: hashToken(EDIT),
+      });
+      const key = tokenKey(EDIT);
+      const listenerToken = newToken();
+      const listener = await listenersRepo.insert(db, {
+        playlistId: playlist.id,
+        tokenHash: hashToken(listenerToken),
+      });
+      const first = await oneInvite(key, playlist.id, "A");
+      const second = await oneInvite(key, playlist.id, "B");
+      const ana = await account();
+      const bia = await account("bia@exemplo.com", "Bia");
+      const withCookie = (userId: string) => ({
+        userId,
+        claimTokens: [] as string[],
+        listenerTokenFor: () => listenerToken,
+      });
+
+      await Promise.all([
+        claimInvite(first.code, withCookie(ana.id), NOW),
+        claimInvite(second.code, withCookie(bia.id), NOW),
+      ]);
+
+      const rows = await rowsOf(playlist.id);
+      expect(rows.filter((row) => row.status === "claimed")).toHaveLength(2);
+      expect(rows.filter((row) => row.listenerId === listener.id)).toHaveLength(1);
+    });
+  });
+
+  it("uma conta com dois convites resgatados da mesma playlist: vale sempre o mais antigo", async () => {
+    const { playlist } = await inviteOnly();
+    const user = await account();
+    const [newer, older] = await invitesRepo.insertMany(db, [
+      {
+        playlistId: playlist.id,
+        code: newToken(),
+        status: "claimed",
+        claimedAt: at(T0 + 2 * DAY),
+        claimedUserId: user.id,
+        claimTokenHash: hashToken(newToken()),
+      },
+      {
+        playlistId: playlist.id,
+        code: newToken(),
+        status: "claimed",
+        claimedAt: at(T0 + DAY),
+        claimedUserId: user.id,
+        claimTokenHash: hashToken(newToken()),
+      },
+    ]);
+    for (let i = 0; i < 5; i++) {
+      const found = await invitesRepo.findClaimedFor(db, playlist.id, {
+        userId: user.id,
+        claimTokenHash: null,
+      });
+      expect(found?.id).toBe(older!.id);
+    }
+    expect(newer!.id).not.toBe(older!.id);
+  });
+
   it("o convite de uma playlist não abre outra: o acesso é só dela", async () => {
     const { playlist, key } = await inviteOnly();
     const invite = await oneInvite(key, playlist.id);

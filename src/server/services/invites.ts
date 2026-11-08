@@ -165,6 +165,10 @@ export type ClaimResult =
 export async function claimInvite(code: string, who: ClaimWho, now: Date): Promise<ClaimResult> {
   if (!CODE_SHAPE.test(code)) return { kind: "not-found" };
   return db.transaction(async (tx) => {
+    // Antes da trava do convite: um olhar sem trava só para saber de qual playlist ele é, e a fila por playlist (D-032).
+    const peek = await invitesRepo.findByCode(tx, code);
+    if (!peek) return { kind: "not-found" };
+    await invitesRepo.lockClaimsOf(tx, peek.playlistId);
     const invite = await invitesRepo.lockByCode(tx, code);
     if (!invite || invite.status === "revoked") return { kind: "not-found" };
     const playlist = await playlistsRepo.findById(tx, invite.playlistId);
