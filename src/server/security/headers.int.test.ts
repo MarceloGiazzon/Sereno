@@ -117,6 +117,8 @@ describe("cabeçalhos do servidor de produção", () => {
       expect(res.headers.get("permissions-policy"), p).toBe(
         "camera=(), microphone=(), geolocation=()",
       );
+      expect(res.headers.get("x-frame-options"), p).toBe("SAMEORIGIN");
+      expect(res.headers.get("content-security-policy"), p).toContain("frame-ancestors 'self'");
     }
   });
 

@@ -63,6 +63,18 @@ describe("next.config: cabeçalhos", () => {
     expect(site["X-Content-Type-Options"]).toBe("nosniff");
     expect(site["Referrer-Policy"]).toBeUndefined();
   });
+
+  it("o site todo não pode ser posto em iframe de outro site, e a CSP não restringe scripts nem formulários", async () => {
+    const site = headersOf("/(.*)", await rules());
+    expect(site["X-Frame-Options"]).toBe("SAMEORIGIN");
+    const csp = site["Content-Security-Policy"] ?? "";
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("object-src 'none'");
+    // O Next injeta scripts em linha e o OAuth redireciona depois de um clique: nenhuma das duas diretivas entra.
+    expect(csp).not.toContain("script-src");
+    expect(csp).not.toContain("default-src");
+    expect(csp).not.toContain("form-action");
+  });
 });
 
 describe("next.config: log de pedidos do next dev", () => {

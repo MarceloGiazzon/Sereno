@@ -76,6 +76,14 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Ninguém põe o Sereno num iframe de outro site (clickjacking: o botão "Abrir" do convite e o de confirmar o
+          // e-mail funcionam sem login). A CSP é só o que não pode quebrar nada: sem `script-src`, porque o Next injeta
+          // scripts em linha; sem `form-action`, porque o Chrome também o aplica aos redirecionamentos do OAuth.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+          },
         ],
       },
     ];
