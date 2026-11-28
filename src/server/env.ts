@@ -11,6 +11,8 @@ const schema = z.object({
   DATABASE_URL_UNPOOLED: z.url().optional(),
   PUBLIC_URL: z.url().optional(),
   CREATOR_INVITE_CODE: z.string().min(4).optional(),
+  /** Com o código definido, ele só passa a ser pedido quando a instância já tem este número de playlists (0: sempre). */
+  CREATOR_INVITE_FREE_PLAYLISTS: z.coerce.number().int().min(0).max(1_000_000).default(0),
   ADMIN_TOKEN: z.string().min(24).optional(),
   /** Quem opera esta instância e como falar com a pessoa: aparecem na página de privacidade. */
   OPERATOR_NAME: z.string().trim().max(120).optional(),

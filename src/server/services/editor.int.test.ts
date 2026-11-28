@@ -15,6 +15,7 @@ import { DAY, T0, at } from "../test/fixtures";
 import {
   addTrack,
   createPlaylist,
+  creatorInviteNeeded,
   deletePlaylist,
   deleteTrack,
   getEditor,
@@ -159,6 +160,40 @@ describe("createPlaylist", () => {
       const created = await createPlaylist({ inviteCode: "segredo-da-casa" }, at(T0));
       expect(await playlistOf(created.editToken)).toBeDefined();
     });
+
+    it("com CREATOR_INVITE_FREE_PLAYLISTS=3: as 3 primeiras saem sem código, a 4ª pede", async () => {
+      vi.stubEnv("CREATOR_INVITE_FREE_PLAYLISTS", "3");
+      resetEnvForTests();
+      expect(await creatorInviteNeeded()).toBe(false);
+      for (let i = 0; i < 3; i++) await createPlaylist({}, at(T0));
+      expect(await playlistsRepo.countAll(db)).toBe(3);
+      expect(await creatorInviteNeeded()).toBe(true);
+      await fails(createPlaylist({}, at(T0)), 403, "INVITE_REQUIRED");
+      await fails(createPlaylist({ inviteCode: "errado" }, at(T0)), 403, "INVITE_REQUIRED");
+      expect(await db.select().from(playlists)).toHaveLength(3);
+      await createPlaylist({ inviteCode: "segredo-da-casa" }, at(T0));
+      expect(await db.select().from(playlists)).toHaveLength(4);
+    });
+
+    it("removidas e rascunhos contam: apagar não devolve vagas grátis a quem cria em massa", async () => {
+      vi.stubEnv("CREATOR_INVITE_FREE_PLAYLISTS", "2");
+      resetEnvForTests();
+      const first = await createPlaylist({}, at(T0));
+      await createPlaylist({}, at(T0));
+      const row = await playlistOf(first.editToken);
+      await db
+        .update(playlists)
+        .set({ removedAt: at(T0) })
+        .where(eq(playlists.id, row!.id));
+      await fails(createPlaylist({}, at(T0)), 403, "INVITE_REQUIRED");
+    });
+  });
+
+  it("sem CREATOR_INVITE_CODE, o limite grátis sozinho não pede nada", async () => {
+    vi.stubEnv("CREATOR_INVITE_FREE_PLAYLISTS", "1");
+    resetEnvForTests();
+    for (let i = 0; i < 3; i++) await createPlaylist({}, at(T0));
+    expect(await creatorInviteNeeded()).toBe(false);
   });
 });
 

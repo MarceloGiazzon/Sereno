@@ -35,7 +35,7 @@ import * as pushRepo from "../repos/push";
 import * as repliesRepo from "../repos/replies";
 import * as textsRepo from "../repos/texts";
 import * as tracksRepo from "../repos/tracks";
-import { checkInvite } from "../security/invite";
+import { checkInvite, inviteNeeded } from "../security/invite";
 import { hashToken, newToken } from "../security/tokens";
 import {
   epilogueReached,
@@ -187,13 +187,26 @@ export function assertMayCreate(ownerUserId: string | null): void {
   if (env().CREATE_REQUIRES_ACCOUNT && ownerUserId === null) throw accountRequired();
 }
 
+/** Se a instância pede o código de convite agora. Só conta as playlists quando o limite grátis importa. */
+export async function creatorInviteNeeded(): Promise<boolean> {
+  const { CREATOR_INVITE_CODE: code, CREATOR_INVITE_FREE_PLAYLISTS: free } = env();
+  if (!code) return false;
+  if (free === 0) return true;
+  return inviteNeeded(await playlistsRepo.countAll(db));
+}
+
+/** Barra a criação sem o código certo, quando ele é pedido. */
+export async function assertInvite(inviteCode: string | undefined): Promise<void> {
+  if ((await creatorInviteNeeded()) && !checkInvite(inviteCode)) throw inviteRequired();
+}
+
 export async function createPlaylist(
   input: CreatePlaylistInput,
   now: Date,
   ownerUserId: string | null = null,
 ): Promise<{ editToken: string; editUrl: string }> {
   assertMayCreate(ownerUserId);
-  if (!checkInvite(input.inviteCode)) throw inviteRequired();
+  await assertInvite(input.inviteCode);
   const timezone = input.timezone ?? DEFAULT_TIMEZONE;
   if (!isValidTimezone(timezone)) throw validation("error.timezone");
 

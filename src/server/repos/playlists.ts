@@ -140,6 +140,12 @@ export async function countOwned(db: Executor, ownerUserId: string): Promise<num
   return row?.n ?? 0;
 }
 
+/** Quantas playlists a instância tem, de rascunhos a removidas: decide quando o código de convite passa a valer. */
+export async function countAll(db: Executor): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(playlists);
+  return row?.n ?? 0;
+}
+
 /** O teto da lista da conta: ninguém tem tantas, e o que passa disso nem chega à tela. */
 export const MAX_OWNED_LIST = 200;
 

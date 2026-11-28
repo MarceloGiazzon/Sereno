@@ -2,15 +2,14 @@ import { ZodError, type z } from "zod";
 import { MAX_PLAYLIST_TITLE } from "../../core/limits";
 import { createT, type Locale, type MessageKey, type Translate } from "../../i18n";
 import { env } from "../env";
-import { gone, inviteRequired, validation } from "../http/errors";
+import { gone, validation } from "../http/errors";
 import { db } from "../db/client";
 import type { EditorKey } from "../http/editor-key";
 import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as tracksRepo from "../repos/tracks";
-import { checkInvite } from "../security/invite";
 import { noteLockedUpTo } from "../views/editor";
-import { assertMayCreate, findPlaylist } from "./editor";
+import { assertInvite, assertMayCreate, findPlaylist } from "./editor";
 import { exportPlaylist } from "./export";
 import { playlistFile, type PlaylistFile } from "./playlist-file";
 import { insertPlaylistFile, type InsertOptions, type StoredDraw } from "./seed";
@@ -107,7 +106,7 @@ export async function importPlaylist(
   ownerUserId: string | null = null,
 ): Promise<Created> {
   assertMayCreate(ownerUserId);
-  if (!checkInvite(input.inviteCode)) throw inviteRequired();
+  await assertInvite(input.inviteCode);
   return create(parseFile(input.file, createT(locale)), now, { ownerUserId });
 }
 

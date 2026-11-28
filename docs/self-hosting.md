@@ -84,6 +84,7 @@ A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compos
 | `DATABASE_URL`        | — (obrigatória)                                           | Conexão com o Postgres                                                                                                                           |
 | `PUBLIC_URL`          | A: `https://<DOMAIN>`; B: o domínio de produção da Vercel | Endereço usado nos links absolutos (imagem de compartilhamento, `.ics`, push)                                                                    |
 | `CREATOR_INVITE_CODE` | vazio = qualquer um cria                                  | Se definida (mínimo de 4 caracteres), quem cria uma playlist precisa digitar este código. Útil para uma instância só sua e de quem você convidar |
+| `CREATOR_INVITE_FREE_PLAYLISTS` | vazio ou 0 = o código vale desde a primeira | Com `CREATOR_INVITE_CODE` definido, o código só passa a ser pedido quando a instância já tem este número de playlists (rascunhos e removidas contam). Ex.: `50` deixa as 50 primeiras saírem sem código |
 | `ADMIN_TOKEN`         | vazio = moderação desligada                               | Liga a página `/admin?token=…`, onde se vê as denúncias e se remove uma playlist. Mínimo de 24 caracteres: `openssl rand -hex 16` serve          |
 | `OPERATOR_NAME`       | vazio = "o operador não se identificou"                   | Seu nome (ou o da organização), que a página `/privacidade` mostra como quem responde pela instância                                             |
 | `CONTACT_EMAIL`       | vazio = "o operador não informou um contato"              | E-mail para dúvidas e pedidos sobre dados pessoais (LGPD), que a página `/privacidade` mostra. Preencha antes de divulgar a instância            |
@@ -96,7 +97,7 @@ A única obrigatória é `DATABASE_URL`. No caminho A ela é montada pelo compos
 | `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` | vazios = sem Facebook | Entrar com o Facebook. As duas juntas, ou nenhuma. Passo a passo em [12 · 14.2](implementacao/12-contas-e-convites.md#142-facebook-cerca-de-30-minutos-pode-pedir-verificação) |
 | `CREATE_REQUIRES_ACCOUNT` | `0` | `1` só deixa criar playlist quem está logado. Precisa de ao menos uma forma de entrar acima: sem nenhuma, ninguém consegue criar |
 
-**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL`, `ALLOW_SHORT_DAYS`, `REPLIES_DISABLED`, `SMTP_URL`, `MAIL_FROM`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` e `CREATE_REQUIRES_ACCOUNT`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
+**Como definir no caminho A:** acrescente a linha ao `deploy/.env` e rode de novo `docker compose -f docker-compose.prod.yml up -d`. O compose repassa ao app as variáveis `CREATOR_INVITE_CODE`, `CREATOR_INVITE_FREE_PLAYLISTS`, `ADMIN_TOKEN`, `OPERATOR_NAME`, `CONTACT_EMAIL`, `ALLOW_SHORT_DAYS`, `REPLIES_DISABLED`, `SMTP_URL`, `MAIL_FROM`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET` e `CREATE_REQUIRES_ACCOUNT`. **No B:** em **Settings → Environment Variables**, e faça um novo deploy.
 
 ---
 

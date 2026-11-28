@@ -5,15 +5,15 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { stackGap } from "@/components/shared/css";
 import { CreateButton } from "@/components/home/CreateButton";
 import { createT, getLocale } from "@/i18n";
-import { env } from "@/server/env";
+import { creatorInviteNeeded } from "@/server/services/editor";
 
-// `CREATOR_INVITE_CODE` vale como está no ambiente a cada pedido, não como estava no build.
+// O convite vale como está a cada pedido (o ambiente e quantas playlists já existem), não como estava no build.
 export const dynamic = "force-dynamic";
 
 /** `/nova`: cria o rascunho e leva ao editor. Ao navegador só vai se o convite é exigido, nunca o código. */
 export default async function NewPlaylist() {
   const t = createT(getLocale(await headers()));
-  const inviteRequired = Boolean(env().CREATOR_INVITE_CODE);
+  const inviteRequired = await creatorInviteNeeded();
   const header = await currentAccount();
 
   return (

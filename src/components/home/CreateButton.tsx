@@ -45,7 +45,9 @@ export function CreateButton({
   const [busy, setBusy] = useState<"create" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<string[]>([]);
-  const inviteCode = inviteRequired ? code.trim() : undefined;
+  // O limite grátis pode acabar com a página aberta: a recusa do servidor faz o campo aparecer.
+  const [askInvite, setAskInvite] = useState(inviteRequired);
+  const inviteCode = askInvite ? code.trim() : undefined;
 
   function open(token: string) {
     const editUrl = editPath(token);
@@ -67,6 +69,7 @@ export function CreateButton({
     setFields([]);
     const result = await createDraft({ inviteCode, timezone: browserTimezone() });
     if (result.kind === "created") return open(result.token);
+    if (result.kind === "invite") setAskInvite(true);
     setError(labels.errors[result.kind]);
     setBusy(null);
   }
@@ -91,6 +94,7 @@ export function CreateButton({
       setError(result.message);
       setFields(result.fields);
     } else {
+      if (result.kind === "invite") setAskInvite(true);
       setError(labels.errors[result.kind]);
     }
     setBusy(null);
@@ -98,7 +102,7 @@ export function CreateButton({
 
   return (
     <form className="stack" style={stackGap(4)} onSubmit={submit}>
-      {inviteRequired ? (
+      {askInvite ? (
         <div className="field">
           <label className="field__label" htmlFor="invite-code">
             {labels.invite}
