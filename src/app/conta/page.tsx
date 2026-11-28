@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/app/_lib/session";
 import { AccountScreen } from "@/components/account/AccountScreen";
 import { accountLabels, accountNotice } from "@/components/account/labels";
@@ -9,6 +9,7 @@ import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { stackGap } from "@/components/shared/css";
 import { createT, getLocale } from "@/i18n";
+import { authMethods } from "@/server/auth/config";
 import { db } from "@/server/db/client";
 import { listOwned, listReceived, readAccountView } from "@/server/services/accounts";
 
@@ -26,12 +27,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * `/conta`: a conta de quem entrou (12 · seção 10). Sem sessão, vai a `/entrar` e volta para cá. Só a `AccountView`
+ * `/conta`: a conta de quem entrou (12 · seção 10). Sem sessão, vai a `/entrar` e volta para cá; se a instância não
+ * tem nenhuma forma de entrar, `/entrar` seria 404, então aqui já é 404 (sem o desvio). Só a `AccountView`
  * chega ao navegador: nunca o objeto `User`, o hash da senha, a trava de login nem os ids.
  */
 export default async function AccountPage({ searchParams }: Props) {
   const user = await currentUser();
-  if (!user) redirect(`/entrar?next=${encodeURIComponent("/conta")}`);
+  if (!user) {
+    if (!authMethods().any) notFound();
+    redirect(`/entrar?next=${encodeURIComponent("/conta")}`);
+  }
 
   const params = await searchParams;
   const t = createT(getLocale(await headers()));

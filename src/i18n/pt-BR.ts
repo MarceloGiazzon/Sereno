@@ -977,6 +977,10 @@ export const messages = {
   "about.open.text":
     "O Sereno tem licença MIT. Qualquer pessoa pode rodar a própria instância num servidor pequeno ou no plano gratuito da Vercel, e as playlists ficam com quem hospeda.",
   "about.final.title": "Pronto para dar a alguém uma música por dia?",
+  "notFound.eyebrow": "Erro 404",
+  "notFound.title": "Página não encontrada",
+  "notFound.lead": "O link pode estar errado, ou esta página não existe mais.",
+  "notFound.back": "Ir para o início",
 } as const;
 
 export type MessageKey = keyof typeof messages;

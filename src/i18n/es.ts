@@ -986,4 +986,8 @@ export const messages: Dictionary = {
   "about.open.text":
     "Sereno tiene licencia MIT. Cualquiera puede ejecutar su propia instancia en un servidor pequeño o en el plan gratuito de Vercel, y las playlists quedan con quien la aloja.",
   "about.final.title": "¿Listo para regalar a alguien una canción por día?",
+  "notFound.eyebrow": "Error 404",
+  "notFound.title": "Página no encontrada",
+  "notFound.lead": "Puede que el enlace esté mal o que esta página ya no exista.",
+  "notFound.back": "Ir al inicio",
 };

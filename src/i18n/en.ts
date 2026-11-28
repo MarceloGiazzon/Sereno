@@ -977,4 +977,8 @@ export const messages: Dictionary = {
   "about.open.text":
     "Sereno is MIT-licensed. Anyone can run their own instance on a small server or on Vercel’s free plan, and the playlists stay with whoever hosts them.",
   "about.final.title": "Ready to give someone a song a day?",
+  "notFound.eyebrow": "Error 404",
+  "notFound.title": "Page not found",
+  "notFound.lead": "The link may be wrong, or this page no longer exists.",
+  "notFound.back": "Go to the home page",
 };
