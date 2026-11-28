@@ -13,8 +13,8 @@
 | O quê | Estado |
 |---|---|
 | Código do plano inteiro (T01 a T138) | Pronto e testado: `pnpm verify` 2683 testes, `pnpm test:int` 1090 de 1090, E2E 137 de 137 (15,5 min). As quatro mudanças que você pediu (T135 a T138) estão incluídas. |
-| Site no ar | `https://sereno-black.vercel.app`, publicado por você pelo painel da Vercel. **Está sem o M9** (contas e convites): conferi de fora e `/entrar` dá 404, porque o código novo **nunca foi enviado**. |
-| Código ainda só neste computador | **33 commits** além do que está no GitHub (`origin/main`). Nada é enviado sem você pedir. |
+| Site no ar | `https://sereno-black.vercel.app`, **já com o M9**: o push foi feito e a Vercel publicou o commit `56db1ea` sem erro. Conferi de fora: `/conta` leva a `/entrar?next=/conta` e `/api/auth/logout` responde, e as duas rotas só existem com o M9. **`/entrar` dá 404 de propósito** enquanto nenhuma forma de entrar estiver configurada (sem chaves do Google e sem SMTP não há o que mostrar); aparece sozinho depois das tarefas 14 ou 15. |
+| Código ainda só neste computador | Os commits depois do `56db1ea` (a página `/sobre`, os READMEs nos três idiomas e ajustes nas docs). Nada é enviado sem você pedir. |
 | O que falta | A **T134** (chaves do Google, e-mail e aparelhos reais; o Facebook ficou para depois) e as revisões que são suas. Está tudo aqui. |
 
 ---
@@ -322,9 +322,11 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 9. Enviar o código ao GitHub e deixar a Vercel publicar
 
+> ✅ **Feita.** O GitHub está no `56db1ea` e a Vercel publicou esse commit (status "Deployment has completed"). O texto abaixo fica como registro e vale de novo a cada push.
+
 **Quem:** você autoriza, eu executo · **Tempo:** 5 minutos seus, 10 de espera · **Depende de:** tarefas 4, 7, 8 e das mudanças que eu fizer a partir delas.
 
-**Em português simples.** "Enviar" é o `git push`: leva os 33 commits para o GitHub. A Vercel está ligada ao GitHub, então **sozinha** monta uma versão nova e a põe no ar (de 2 a 5 minutos). No começo dessa montagem ela **atualiza a estrutura do banco** (a migration do M9). Os dois arquivos seus que estão soltos (`Ajude me escolher.txt` e `docs/PUBLICAR-NA-VERCEL.md`) **não vão**: nunca foram adicionados ao git.
+**Em português simples.** "Enviar" é o `git push`: leva os commits locais para o GitHub. A Vercel está ligada ao GitHub, então **sozinha** monta uma versão nova e a põe no ar (de 2 a 5 minutos). No começo dessa montagem ela **atualiza a estrutura do banco** (a migration do M9). Os dois arquivos seus que estão soltos (`Ajude me escolher.txt` e `docs/PUBLICAR-NA-VERCEL.md`) **não vão**: nunca foram adicionados ao git.
 
 **Antes de pedir o envio, confirme**
 - [ ] O backup da tarefa 8 foi feito e copiado para fora.
