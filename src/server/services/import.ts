@@ -9,7 +9,7 @@ import * as listenersRepo from "../repos/listeners";
 import * as notesRepo from "../repos/notes";
 import * as tracksRepo from "../repos/tracks";
 import { noteLockedUpTo } from "../views/editor";
-import { assertInvite, assertMayCreate, findPlaylist } from "./editor";
+import { assertInvite, assertInviteForCopy, assertMayCreate, findPlaylist } from "./editor";
 import { exportPlaylist } from "./export";
 import { playlistFile, type PlaylistFile } from "./playlist-file";
 import { insertPlaylistFile, type InsertOptions, type StoredDraw } from "./seed";
@@ -157,19 +157,21 @@ async function seenDraws(key: EditorKey, now: Date): Promise<Map<number, StoredD
 
 /**
  * `POST /api/edit/:token/duplicate`. O link de edição basta, sem convite: quem o tem já criou nesta
- * instância (R-18). A playlist removida pela moderação não volta como cópia. O bilhete que já foi
+ * instância (R-18). A exceção são as playlists grátis: veja `assertInviteForCopy` (T144). A playlist removida pela moderação não volta como cópia. O bilhete que já foi
  * visto se revelando mantém o sorteio na cópia (T101); os demais sorteiam de novo.
  */
 export async function duplicatePlaylist(
   key: EditorKey,
   locale: Locale,
   now: Date,
+  inviteCode?: string,
 ): Promise<Created> {
   const { status, file } = await exportPlaylist(key);
   if (status === "removed") throw gone();
   // A cópia nasce da conta de quem pediu (a sessão do pedido), mesmo que o editor tenha sido aberto pelo link.
   const ownerUserId = key.userId;
   assertMayCreate(ownerUserId);
+  await assertInviteForCopy(inviteCode);
   const t = createT(locale);
   const draws = await seenDraws(key, now);
   return create(parseFile({ ...file, title: copyTitle(file.title ?? "", t) }, t), now, {

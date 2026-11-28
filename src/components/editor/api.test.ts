@@ -157,6 +157,16 @@ describe("editorApi.duplicate (T73)", () => {
     expect(init?.body).toBeUndefined();
   });
 
+  it("com o código (T144), manda JSON com ele; o código nunca vai na URL", async () => {
+    const doFetch = fake(reply(201, { editToken: COPY, editUrl: `https://x/e/${COPY}` }));
+    expect(await editorApi(TOKEN, doFetch).duplicate("segredo")).toEqual({ ok: true, token: COPY });
+    const [url, init] = doFetch.mock.calls[0]!;
+    expect(String(url)).toBe(`/api/edit/${TOKEN}/duplicate`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ inviteCode: "segredo" });
+    expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+  });
+
   it("201 sem um token no formato certo é falha (nunca se navega para um link inventado)", async () => {
     for (const body of [{}, { editToken: "../admin" }, { editToken: 42 }, "ok"]) {
       const result = await editorApi(TOKEN, fake(reply(201, body))).duplicate();

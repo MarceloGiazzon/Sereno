@@ -144,6 +144,9 @@ describe("/e/[token]", () => {
             "open.copyFailed",
             "auth.account",
             "auth.signIn",
+            "nova.invite",
+            "nova.inviteHint",
+            "nova.errorInvite",
           ].includes(key),
       ),
     ).toBe(true);

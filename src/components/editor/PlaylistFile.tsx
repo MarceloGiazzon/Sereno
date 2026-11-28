@@ -22,6 +22,9 @@ export function PlaylistFile() {
   const router = useRouter();
   const [busy, setBusy] = useState<"export" | "duplicate" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Depois das playlists grátis, duplicar pede o código da instância (T144): o campo só aparece quando o servidor pede.
+  const [askInvite, setAskInvite] = useState(false);
+  const [code, setCode] = useState("");
 
   async function download() {
     setBusy("export");
@@ -40,9 +43,15 @@ export function PlaylistFile() {
     setBusy("duplicate");
     setError(null);
     await queue.drain();
-    const result = await api.duplicate();
+    const result = await api.duplicate(askInvite ? code.trim() : undefined);
     if (!result.ok) {
-      setError(errorMessage(result, t));
+      if (result.code === "INVITE_REQUIRED") {
+        // Primeira vez: só mostra o campo com a explicação. Com o campo já à vista, o código não conferiu.
+        setError(askInvite ? t("nova.errorInvite") : null);
+        setAskInvite(true);
+      } else {
+        setError(errorMessage(result, t));
+      }
       setBusy(null);
       return;
     }
@@ -88,6 +97,27 @@ export function PlaylistFile() {
           <p className="text-xs subtle">{t("editor.duplicateHint")}</p>
         </div>
       )}
+      {!readOnly && askInvite ? (
+        <div className="field">
+          <label className="field__label" htmlFor="duplicate-invite">
+            {t("nova.invite")}
+          </label>
+          <input
+            className="input"
+            id="duplicate-invite"
+            type="text"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-describedby="duplicate-invite-hint"
+          />
+          <p className="field__hint" id="duplicate-invite-hint">
+            {t("nova.inviteHint")}
+          </p>
+        </div>
+      ) : null}
       {error ? (
         <p className="field-result" data-state="error" role="alert">
           {error}

@@ -20,6 +20,10 @@ export const EDITOR_MESSAGE_KEYS: readonly MessageKey[] = [
   "duration.seconds",
   "open.copied",
   "open.copyFailed",
+  // O código da instância ao duplicar depois das playlists grátis (T144): o mesmo texto de `/nova`.
+  "nova.invite",
+  "nova.inviteHint",
+  "nova.errorInvite",
   ...THEMES.map((id) => `theme.${id}` as const),
 ];
 export const isEditorMessage = (key: string): boolean =>

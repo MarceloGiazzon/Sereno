@@ -431,6 +431,43 @@ describe("POST /api/edit/:token/duplicate", () => {
     expect((await api.duplicate(original.editToken)).status).toBe(201);
   });
 
+  describe("com playlists grátis (CREATOR_INVITE_FREE_PLAYLISTS, T144)", () => {
+    beforeEach(() => {
+      vi.stubEnv("CREATOR_INVITE_CODE", "segredo-da-casa");
+      vi.stubEnv("CREATOR_INVITE_FREE_PLAYLISTS", "2");
+      resetEnvForTests();
+    });
+
+    it("antes do limite, duplicar não pede o código", async () => {
+      const original = await seeded();
+      expect(await countPlaylists()).toBe(1);
+      expect((await api.duplicate(original.editToken)).status).toBe(201);
+    });
+
+    it("no limite, duplicar pede o código: sem ele ou errado 403, nada criado; com ele 201", async () => {
+      const original = await seeded();
+      expect((await api.duplicate(original.editToken)).status).toBe(201);
+      expect(await countPlaylists()).toBe(2);
+      const without = await api.duplicate(original.editToken);
+      expect(without.status).toBe(403);
+      expect((await data(without)).error.code).toBe("INVITE_REQUIRED");
+      const wrong = await api.duplicate(original.editToken, { body: { inviteCode: "errado" } });
+      expect(wrong.status).toBe(403);
+      expect(await countPlaylists()).toBe(2);
+      const right = await api.duplicate(original.editToken, {
+        body: { inviteCode: "segredo-da-casa" },
+      });
+      expect(right.status).toBe(201);
+      expect(await countPlaylists()).toBe(3);
+    });
+
+    it("corpo com campo estranho: 400", async () => {
+      const original = await seeded();
+      const response = await api.duplicate(original.editToken, { body: { codigo: "x" } });
+      expect(response.status).toBe(400);
+    });
+  });
+
   it("conta no mesmo limite de criar, e pedido de outro site dá 403", async () => {
     const original = await seeded();
     const ip = freshIp();

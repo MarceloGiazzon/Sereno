@@ -82,10 +82,23 @@ async function callEmpty(doFetch: typeof fetch, url: string, method: string): Pr
 }
 
 /** Como `call`, para a rota que cria outra playlist e devolve o token dela. */
-async function callCreated(doFetch: typeof fetch, url: string): Promise<CreatedResult> {
+async function callCreated(
+  doFetch: typeof fetch,
+  url: string,
+  body?: unknown,
+): Promise<CreatedResult> {
   let response: Response;
   try {
-    response = await doFetch(url, { method: "POST" });
+    response = await doFetch(
+      url,
+      body === undefined
+        ? { method: "POST" }
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+    );
   } catch {
     return { ok: false, status: 0, code: NETWORK, message: "" };
   }
@@ -136,7 +149,13 @@ export function editorApi(token: string, doFetch: typeof fetch = fetch) {
     /** Apaga a playlist e tudo que é dela (204). */
     deletePlaylist: () => callEmpty(doFetch, base, "DELETE"),
     /** Um rascunho novo com o conteúdo desta playlist (201 com o token da cópia, T73). */
-    duplicate: () => callCreated(doFetch, `${base}/duplicate`),
+    /** Sem código vai sem corpo; o código só é pedido depois das playlists grátis (T144). */
+    duplicate: (inviteCode?: string) =>
+      callCreated(
+        doFetch,
+        `${base}/duplicate`,
+        inviteCode === undefined ? undefined : { inviteCode },
+      ),
     /** Apaga uma resposta ao bilhete (T78). */
     deleteReply: (id: string) =>
       call(doFetch, `${base}/replies/${encodeURIComponent(id)}`, "DELETE"),

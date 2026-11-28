@@ -200,6 +200,16 @@ export async function assertInvite(inviteCode: string | undefined): Promise<void
   if ((await creatorInviteNeeded()) && !checkInvite(inviteCode)) throw inviteRequired();
 }
 
+/**
+ * Duplicar (T73) dispensa o código porque quem tem o link de edição já passou por ele (R-18). Com playlists
+ * grátis (`CREATOR_INVITE_FREE_PLAYLISTS` > 0) isso deixa de valer: a playlist pode ter nascido sem código, e
+ * duplicá-la sem parar contornaria o limite. Então, só nesse caso, a cópia pede o código como uma criação (T144).
+ */
+export async function assertInviteForCopy(inviteCode: string | undefined): Promise<void> {
+  if (env().CREATOR_INVITE_FREE_PLAYLISTS === 0) return;
+  await assertInvite(inviteCode);
+}
+
 export async function createPlaylist(
   input: CreatePlaylistInput,
   now: Date,

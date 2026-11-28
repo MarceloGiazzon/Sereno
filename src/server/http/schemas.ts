@@ -72,6 +72,11 @@ export const createPlaylistBody = z.strictObject({
   timezone: timezone.optional(),
 });
 
+/** `POST /api/edit/:token/duplicate`: o corpo é opcional; o código só é pedido depois das playlists grátis (T144). */
+export const duplicatePlaylistBody = z.strictObject({
+  inviteCode: z.string().max(200).optional(),
+});
+
 /** `POST /api/playlists/import`: o arquivo é validado depois, campo a campo, por `playlist-file.ts`. */
 export const importPlaylistBody = z.strictObject({
   inviteCode: z.string().max(200).optional(),
