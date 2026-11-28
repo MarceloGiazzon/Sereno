@@ -34,17 +34,17 @@ Este conjunto de documentos descreve **como construir o Sereno do zero até o la
 
 ## Marcos
 
-| Marco | O que entrega | Tarefas | Meta (12 h/semana a partir de 02/11/2026) |
-|---|---|---|---|
-| **M0: fundação** | Projeto criado, banco, CI, spike de links feito | T00–T05 | 08/11 |
-| **M1-advento** | Página do ouvinte completa; playlist criada por JSON | T10–T16, T20–T21, T24, T26, T30–T33, T36, T38, T39 | 30/11 |
-| **M1: MVP** | Tela de criação sem conta, publicação, compartilhamento | T22, T23, T25, T27, T34, T35 | 13/12 |
-| **M2: retenção e conteúdo** | `.ics`, modo presente, push, letra e tradução, denúncia | T40–T46 | 17/01 |
-| **M3: qualidade e lançamento** | i18n pt/es/en, acessibilidade, E2E, guia de instalação | T50–T55 | 07/02 |
-| **M4: extras** | Cifras, reordenação por arrastar | T60–T61 | 21/02 |
-| **M9: contas e convites** | Conta opcional (e-mail e senha, Google, Facebook), despublicar, playlist só para convidados com convites de uso único | T113–T134 | **antes de 1/12**, ou depois de 25/12 (o advento mexe nas mesmas áreas) |
+| Marco | O que entrega | Tarefas |
+|---|---|---|
+| **M0: fundação** | Projeto criado, banco, CI, spike de links feito | T00–T05 |
+| **M1-advento** | Página do ouvinte completa; playlist criada por JSON | T10–T16, T20–T21, T24, T26, T30–T33, T36, T38, T39 |
+| **M1: MVP** | Tela de criação sem conta, publicação, compartilhamento | T22, T23, T25, T27, T34, T35 |
+| **M2: retenção e conteúdo** | `.ics`, modo presente, push, letra e tradução, denúncia | T40–T46 |
+| **M3: qualidade e lançamento** | i18n pt/es/en, acessibilidade, E2E, guia de instalação | T50–T55 |
+| **M4: extras** | Cifras, reordenação por arrastar | T60–T61 |
+| **M9: contas e convites** | Conta opcional (e-mail e senha, Google, Facebook), despublicar, playlist só para convidados com convites de uso único | T113–T134 |
 
-A **rota do advento** (M1-advento) existe para que uma playlist real comece a rodar em 1º de dezembro. Nela, a playlist é criada a partir de um arquivo JSON (T39), e a tela de criação vem depois.
+A **rota do advento** (M1-advento) existe para que uma playlist real comece a rodar antes da tela de criação. Nela, a playlist é criada a partir de um arquivo JSON (T39), e a tela de criação vem depois.
 
 ## Como usar este plano com uma IA
 

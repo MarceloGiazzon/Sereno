@@ -68,9 +68,9 @@ Conferir:
 
 Feed RSS/Atom; exportar, importar e duplicar; epílogo (um bilhete sem música no dia N+1); encarte para ler e imprimir; responder ao bilhete (desligado por padrão).
 
-Escrito como as tarefas T72 a T78 em [10-tarefas.md](10-tarefas.md) (M5), com as escolhas provisórias na R-17. T72 a T75 não mexem no motor nem nos instantes; T76 e T77 mexem nos instantes e ficam fora de 1 a 25/12.
+Escrito como as tarefas T72 a T78 em [10-tarefas.md](10-tarefas.md) (M5), com as escolhas provisórias na R-17. T72 a T75 não mexem no motor nem nos instantes; T76 e T77 mexem nos instantes e não entram com uma playlist real rodando.
 
-Nada de mexer no motor da revelação nem nos instantes enquanto o advento real estiver rodando (1 a 25/12).
+Nada de mexer no motor da revelação nem nos instantes enquanto uma playlist real estiver rodando.
 
 Ideias guardadas para depois:
 

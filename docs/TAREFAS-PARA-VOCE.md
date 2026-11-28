@@ -1,6 +1,6 @@
 # Tarefas que só você pode fazer
 
-**Atualizado em 2026-11-07, depois das suas respostas à Parte 1, com o código no commit `f115366`.** Este arquivo junta, em uma ordem só, tudo o que depende de você: as decisões, os passos nos painéis (Vercel, Neon, Google, Facebook, e-mail), os testes em celulares de verdade e as revisões de texto. Ele não apaga nada dos outros guias ([PASSOS-DA-PESSOA.md](PASSOS-DA-PESSOA.md), [PUBLICAR-NA-VERCEL.md](PUBLICAR-NA-VERCEL.md), [12 · seção 14](implementacao/12-contas-e-convites.md#14-o-que-só-a-pessoa-faz)): usa o que eles têm de certo, corrige o que mudou e põe tudo na ordem em que precisa ser feito.
+**Atualizado depois das suas respostas à Parte 1.** Este arquivo junta, em uma ordem só, tudo o que depende de você: as decisões, os passos nos painéis (Vercel, Neon, Google, Facebook, e-mail), os testes em celulares de verdade e as revisões de texto. Ele não apaga nada dos outros guias ([PASSOS-DA-PESSOA.md](PASSOS-DA-PESSOA.md), [PUBLICAR-NA-VERCEL.md](PUBLICAR-NA-VERCEL.md), [12 · seção 14](implementacao/12-contas-e-convites.md#14-o-que-só-a-pessoa-faz)): usa o que eles têm de certo, corrige o que mudou e põe tudo na ordem em que precisa ser feito.
 
 **Como ler.** Cada tarefa tem o porquê em linguagem simples, o passo a passo, "como saber que deu certo" e "se der errado". Onde há algo que só interessa a quem entende de sistemas, aparece num quadro **Nota técnica**: quem não programa pode pular esses quadros sem perder nada.
 
@@ -12,43 +12,22 @@
 
 | O quê | Estado |
 |---|---|
-| Código do plano inteiro (T01 a T138) | Pronto e testado em 2026-11-07: `pnpm verify` 2683 testes, `pnpm test:int` 1090 de 1090, E2E 137 de 137 (15,5 min). As quatro mudanças que você pediu (T135 a T138) estão incluídas. |
-| Site no ar | `https://sereno-black.vercel.app`, publicado por você pelo painel da Vercel. **Está sem o M9** (contas e convites): conferi de fora em 2026-11-07 e `/entrar` dá 404, porque o código novo **nunca foi enviado**. |
+| Código do plano inteiro (T01 a T138) | Pronto e testado: `pnpm verify` 2683 testes, `pnpm test:int` 1090 de 1090, E2E 137 de 137 (15,5 min). As quatro mudanças que você pediu (T135 a T138) estão incluídas. |
+| Site no ar | `https://sereno-black.vercel.app`, publicado por você pelo painel da Vercel. **Está sem o M9** (contas e convites): conferi de fora e `/entrar` dá 404, porque o código novo **nunca foi enviado**. |
 | Código ainda só neste computador | **33 commits** além do que está no GitHub (`origin/main`). Nada é enviado sem você pedir. |
-| O que falta | A **T134** (chaves do Google, e-mail e aparelhos reais; o Facebook ficou para depois de 25/12) e as revisões que são suas. Está tudo aqui. |
-
-> ### O prazo que manda em tudo
-> O advento é de **1 a 25 de dezembro** (o dia 1 cai numa terça-feira). O plano do M9 diz: **termine o M9 antes de 1/12, ou espere até depois de 25/12**. Entre 1 e 25 só se mexe em correções, porque o M9 mexe na página de quem ouve e no editor.
->
-> **Hoje é sábado, 7/11. Você tem 3 semanas e meia.** O calendário abaixo deixa uma semana de folga no fim.
-
-### Calendário sugerido
-
-| Quando | O quê | Tarefas |
-|---|---|---|
-| Sáb 7 e dom 8/11 | ✅ Decisões respondidas e implementadas (T135 a T138). **Resta a parte da tarefa 1 no painel da Vercel (renomear o projeto)**, antes da tarefa 8. | 1 |
-| Seg 9/11 | Você prepara o cofre e faz o backup. | 7, 8 |
-| Ter 10/11 | **Enviar o código ao GitHub e conferir o deploy.** Variáveis, Neon e firewall. | 9 a 13 |
-| Qua 11 a dom 15/11 | Google e e-mail e senha (o Facebook ficou para depois de 25/12). | 14, 15, 17, 18 |
-| Seg 16 a sex 20/11 | Testes no celular, privacidade, temas, feed | 19 a 24 |
-| Sáb 21 a sex 27/11 | Montar a playlist de verdade do advento, backup, ensaio geral | 25 |
-| **Sáb 28/11** | **Congelamento:** a partir daqui nada novo vai para o ar até 25/12, só correção urgente | 25, 26 |
-
-### Plano B, se o prazo apertar
-
-Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código antes de 26/12**. O advento roda no que já está no ar (que funciona). O custo: ficam fora do ar as correções que estão nos 33 commits, entre elas a **T111** (evita um aviso de nova faixa em dobro). Só as tarefas 7, 8, 11, 12, 13, 21, 24, 25 e 26 continuam valendo no plano B (a 24 testa a fila de avisos, que já está no ar desde a T62). Me diga e eu ajusto a lista.
+| O que falta | A **T134** (chaves do Google, e-mail e aparelhos reais; o Facebook ficou para depois) e as revisões que são suas. Está tudo aqui. |
 
 ---
 
-## Parte 1. Decisões (respondidas em 7/11; ficam como registro)
+## Parte 1. Decisões (respondidas; ficam como registro)
 
-> ✅ **Todas respondidas em 2026-11-07.** Cada tarefa abaixo começa com a resposta e o que mudou; o resto do texto fica só como registro das alternativas (você disse que esses temas podem reaparecer com o uso).
+> ✅ **Todas respondidas.** Cada tarefa abaixo começa com a resposta e o que mudou; o resto do texto fica só como registro das alternativas (você disse que esses temas podem reaparecer com o uso).
 
 **Regra (antiga):** para cada decisão marquei a minha recomendação com ★. **Se você não responder, eu sigo a ★** e anoto na fila de revisões, como combinamos. Pode responder no chat em uma linha, por exemplo: "1: B. 2: Google e convites. 3: sim a todas, menos a 9. 4: b, b, b, manter". Ao final do arquivo há uma [folha de respostas](#anexo-a-folha-de-respostas).
 
 ### Tarefa 1. Escolher o endereço do site
 
-> ✅ **Respondida em 7/11: o projeto passa a se chamar `sonoro-sereno`, sem comprar domínio.** Fica o endereço gratuito da Vercel, **`https://sonoro-sereno.vercel.app`** (a alternativa A, com o nome novo). Conferi de fora: nesse endereço não há nada no ar (a Vercel responde "deployment not found"), então **provavelmente está livre**, mas só o painel confirma. **O que você faz (10 minutos, antes da tarefa 8, uma vez só):**
+> ✅ **Respondida: o projeto passa a se chamar `sonoro-sereno`, sem comprar domínio.** Fica o endereço gratuito da Vercel, **`https://sonoro-sereno.vercel.app`** (a alternativa A, com o nome novo). Conferi de fora: nesse endereço não há nada no ar (a Vercel responde "deployment not found"), então **provavelmente está livre**, mas só o painel confirma. **O que você faz (10 minutos, antes da tarefa 8, uma vez só):**
 > 1. Vercel → o projeto → **Settings → General → Project Name**: troque para `sonoro-sereno` e clique **Save**.
 > 2. **Settings → Domains → Add**: digite `sonoro-sereno.vercel.app` e **Add**. Se a Vercel disser que o nome já está em uso, mande um print e escolhemos outro (por exemplo `sonoro-sereno-app`).
 > 3. Na mesma tela, o endereço antigo `sereno-black.vercel.app` continua funcionando: **não o apague**. Se quiser que quem o abrir caia no novo, clique em **Edit** nele e escolha **Redirect to** `sonoro-sereno.vercel.app`. (Só renomear o projeto **não** garante que o endereço novo exista nem o que acontece com o antigo; por isso o passo 2 é o que vale.)
@@ -60,7 +39,7 @@ Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código an
 >
 > **Sem comprar domínio, o que se perde:** como `vercel.app` não é seu, não dá para configurar SPF e DKIM, e o e-mail de conta tem mais chance de cair no spam (a tarefa 15 já conta com isso). Serviços gratuitos de subdomínio de terceiros existem, mas dependem de aprovação e podem sair do ar; `vercel.app` é o único que não depende de ninguém além da Vercel. **O endereço é definitivo a partir de 28/11.**
 
-**Quem:** você · **Tempo:** 10 minutos para decidir (mais 1 hora se comprar domínio) · **Quando:** antes de tudo, até dom 8/11.
+**Quem:** você · **Tempo:** 10 minutos para decidir (mais 1 hora se comprar domínio) · **Quando:** antes de tudo.
 
 **Em português simples.** O endereço é o "nome" do site na internet. Os links que você manda para as pessoas, os convites, os links dos e-mails de conta e as telas do Google e do Facebook usam esse endereço. **Trocar de endereço depois de gente usar custa caro:** quem ouvia no modo "No ritmo de cada um" recomeça do dia 1, quem criou perde a lista "Minhas playlists" do aparelho, e as chaves do Google e do Facebook precisam ser refeitas.
 
@@ -81,7 +60,7 @@ Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código an
 - *O que é:* o mesmo que B, cobrado em dólar (costuma ser de 10 a 15 dólares por ano), sem exigir CPF.
 - *Bom e ruim:* iguais ao B; só muda onde se paga.
 
-★ **Recomendo B** se o link do advento vai para mais gente que a família próxima, ou se você quer que o e-mail de conta chegue na caixa de entrada. Fique em **A** se o público é só a família e você aceita o endereço feio. **Qualquer que seja a escolha, ela é definitiva a partir de 28/11.**
+★ **Recomendo B** se o link do advento vai para mais gente que a família próxima, ou se você quer que o e-mail de conta chegue na caixa de entrada. Fique em **A** se o público é só a família e você aceita o endereço feio. **Depois que a playlist de verdade estiver no ar, não troque mais.**
 
 **Se escolheu B ou C, faça agora (o passo a passo):**
 1. Abra <https://registro.br> (ou o registrador escolhido), crie a conta e **registre o nome**. Pague (PIX, boleto ou cartão).
@@ -101,9 +80,9 @@ Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código an
 
 ### Tarefa 2. Escolher quais formas de entrar ligar
 
-> ✅ **Respondida em 7/11: convites + Google + e-mail e senha.** Valem as tarefas **14** (Google) e **15** (e-mail). A **16** (Facebook) ficou para depois de 25/12. Você perguntou se dá para **entrar com número de telefone** e quanto custa: a resposta está em [Parte 6, "Entrar com telefone (SMS)"](#entrar-com-telefone-sms-sua-pergunta-de-711). Em uma linha: dá, mas custa por mensagem (cerca de US$ 0,02 a 0,11 por cadastro no Brasil), pede chave e conta de terceiros e é uma tarefa nova de código; recomendo **não** antes de 25/12.
+> ✅ **Respondida: convites + Google + e-mail e senha.** Valem as tarefas **14** (Google) e **15** (e-mail). A **16** (Facebook) ficou para depois. Você perguntou se dá para **entrar com número de telefone** e quanto custa: a resposta está em [Parte 6, "Entrar com telefone (SMS)"](#entrar-com-telefone-sms-sua-pergunta). Em uma linha: dá, mas custa por mensagem (cerca de US$ 0,02 a 0,11 por cadastro no Brasil), pede chave e conta de terceiros e é uma tarefa nova de código; recomendo **não** fazer agora.
 
-**Quem:** você · **Tempo:** 10 minutos · **Quando:** até dom 8/11.
+**Quem:** você · **Tempo:** 10 minutos
 
 **Em português simples.** O Sereno sempre funcionou **sem conta**: quem cria guarda um link de edição; quem ouve abre o link público. O M9 acrescentou contas **opcionais**. Cada forma de entrar só aparece quando você configura a chave dela; **sem nenhuma, não existe botão "Entrar" em lugar nenhum** e tudo segue como era. As playlists "só para convidados" e os convites funcionam **sem conta e sem nenhuma chave**.
 
@@ -120,7 +99,7 @@ Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código an
 | **+ E-mail e senha** | 30 a 60 min (tarefa 15) | Zero (Gmail ou Brevo grátis) | Um servidor de e-mail (SMTP) | **Médio:** e-mail pode cair no spam; é a parte com mais casos de erro (esqueci a senha, link vencido). Muda a decisão da R-27 (tarefa 3). |
 | **+ Facebook** | 1 a 3 horas (tarefa 16) | Zero | Conta Facebook de desenvolvedor | **Alto:** a Meta pode pedir verificação e demorar dias. Pouco ganho. |
 
-★ **Recomendo: convites + Google.** Cobre o problema do WhatsApp, é rápido e quase não tem o que quebrar em dezembro. **E-mail e senha** só se quiser que quem não tem Google também crie conta. **Facebook, deixe para depois de 25/12**: o código já está pronto e é só configurar as chaves quando quiser (o botão aparece sozinho). Cada forma a mais é mais uma coisa que pode falhar durante o advento.
+★ **Recomendo: convites + Google.** Cobre o problema do WhatsApp, é rápido e quase não tem o que quebrar. **E-mail e senha** só se quiser que quem não tem Google também crie conta. **Facebook, deixe para depois**: o código já está pronto e é só configurar as chaves quando quiser (o botão aparece sozinho). Cada forma a mais é mais uma coisa que pode falhar durante o advento.
 
 > **Nota técnica.** `authMethods()` (`src/server/auth/config.ts`) liga cada método pela presença do par de variáveis (`SMTP_URL`+`MAIL_FROM`, `AUTH_GOOGLE_ID`+`AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`+`AUTH_FACEBOOK_SECRET`). Uma rota de método desligado responde 404, não 403. Um par incompleto derruba a inicialização do servidor com o nome da variável que falta (nunca o valor). Isso significa: **ao criar variáveis na Vercel, crie sempre o par completo antes do Redeploy.**
 
@@ -130,9 +109,9 @@ Se em 21/11 o M9 ainda não estiver no ar e conferido, **não envie o código an
 
 ### Tarefa 3. As escolhas da R-26 (12 itens) e a R-27
 
-> ✅ **Respondida em 7/11: "siga suas sugestões"**, ou seja, **valem os 12 itens da R-26 como estão** e a **R-27 pela opção (c)**. **Na hora de implementar achei um problema na (c) pura** e a T135 a fez com **um complemento**: a opção (c) deixaria passar o *cadastro antecipado* (alguém cadastra o e-mail da vítima antes dela, com a senha dele; a vítima depois confirma o e-mail e a conta fica com a senha do outro). Então, ao cadastrar de novo um e-mail ainda não confirmado: (1) a senha nova **nunca** entra e o nome fica o do primeiro cadastro; (2) se a senha digitada for **igual** à guardada (quem não viu o e-mail e tentou de novo), nada muda; (3) se for **diferente**, a guardada é **apagada** e a conta só se abre pelo link. Quem confirma o e-mail entra e define a senha em "Esqueci a senha" ou na tela Conta. A dica da tela de cadastro avisa. Se preferir a (c) pura, é uma linha, mas o cadastro antecipado volta (R-27 em REVISOES.md).
+> ✅ **Respondida: "siga suas sugestões"**, ou seja, **valem os 12 itens da R-26 como estão** e a **R-27 pela opção (c)**. **Na hora de implementar achei um problema na (c) pura** e a T135 a fez com **um complemento**: a opção (c) deixaria passar o *cadastro antecipado* (alguém cadastra o e-mail da vítima antes dela, com a senha dele; a vítima depois confirma o e-mail e a conta fica com a senha do outro). Então, ao cadastrar de novo um e-mail ainda não confirmado: (1) a senha nova **nunca** entra e o nome fica o do primeiro cadastro; (2) se a senha digitada for **igual** à guardada (quem não viu o e-mail e tentou de novo), nada muda; (3) se for **diferente**, a guardada é **apagada** e a conta só se abre pelo link. Quem confirma o e-mail entra e define a senha em "Esqueci a senha" ou na tela Conta. A dica da tela de cadastro avisa. Se preferir a (c) pura, é uma linha, mas o cadastro antecipado volta (R-27 em REVISOES.md).
 
-**Quem:** você · **Tempo:** 20 minutos · **Quando:** até dom 8/11.
+**Quem:** você · **Tempo:** 20 minutos
 
 São escolhas que eu fiz provisoriamente no M9. Cada uma diz **quando importa**. Se você só vai ligar convites e Google, os itens 1, 3 e 5 e a R-27 nem chegam a valer.
 
@@ -180,9 +159,9 @@ São escolhas que eu fiz provisoriamente no M9. Cada uma diz **quando importa**.
 
 ### Tarefa 4. Quatro escolhas que pedem mudança no código
 
-> ✅ **Respondida em 7/11 (a minha ★: b, b, b, a) e implementada**, com testes que falham se o conserto for desfeito: **D-027** (T136, commit `0a09842`): playlist "só para convidados" publicada nasce com o endereço `/p/playlist-xxxxxxxx`, sem o título; **D-028** (T137, `7e9290e`): quem já tem acesso por outro convite não gasta o segundo; **D-029** (T138, `f115366`): no modo "No ritmo de cada um", o convite herda o ouvinte do aparelho; **R-35.3**: mantido. **Limite da D-027, que você já conhecia:** se mudar a audiência **depois** de publicar, o endereço continua com o título.
+> ✅ **Respondida (a minha ★: b, b, b, a) e implementada**, com testes que falham se o conserto for desfeito: **D-027** (T136, commit `0a09842`): playlist "só para convidados" publicada nasce com o endereço `/p/playlist-xxxxxxxx`, sem o título; **D-028** (T137, `7e9290e`): quem já tem acesso por outro convite não gasta o segundo; **D-029** (T138, `f115366`): no modo "No ritmo de cada um", o convite herda o ouvinte do aparelho; **R-35.3**: mantido. **Limite da D-027, que você já conhecia:** se mudar a audiência **depois** de publicar, o endereço continua com o título.
 
-**Quem:** você decide, eu implemento · **Quando:** até dom 8/11, para eu fazer na segunda.
+**Quem:** você decide, eu implemento
 
 Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em todas, a opção (a) é "deixar como está"** (já funciona, sem risco novo).
 
@@ -227,7 +206,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 5. Escolher quem modera
 
-> ✅ **Respondida em 7/11: (c) ninguém, por enquanto.** Isso só é razoável **com o `CREATOR_INVITE_CODE` definido** (assim só quem tem o código cria playlists): na tarefa 11 ele passa a ser **obrigatório**. As denúncias que chegarem ficam guardadas sem ninguém olhar; se um dia alguém avisar de um abuso, crie o `ADMIN_TOKEN` (2 minutos) e abra `/admin`. **Um detalhe que a sua resposta não cobria:** a mesma tela `/admin` mostra se os **avisos de nova faixa** estão saindo (o selo da R-14), e isso importa no advento. Por isso eu ainda recomendo criar o `ADMIN_TOKEN` na tarefa 11, só para olhar esse selo; "ninguém modera" quer dizer apenas que você não vai olhar as denúncias.
+> ✅ **Respondida: (c) ninguém, por enquanto.** Isso só é razoável **com o `CREATOR_INVITE_CODE` definido** (assim só quem tem o código cria playlists): na tarefa 11 ele passa a ser **obrigatório**. As denúncias que chegarem ficam guardadas sem ninguém olhar; se um dia alguém avisar de um abuso, crie o `ADMIN_TOKEN` (2 minutos) e abra `/admin`. **Um detalhe que a sua resposta não cobria:** a mesma tela `/admin` mostra se os **avisos de nova faixa** estão saindo (o selo da R-14), e isso importa no advento. Por isso eu ainda recomendo criar o `ADMIN_TOKEN` na tarefa 11, só para olhar esse selo; "ninguém modera" quer dizer apenas que você não vai olhar as denúncias.
 
 **Quem:** você · **Tempo:** 5 minutos · **Quando:** até a tarefa 11.
 
@@ -246,9 +225,9 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 6. Decidir como revisar o código crítico (R-02)
 
-> ✅ **Respondida em 7/11: (a) + (b).** Aceito o que existe e lancei **três revisores só de leitura** (anti-spoiler e o portão; contas, sessão e chave do editor; convites, banco e editor). **Resultado (7/11): nenhum achado quebra a promessa anti-spoiler**; o que sobrou são corridas de milissegundos, endurecimentos e lacunas de teste, tudo em [D-032](implementacao/DUVIDAS.md) e na R-02, com cada achado conferido por mim no código. O mais útil: o teste E2E do bilhete não pegaria a ordem certa (os testes unitários pegam). **Nada é grave com o que você vai ligar (convites, Google, e-mail);** dois achados sobre contas só valem com o Facebook ligado, que ficou para depois de 25/12. Se quiser, eu faço antes do congelamento uma tarefa pequena com o conserto das corridas do resgate e o teste do bilhete: é só dizer "faça". A (c), o amigo desenvolvedor, continua aberta se aparecer alguém (o roteiro de 50 minutos está em [revisao-t24-t12.md](implementacao/revisao-t24-t12.md)).
+> ✅ **Respondida: (a) + (b).** Aceito o que existe e lancei **três revisores só de leitura** (anti-spoiler e o portão; contas, sessão e chave do editor; convites, banco e editor). **Resultado (7/11): nenhum achado quebra a promessa anti-spoiler**; o que sobrou são corridas de milissegundos, endurecimentos e lacunas de teste, tudo em [D-032](implementacao/DUVIDAS.md) e na R-02, com cada achado conferido por mim no código. O mais útil: o teste E2E do bilhete não pegaria a ordem certa (os testes unitários pegam). **Nada é grave com o que você vai ligar (convites, Google, e-mail);** dois achados sobre contas só valem com o Facebook ligado, que ficou para depois. Se quiser, eu faço uma tarefa pequena com o conserto das corridas do resgate e o teste do bilhete: é só dizer "faça". A (c), o amigo desenvolvedor, continua aberta se aparecer alguém (o roteiro de 50 minutos está em [revisao-t24-t12.md](implementacao/revisao-t24-t12.md)).
 
-**Quem:** você · **Tempo:** 5 minutos para decidir · **Quando:** até dom 15/11.
+**Quem:** você · **Tempo:** 5 minutos para decidir
 
 **Em português simples.** Seis partes do código decidem se o Sereno cumpre a sua promessa (**nunca revelar uma faixa antes da hora**) ou guardam dado pessoal. O plano recomenda que **um humano** as leia. Você não programa, então tem escolhas:
 
@@ -267,7 +246,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 - **c) Um amigo desenvolvedor.** O roteiro de 50 minutos já está pronto em [revisao-t24-t12.md](implementacao/revisao-t24-t12.md), com arquivo e linha de cada trecho. É a opção mais forte.
 - **d) Contratar uma revisão.** Só se o Sereno virar um serviço aberto a muita gente.
 
-★ **Recomendo (a) + (b) antes de 1/12**, e (c) se você tiver um amigo disposto.
+★ **Recomendo (a) + (b)**, e (c) se você tiver um amigo disposto.
 
 **Peça-me:** "faça a revisão por agentes de leitura do M9 e de T24/T12".
 
@@ -277,7 +256,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 7. Montar o seu cofre de senhas
 
-**Quem:** você · **Tempo:** 20 minutos · **Quando:** seg 9/11, **antes de qualquer outra coisa da Parte 2**.
+**Quem:** você · **Tempo:** 20 minutos · **Quando:** **antes de qualquer outra coisa da Parte 2**.
 
 **Por quê.** Daqui em diante você vai gerar várias senhas e chaves. Algumas **só aparecem uma vez**. Perder o `ADMIN_TOKEN` é incômodo; perder a senha do backup **torna o backup inútil e sem volta**.
 
@@ -296,7 +275,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 | Sereno: link de edição de cada playlist (`/e/…`) | ao criar | **só aqui** (a menos que use conta) |
 | Sereno: Google ID e secret | tarefa 14 | Vercel |
 | Sereno: SMTP (Gmail app password / Brevo key) | tarefa 15 | Vercel |
-| Sereno: Facebook ID e secret (só depois de 25/12) | tarefa 16 | Vercel |
+| Sereno: Facebook ID e secret (quando ligar o Facebook) | tarefa 16 | Vercel |
 
 **Como saber que deu certo:** você consegue abrir o cofre no celular.
 
@@ -304,7 +283,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 8. Fazer um backup antes de enviar o código
 
-**Quem:** você (comandos no terminal) · **Tempo:** 40 minutos na primeira vez, 2 minutos depois · **Quando:** seg 9/11, **antes da tarefa 9**.
+**Quem:** você (comandos no terminal) · **Tempo:** 40 minutos na primeira vez, 2 minutos depois · **Quando:** **antes da tarefa 9**.
 
 **Por quê.** O plano grátis da Neon só deixa "voltar no tempo" **6 horas**. A atualização do M9 **só acrescenta** tabelas e colunas (conferi a migration `0008`: não apaga nem altera nenhum dado), então o risco é baixo, mas **uma cópia completa antes de mexer no banco de produção é o hábito certo**. O backup sai **cifrado** (embaralhado com uma senha), porque o banco guarda a chave que assina os avisos push: quem a tivesse mandaria avisos em nome do seu Sereno.
 
@@ -328,14 +307,14 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
    cd ~/repos/Sereno
     BACKUP_DATABASE_URL="COLE-AQUI" BACKUP_PASSPHRASE_FILE=~/.sereno-backup-key BACKUP_DIR=~/backups-sereno ./scripts/backup.sh
    ```
-5. **Conferir:** `ls -lh ~/backups-sereno` deve listar um arquivo como `sereno-2026-11-09-1400.sql.gpg` com alguns KB ou MB. O script já confere sozinho que o arquivo abre de volta.
+5. **Conferir:** `ls -lh ~/backups-sereno` deve listar um arquivo como `sereno-AAAA-MM-DD-HHMM.sql.gpg` com alguns KB ou MB. O script já confere sozinho que o arquivo abre de volta.
 6. **Copiar o arquivo para fora deste computador** (arraste para o Google Drive, um disco externo ou outro computador). **Nunca guarde a senha do backup no mesmo lugar do arquivo.** O script não envia nada para fora e não apaga backups antigos.
 
 **Como saber que deu certo:** existe um arquivo `.sereno-….sql.gpg` e uma cópia dele em outro lugar.
 
 **Se der errado:** o script não deixa arquivo pela metade e mostra uma mensagem que começa com `backup:`. Me mande essa mensagem (e **só ela**, sem o endereço do banco).
 
-**Rotina:** uma vez por semana em dezembro e **antes de qualquer mudança grande**. Posso agendar um lembrete se pedir.
+**Rotina:** uma vez por semana enquanto a playlist roda e **antes de qualquer mudança grande**. Posso agendar um lembrete se pedir.
 
 > **Nota técnica.** `scripts/backup.sh` roda `pg_dump` 17 e cifra com `gpg --symmetric` (AES-256), usando o arquivo de frase de `BACKUP_PASSPHRASE_FILE`. O `pg_dump` 17 acrescenta `\unrestrict` depois de "dump complete"; o script não confere a última linha por isso. A restauração está em [self-hosting.md](self-hosting.md) ("Backup"); **não restaure sozinho sem me chamar**, porque sobrescreve o banco de produção.
 
@@ -343,14 +322,14 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 
 ### Tarefa 9. Enviar o código ao GitHub e deixar a Vercel publicar
 
-**Quem:** você autoriza, eu executo · **Tempo:** 5 minutos seus, 10 de espera · **Quando:** ter 10/11 · **Depende de:** tarefas 4, 7, 8 e das mudanças que eu fizer a partir delas.
+**Quem:** você autoriza, eu executo · **Tempo:** 5 minutos seus, 10 de espera · **Depende de:** tarefas 4, 7, 8 e das mudanças que eu fizer a partir delas.
 
 **Em português simples.** "Enviar" é o `git push`: leva os 33 commits para o GitHub. A Vercel está ligada ao GitHub, então **sozinha** monta uma versão nova e a põe no ar (de 2 a 5 minutos). No começo dessa montagem ela **atualiza a estrutura do banco** (a migration do M9). Os dois arquivos seus que estão soltos (`Ajude me escolher.txt` e `docs/PUBLICAR-NA-VERCEL.md`) **não vão**: nunca foram adicionados ao git.
 
 **Antes de pedir o envio, confirme**
 - [ ] O backup da tarefa 8 foi feito e copiado para fora.
-- [x] As decisões da Parte 1 foram respondidas e implementadas (T135 a T138, em 7/11).
-- [x] Rodei de novo `pnpm verify` (2683), `pnpm test:int` (1090) e o E2E depois dessas mudanças (7/11, resultado no topo deste arquivo). Antes do push eu repito.
+- [x] As decisões da Parte 1 foram respondidas e implementadas (T135 a T138).
+- [x] Rodei de novo `pnpm verify` (2683), `pnpm test:int` (1090) e o E2E depois dessas mudanças (resultado no topo deste arquivo). Antes do push eu repito.
 
 **Passo a passo**
 1. **Peça-me:** "pode fazer o push". (Se preferir fazer você: `cd ~/repos/Sereno && git push origin main`.)
@@ -387,7 +366,7 @@ Troque `SEU-ENDERECO` pelo endereço do site. Estas conferências **não criam n
 
 ### Tarefa 11. Definir as variáveis do site
 
-**Quem:** você · **Tempo:** 20 minutos · **Quando:** ter 10/11, depois da tarefa 10.
+**Quem:** você · **Tempo:** 20 minutos · **Quando:** depois da tarefa 10.
 
 **Em português simples.** Variáveis de ambiente são configurações do site escritas no painel da Vercel no formato **nome = valor**. O site as lê quando liga. **Toda vez que você cria ou muda uma, precisa fazer um Redeploy** para ela valer.
 
@@ -402,10 +381,10 @@ Troque `SEU-ENDERECO` pelo endereço do site. Estas conferências **não criam n
 
 | Nome | Valor | Para quê | Obrigatória? |
 |---|---|---|---|
-| `OPERATOR_NAME` | Seu nome como quer que apareça (`Marcelo Giazzon`) | A página de privacidade diz quem responde pelo site (LGPD). Em 2026-11-05 **não estava definida**. | **Sim, antes de divulgar** |
-| `CONTACT_EMAIL` | Um e-mail que você lê | A página de privacidade mostra para quem quiser pedir remoção de dados. Em 2026-11-05 **não estava definida**. | **Sim, antes de divulgar** |
+| `OPERATOR_NAME` | Seu nome como quer que apareça (`Marcelo Giazzon`) | A página de privacidade diz quem responde pelo site (LGPD). Da última vez que conferi, **não estava definida**. | **Sim, antes de divulgar** |
+| `CONTACT_EMAIL` | Um e-mail que você lê | A página de privacidade mostra para quem quiser pedir remoção de dados. Da última vez que conferi, **não estava definida**. | **Sim, antes de divulgar** |
 | `ADMIN_TOKEN` | A saída do comando `openssl rand -hex 16` (32 caracteres; o mínimo é 24) | Liga a tela `/admin`, que mostra o selo da **saúde dos avisos** (importa no advento) e as denúncias (você escolheu não olhá-las, tarefa 5). Confira antes se já existe; se existir, não crie outra. | Recomendada |
-| `CREATOR_INVITE_CODE` | **Escolha um código seu** (4 caracteres ou mais; para o cofre) | Sem ele, qualquer pessoa que achar o site cria playlists. **Conferi em 8/11 e ele NÃO está definido na produção** (um pedido de criar sem código foi aceito; apaguei o rascunho de teste). É a condição da sua escolha de não moderar (tarefa 5). | **Sim, e é a primeira da lista** |
+| `CREATOR_INVITE_CODE` | **Escolha um código seu** (4 caracteres ou mais; para o cofre) | Sem ele, qualquer pessoa que achar o site cria playlists. **Conferi e ele NÃO está definido na produção** (um pedido de criar sem código foi aceito; apaguei o rascunho de teste). É a condição da sua escolha de não moderar (tarefa 5). | **Sim, e é a primeira da lista** |
 | `CRON_SECRET` | Já existe | Senha dos agendamentos. **Confira**, não mude. | Sim |
 | `PUBLIC_URL` | `https://sonoro-sereno.vercel.app` (**sem barra no final**) | Fixa o endereço do site (links de e-mail, volta do Google, convites). Hoje o Sereno o deduz sozinho; **fixar evita surpresa depois de renomear o projeto e com o Google.** | **Sim** |
 | `REPLIES_DISABLED` | `1` | Só se **não** quiser que ouvintes respondam aos bilhetes em nenhuma playlist. | Opcional |
@@ -422,7 +401,7 @@ Para gerar o `ADMIN_TOKEN`, no terminal: `openssl rand -hex 16`. Copie o resulta
 
 ### Tarefa 12. Limitar o gasto do banco na Neon
 
-**Quem:** você · **Tempo:** 5 minutos · **Quando:** ter 10/11.
+**Quem:** você · **Tempo:** 5 minutos
 
 **Por quê.** O plano grátis da Neon dá **100 horas de processamento por mês**. Se o banco "crescer sozinho" para um tamanho maior, essas horas acabam antes do fim do mês e o **banco para até o mês virar, levando o Sereno junto**. Travar o tamanho no mínimo (0,25 CU) garante que a cota dure o mês inteiro. É a proteção que mais importa em dezembro.
 
@@ -444,7 +423,7 @@ Para gerar o `ADMIN_TOKEN`, no terminal: `openssl rand -hex 16`. Copie o resulta
 
 ### Tarefa 13. Criar a regra de limite de pedidos no firewall da Vercel
 
-**Quem:** você · **Tempo:** 10 minutos · **Quando:** ter 10/11.
+**Quem:** você · **Tempo:** 10 minutos
 
 **Por quê.** O Sereno conta os pedidos de cada pessoa para frear abusos, mas guarda a conta **na memória de cada instância**, e na Vercel as instâncias nascem e morrem o tempo todo. A conta quase não segura nada. A regra do firewall vale para todas as instâncias juntas. Ela só limita quem **muda** dados (criar, editar, apagar, responder, e agora entrar e abrir convites): quem só **abre e ouve** nunca é afetado.
 
@@ -469,13 +448,13 @@ Para gerar o `ADMIN_TOKEN`, no terminal: `openssl rand -hex 16`. Copie o resulta
 
 ---
 
-## Parte 3. Contas: Google e e-mail (o Facebook ficou para depois de 25/12)
+## Parte 3. Contas: Google e e-mail (o Facebook ficou para depois)
 
 **Pré-requisitos:** tarefas 1 e 9 prontas (o site com M9 no ar e o endereço **definitivo** decidido). Troque `SEU-ENDERECO` pelo endereço (só o nome, **sem** `https://`, onde estiver escrito "domínio"; **com** `https://` onde estiver escrito "endereço completo"). **Nunca me mande** as chaves secretas.
 
 ### Tarefa 14. Entrar com Google
 
-**Quem:** você · **Tempo:** 30 minutos · **Quando:** qua 11 a dom 15/11 · **Só se** escolheu Google na tarefa 2.
+**Quem:** você · **Tempo:** 30 minutos · **Só se** escolheu Google na tarefa 2.
 
 **Por quê.** O Sereno precisa de um "ID de cliente" e de uma "chave secreta" que o Google dá ao app. Eles dizem ao Google "quem somos" e para onde devolver a pessoa depois de ela entrar.
 
@@ -514,7 +493,7 @@ Para gerar o `ADMIN_TOKEN`, no terminal: `openssl rand -hex 16`. Copie o resulta
 
 ### Tarefa 15. E-mail e senha (SMTP)
 
-**Quem:** você · **Tempo:** 30 a 60 minutos · **Quando:** qua 11 a dom 15/11 · **Vale:** você escolheu e-mail e senha na tarefa 2.
+**Quem:** você · **Tempo:** 30 a 60 minutos · **Vale:** você escolheu e-mail e senha na tarefa 2.
 
 **Por quê.** Para criar conta com e-mail, o Sereno precisa **mandar e-mails** (confirmar o endereço, "esqueci a senha"). Isso exige um servidor de e-mail (SMTP).
 
@@ -557,9 +536,9 @@ Para gerar o `ADMIN_TOKEN`, no terminal: `openssl rand -hex 16`. Copie o resulta
 
 ---
 
-### Tarefa 16. Entrar com Facebook (ADIADA por escolha sua: só depois de 25/12)
+### Tarefa 16. Entrar com Facebook (ADIADA por escolha sua)
 
-**Quem:** você · **Tempo:** 1 a 3 horas, e a Meta pode demorar dias · **Quando:** se for fazer, **comece até dom 14/11**.
+**Quem:** você · **Tempo:** 1 a 3 horas, e a Meta pode demorar dias · **Quando:** se for fazer, comece cedo, porque a Meta demora.
 
 **Por quê.** Mesma lógica do Google. A Meta é a mais burocrática: pode pedir verificação de empresa ou de desenvolvedor.
 
@@ -623,7 +602,7 @@ Marque o que viu (se não for o esperado, anote o que apareceu):
 
 ### Tarefa 18. Ensaiar a playlist "só para convidados"
 
-**Quem:** você · **Tempo:** 20 minutos · **Quando:** qua 11 a dom 15/11, pelo computador, antes do celular.
+**Quem:** você · **Tempo:** 20 minutos · **Quando:** pelo computador, antes do celular.
 
 **Em português simples.** Vamos criar uma playlist de teste e ver o que o criador vê.
 
@@ -642,7 +621,7 @@ Marque o que viu (se não for o esperado, anote o que apareceu):
 
 ### Tarefa 19. Convites no WhatsApp, em celular de verdade (o aceite da T134)
 
-**Quem:** você · **Tempo:** 40 minutos · **Quando:** seg 16 a qui 19/11 · **Precisa de:** um Android e um iPhone (se só tiver um, faça o que tiver) e a playlist da tarefa 18.
+**Quem:** você · **Tempo:** 40 minutos · **Precisa de:** um Android e um iPhone (se só tiver um, faça o que tiver) e a playlist da tarefa 18.
 
 **Em português simples.** Este é o teste mais importante do M9. O WhatsApp e o Instagram abrem os links em um **navegador próprio**. O convite abre **uma vez só** e fica ligado ao navegador em que foi aberto. Queremos ver, num celular de verdade, o que acontece e se os remédios (aviso na tela, botão **Reabrir**, login) funcionam.
 
@@ -681,7 +660,7 @@ Marque o que viu (se não for o esperado, anote o que apareceu):
 
 ### Tarefa 20. Links de abrir YouTube e Spotify nos celulares (T00, D-001) e o iPhone na tela de início
 
-**Quem:** você · **Tempo:** 30 minutos (caminho rápido) ou 1 a 2 horas (completo) · **Quando:** seg 16 a sex 20/11.
+**Quem:** você · **Tempo:** 30 minutos (caminho rápido) ou 1 a 2 horas (completo)
 
 **Em português simples.** Os botões "Abrir no app do YouTube", "Abrir no Spotify", "Abrir no Brave" usam formatos de link que **cada celular trata de um jeito**, conforme os apps instalados. Nenhum simulador reproduz isso. Hoje o Sereno usa o comportamento **mais provável**; este teste confirma.
 
@@ -720,7 +699,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 
 ### Tarefa 21. Ler a página de privacidade (R-15)
 
-**Quem:** você · **Tempo:** 30 minutos · **Quando:** antes de divulgar o link a qualquer pessoa, até sex 20/11 · **Depende de:** `OPERATOR_NAME` e `CONTACT_EMAIL` definidos (tarefa 11).
+**Quem:** você · **Tempo:** 30 minutos · **Quando:** antes de divulgar o link a qualquer pessoa · **Depende de:** `OPERATOR_NAME` e `CONTACT_EMAIL` definidos (tarefa 11).
 
 **Por quê.** A página `/privacidade` explica quais dados o Sereno guarda. **Eu a escrevi e não sou advogado: leia com atenção.** O texto agora descreve também **conta** e **convites**, que são **dados pessoais** (LGPD).
 
@@ -729,7 +708,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 2. **Troque o idioma** no rodapé e leia também as versões em inglês e espanhol.
 3. Confirme, ponto a ponto, que cada afirmação **é verdade para a sua instância**:
    - [ ] Seu nome e seu e-mail aparecem como responsável e contato.
-   - [ ] Não há apagamento automático: os dados ficam enquanto a playlist ou a conta existirem (decisão sua de 2026-11-02).
+   - [ ] Não há apagamento automático: os dados ficam enquanto a playlist ou a conta existirem (decisão sua).
    - [ ] O texto diz que a conta guarda nome, e-mail, o resumo (hash) da senha e os ids do Google e do Facebook; as sessões **não guardam IP**; os e-mails só saem por ação da pessoa.
    - [ ] O texto diz que o "para quem" de um convite pode ser o **nome de outra pessoa**, e que **quem cria vê o nome da conta que abriu cada convite**.
    - [ ] Os cookies descritos (sessão, convite, login, ouvinte) conferem com o que você aceita.
@@ -742,7 +721,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 
 ### Tarefa 22. Ver os temas (R-22)
 
-**Quem:** você · **Tempo:** 15 minutos · **Quando:** até sex 20/11.
+**Quem:** você · **Tempo:** 15 minutos
 
 **Em português simples.** Cada playlist pode ter um tema de cores. São 14: Sereno (padrão), Claro, Escuro, Eco, Fazenda, Deserto, Synthwave, Retrô, Nerd, Halloween, Brasil, México, Argentina e EUA. Cada um tem versão **clara** e **escura**.
 
@@ -758,7 +737,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 
 ### Tarefa 23. Abrir o feed num leitor de verdade (R-19)
 
-**Quem:** você · **Tempo:** 15 minutos · **Quando:** até sex 20/11 · **Opcional** se você não pretende divulgar o feed.
+**Quem:** você · **Tempo:** 15 minutos · **Opcional** se você não pretende divulgar o feed.
 
 **Em português simples.** O feed é uma lista das faixas **já liberadas**, num formato que leitores de notícias (Feedly, Thunderbird) entendem. Os testes só provam que o arquivo está bem formado. **O feed só existe em playlists "Todos juntos" e abertas** (não existe em "No ritmo de cada um" nem em "só para convidados").
 
@@ -774,7 +753,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 
 ### Tarefa 24. Conferir os agendamentos e o aviso no minuto exato (R-06)
 
-**Quem:** você · **Tempo:** 30 minutos (a maior parte é espera) · **Quando:** qua 11 a sex 20/11, **antes de montar a playlist de verdade**.
+**Quem:** você · **Tempo:** 30 minutos (a maior parte é espera) · **Quando:** **antes de montar a playlist de verdade**.
 
 **Em português simples.** O aviso de "chegou a faixa de hoje" precisa sair **no minuto exato**. No plano grátis da Vercel os agendamentos comuns só rodam **uma vez por dia** e com até 1 hora de erro, então o Sereno usa uma **fila com atraso** (a Vercel Queues, ainda em beta) para agendar o minuto exato, e deixa o agendamento diário só como **rede de segurança**. Localmente mediu 30 ms depois do horário. Só um deploy de verdade confirma isso: é o que você vai testar.
 
@@ -798,55 +777,54 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 
 ## Parte 5. O advento
 
-### Tarefa 25. Montar a playlist de verdade e congelar
+### Tarefa 25. Montar a playlist de verdade
 
-**Quem:** você · **Tempo:** algumas horas, espalhadas · **Quando:** sáb 21 a sex 27/11 para montar; **sáb 28/11 congela** · **Depende de:** tudo acima.
+**Quem:** você · **Tempo:** algumas horas, espalhadas · **Depende de:** tudo acima.
 
-**Em português simples.** É a playlist de 25 faixas, uma por dia, de 1 a 25 de dezembro. Este passo não é "teste": é o produto.
+**Em português simples.** É a playlist de verdade, uma faixa por dia. Este passo não é "teste": é o produto.
 
 **Antes de começar, decida**
-- **Todos juntos** ou **No ritmo de cada um?** Em **Todos juntos**, todo mundo ouve a mesma faixa no mesmo dia (dia 1 = 1/12 para todos). Em **No ritmo de cada um**, o "dia 1" é quando **cada pessoa** abre a playlist. Para um advento, **Todos juntos** é o natural; o feed e o calendário só existem nele.
+- **Todos juntos** ou **No ritmo de cada um?** Em **Todos juntos**, todo mundo ouve a mesma faixa no mesmo dia (o dia 1 é o mesmo para todos). Em **No ritmo de cada um**, o "dia 1" é quando **cada pessoa** abre a playlist. Para um advento, **Todos juntos** é o natural; o feed e o calendário só existem nele.
 - **Quem pode ouvir:** **Quem tiver o link** (como sempre) ou **Só quem eu convidar** (um convite por pessoa, com as decisões da tarefa 4).
 
 **Passo a passo**
 1. Abra `https://SEU-ENDERECO/nova` (com o código de convite). **Anote o link de edição `/e/…` no cofre assim que criar: é a única chave** (a menos que esteja logado e use a conta).
-2. Preencha **Título**, **descrição**, **seu nome**, **Primeira faixa: 2026-12-01**, **Horário** (por exemplo 08:00), **fuso `America/Sao_Paulo`**, modo.
-3. Acrescente as **25 faixas**, cada uma com o link do YouTube e/ou do Spotify. O título e o artista vêm sozinhos; confira.
+2. Preencha **Título**, **descrição**, **seu nome**, **Primeira faixa** (a data que você escolher), **Horário** (por exemplo 08:00), **fuso `America/Sao_Paulo`**, modo.
+3. Acrescente as **faixas**, cada uma com o link do YouTube e/ou do Spotify. O título e o artista vêm sozinhos; confira.
 4. Escreva os **bilhetes** (a dica de cada faixa). **Regras que você precisa saber:**
    - Um bilhete **embaralha-se** nas horas anteriores à faixa (a revelação começa **24 h antes**). Com **5 palavras ou mais**, embaralham-se as palavras; mais curto que isso, as **letras**; com **menos de 5 letras** (ou só letras iguais) ele **não embaralha e só aparece inteiro na hora da música**. O editor mostra esse aviso embaixo do bilhete curto.
    - **O bilhete de uma faixa trava quando a revelação dela começa** (24 h antes). Ajustes de espaços passam; mudar texto depois não.
-   - **O calendário fixo trava cerca de 24 h antes da faixa 1**, ou seja, **na manhã de 30/11** (se a faixa 1 for 8h do dia 1). **Termine de montar tudo até 29/11.**
+   - **O calendário fixo trava cerca de 24 h antes da faixa 1**, ou seja, **na véspera da faixa 1**. **Termine de montar tudo antes disso.**
    - Uma faixa **em revelação não pode ser movida nem removida**.
 5. Use **Pré-visualizar** e `?dia=N` para ver cada dia como quem ouve veria.
 6. Escolha o **Tema** (tarefa 22).
 7. **Publique.** O sistema mostra a data em que a primeira faixa chega.
-8. Teste como ouvinte: abra o link público numa **janela anônima** e no celular de outra pessoa; a faixa 1 deve aparecer **bloqueada** (título e capa escondidos) até 1/12.
+8. Teste como ouvinte: abra o link público numa **janela anônima** e no celular de outra pessoa; a faixa 1 deve aparecer **bloqueada** (título e capa escondidos) até o horário dela.
 9. **Faça um backup** (tarefa 8) e **uma cópia do link de edição** em lugar seguro.
 
-**O congelamento (a partir de sáb 28/11):**
+**Enquanto a playlist estiver rodando:**
 - Sem deploys novos, **exceto correções urgentes** (e, se fizer, **avise-me**: eu rodo tudo antes).
 - Sem mudar variáveis na Vercel (cada uma exige Redeploy e é um risco).
 - Sem trocar de domínio.
 - Sem pausar a playlist (R26-11: os dias pausados chegam todos de uma vez).
 - Sem mexer em calendário e bilhetes já travados.
 
-**Se algo quebrar durante dezembro:** (1) **não pânico**; (2) abra `https://SEU-ENDERECO/api/health`; (3) se estiver ruim logo depois de um deploy, **Instant Rollback** (tarefa 9); (4) me mande o print e a hora.
+**Se algo quebrar com a playlist rodando:** (1) **não pânico**; (2) abra `https://SEU-ENDERECO/api/health`; (3) se estiver ruim logo depois de um deploy, **Instant Rollback** (tarefa 9); (4) me mande o print e a hora.
 
 ---
 
-### Tarefa 26. A rotina de dezembro
+### Tarefa 26. A rotina enquanto a playlist roda
 
-**Quem:** você · **Tempo:** 10 minutos por semana · **Quando:** de 1 a 25/12.
+**Quem:** você · **Tempo:** 10 minutos por semana · **Quando:** enquanto a playlist estiver rodando.
 
 - [ ] **1 vez por semana:** fazer o **backup** (tarefa 8, passo 4) e copiá-lo para fora.
 - [ ] **1 vez por semana:** abrir `https://SEU-ENDERECO/admin?token=…` (se criou o `ADMIN_TOKEN`) e olhar o **selo da saúde dos avisos** (as denúncias você escolheu não olhar; se alguém avisar de um abuso, olhe): **Atrasado** (nenhuma origem de aviso rodou nas últimas 26 horas, ou um despertar planejado passou 15 minutos sem acontecer) ou **Com falhas** (a última execução falhou). Se aparecer, me avise com um print (R-14).
-- [ ] **Na semana de 7/12 e de 21/12:** abrir o painel da Neon e olhar **Usage** (horas de computação do mês): com o teto de 0,25 CU, deve ficar longe das 100 horas. Se passar de 80, me avise.
-- [ ] **No dia 1/12, no horário da faixa:** abrir a playlist e conferir que a faixa 1 **apareceu** e que **o aviso chegou** no seu celular.
-- [ ] **Depois de 25/12:** o M9 e o resto podem voltar a receber atualizações normais.
+- [ ] **De vez em quando:** abrir o painel da Neon e olhar **Usage** (horas de computação do mês): com o teto de 0,25 CU, deve ficar longe das 100 horas. Se passar de 80, me avise.
+- [ ] **No dia da faixa 1, no horário dela:** abrir a playlist e conferir que a faixa 1 **apareceu** e que **o aviso chegou** no seu celular.
 
 ---
 
-## Parte 6. Pode esperar (depois de 25/12)
+## Parte 6. Pode esperar
 
 | Item | O quê | Padrão se você não fizer nada |
 |---|---|---|
@@ -862,7 +840,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 | **Facebook** | A tarefa 16 (entrar com Facebook). O código está pronto; só faltam as chaves. O botão aparece sozinho quando elas existirem. | Sem botão do Facebook |
 | **Telefone** | Entrar com número de telefone (SMS). Veja abaixo. | Não existe |
 
-### Entrar com telefone (SMS): sua pergunta de 7/11
+### Entrar com telefone (SMS): sua pergunta
 
 **Dá para adicionar? Dá, mas não é só ligar uma chave:** o Google e o Facebook já estavam no código; o telefone **não está**. Seria uma tarefa nova de código (cadastro por número, código de 6 dígitos por SMS, limites contra abuso, tela, textos nos três idiomas, privacidade, testes): de 6 a 10 horas minhas, em torno de uma tarefa do tamanho da T122. E pede uma conta num serviço de SMS.
 
@@ -877,7 +855,7 @@ No iPhone, os **avisos só funcionam com o Sereno na tela de início**. O Sereno
 3. **Entrega no Brasil:** SMS de remetente internacional costuma chegar com atraso ou ser filtrado pelas operadoras; um remetente local pode exigir cadastro. Eu não verifiquei isto, é o que o setor costuma dizer.
 4. **O que ele resolveria já está coberto:** o problema real que as contas resolvem (convite aberto dentro do WhatsApp que depois "não abre" no Chrome) o **Google** resolve, e o e-mail e senha cobre quem não tem Google. Quem só tem WhatsApp abre o link do convite e vê a playlist; só perde a vantagem de ver em outro aparelho.
 
-**Minha recomendação:** **não antes de 25/12.** Se depois do advento sobrar gente que não consegue entrar por Google nem por e-mail, a gente reavalia, com um teto de gasto no serviço de SMS e limite por número. Se você quiser mesmo assim, diga e eu escrevo o plano (uma tarefa M10) para você aprovar; só começo depois.
+**Minha recomendação:** **agora não.** Se, com o uso, sobrar gente que não consegue entrar por Google nem por e-mail, a gente reavalia, com um teto de gasto no serviço de SMS e limite por número. Se você quiser mesmo assim, diga e eu escrevo o plano (uma tarefa M10) para você aprovar; só começo depois.
 
 Fontes dos preços: [Twilio Verify (página oficial)](https://www.twilio.com/en-us/verify/pricing), [Twilio Verify, custos e alternativas](https://www.engagelab.com/blog/twilio-verify-pricing), [Identity Platform (tabela oficial do Google)](https://cloud.google.com/identity-platform/pricing), [Firebase Auth, custos de SMS](https://supertokens.com/blog/firebase-pricing).
 
@@ -898,7 +876,7 @@ Copie, preencha e cole no chat. Onde está **★**, é a minha recomendação; *
 | 4c | D-029 (ouvinte que já tinha cookie) | **b** (ou **a** se "Todos juntos") | **b** (T138) |
 | 4d | R-35 item 3 (aviso anota o convite) | **a** (manter) | **a** |
 | 5 | Quem modera (tarefa 5) | **a** (você) | **c** (ninguém, por enquanto; `CREATOR_INVITE_CODE` obrigatório) |
-| 6 | Como revisar o código crítico (tarefa 6) | **a + b** | **a + b** (revisores lançados em 7/11) |
+| 6 | Como revisar o código crítico (tarefa 6) | **a + b** | **a + b** (revisores lançados) |
 
 ### As revisões R-28 a R-36 em uma linha cada
 

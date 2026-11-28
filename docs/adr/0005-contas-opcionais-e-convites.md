@@ -50,5 +50,5 @@ As escolhas provisórias do plano (a Facebook que nunca liga pelo e-mail, o bloq
 - **Negativas:**
   - o banco passa a guardar dados pessoais (nome, e-mail, hash de senha, ids do Google e do Facebook, sessões), o que pede texto novo na página de privacidade e o direito de apagar a conta;
   - a página do ouvinte e a chave do editor ganham um portão novo, que precisa de teste de "sem acesso, nada sai" em cada superfície;
-  - o advento começa em 1/12 e o M9 mexe nessas duas áreas: termine antes disso, ou deixe para depois de 25/12;
+  - o M9 mexe nessas duas áreas: não publique com uma playlist real rodando sem conferir antes;
   - trocar de domínio depois de ligar as contas quebra os endereços de volta do Google e do Facebook, os links dos e-mails e as sessões.

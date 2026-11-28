@@ -550,7 +550,7 @@ Tarefas que nasceram de `DUVIDAS.md`, na ordem em que serão feitas, antes da T6
 
 Escrito a partir da linha da fase 3 de [proximos-passos.md](proximos-passos.md). As escolhas que só a pessoa pode fazer estão marcadas como **provisórias** e reunidas na R-17 de [REVISOES.md](REVISOES.md). **Nenhum código do M5 entra antes do sim da pessoa à R-17.**
 
-Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e podem ser feitas antes de dezembro. T76 e T77 mexem nos instantes (dia N+1 e despertar) e **não** entram de 1 a 25/12. T78 depende de uma decisão de privacidade e moderação e vem por último.
+Ordem: T72 a T75 não mexem no motor da revelação nem nos instantes. T76 e T77 mexem nos instantes (dia N+1 e despertar) e não entram com uma playlist real rodando. T78 depende de uma decisão de privacidade e moderação e vem por último.
 
 ### T72 🤖 Exportar a playlist
 - **Depende de:** T25, T60
@@ -581,14 +581,14 @@ Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e po
 - **Aceite:** teste de propriedade: para qualquer `now`, o feed não contém título, artista, IDs nem bilhete de faixa que não esteja `released` (o mesmo gerador dos testes da `ListenerView`); XML válido (parse de volta) com caracteres de controle e `]]>` no bilhete; rascunho e removida dão 404 e 410; um leitor de feed real (por exemplo o do Thunderbird) mostra as entradas. Os dois últimos são 🧑.
 
 ### T76 🤖 Epílogo: um bilhete sem música no dia N+1
-- **Depende de:** T75 (fora de 1 a 25/12)
+- **Depende de:** T75
 - **Ler antes:** [04](04-nucleo-de-dominio.md) (calendário), [07](07-seguranca-anti-spoiler.md), [01](01-escopo-e-decisoes.md) (regras de edição).
 - **Arquivos:** `schema.ts` e uma migration (`playlists.epilogue text`, 0–600), `src/core/limits.ts`, `src/server/views/listener.ts` (`epilogue` na view), `views/editor.ts`, `services/editor.ts`, `src/components/editor/` (campo no fim da lista de faixas), `src/components/listener/Epilogue.tsx` (novo), `playlist-file.ts` (o arquivo da T72 leva `epilogue`), os três dicionários, `03`, `05`, `07`, testes.
 - **Passos:** o epílogo libera no instante da posição N+1 do calendário que já existe, sem função nova no `core`. A view leva `{ releaseAt }` antes dessa hora e `{ releaseAt, body }` depois; a contagem regressiva da última faixa passa a apontar para ele. **Provisório:** o epílogo **não** se embaralha (não passa pelo motor da revelação). Antes da hora, só a existência e o horário são públicos. Trava como uma faixa liberada: depois da hora, não se edita.
 - **Aceite:** teste da view: 1 ms antes do instante não há `body`, no instante há; playlist sem epílogo não tem a chave; modo presente pelo `startedAt` do ouvinte; o encarte e o feed mostram o epílogo só depois da hora; `anti-spoiler` e `listener-day` verdes.
 
 ### T77 🤖 Epílogo no aviso e no calendário
-- **Depende de:** T76, T62 (fora de 1 a 25/12)
+- **Depende de:** T76, T62
 - **Arquivos:** `src/server/jobs/wake.ts` e `notify-releases.ts` (o instante N+1 entra no planejamento), `src/core/ics/` (um evento a mais), os três dicionários (o texto neutro do aviso: "Um último bilhete chegou em *Título*"), testes.
 - **Passos:** quem assinou o aviso recebe o epílogo como mais uma liberação; o `.ics` ganha um evento para ele; o cron de segurança também o cobre.
 - **Aceite:** testes provam que o despertar seguinte ao da última faixa é o do epílogo, que sem epílogo nada muda, e que o aviso não sai antes da hora.
@@ -615,7 +615,7 @@ Calendário: T72 a T75 não mexem no motor da revelação nem nos instantes e po
 
 Escrito a partir de uma auditoria a 390×844 (iPhone, claro e escuro) do `/`, do `/nova`, da página do ouvinte antes e depois de "Começar hoje", do editor de uma playlist publicada de 6 faixas, da prévia e do encarte. A auditoria inicial mediu **sem** `pointer: coarse` e por isso apontou campos de 14 px e botões de 36 px que, com o dedo, já têm 16 px e 48 px desde a T51 (`components.css`, bloco "Toque e foco"). As tarefas abaixo já descontam isso: **toda verificação de toque deste marco mede com `pointer: coarse` ligado** (Playwright `hasTouch: true` ou CDP `Emulation.setTouchEmulationEnabled`) e confere `matchMedia("(pointer: coarse)").matches` antes de medir.
 
-Nenhuma tarefa mexe no servidor de dados, no `core`, nos instantes de liberação nem na `ListenerView`; é tudo interface, CSS, dicionários, testes e protótipo. Por isso o marco pode entrar em qualquer data, inclusive de 1 a 25/12, mas as tarefas do ouvinte (T83 a T86) são as que mais valem antes de dezembro. As decisões provisórias estão reunidas na R-23 de [REVISOES.md](REVISOES.md) e **não** bloqueiam o trabalho: são fáceis de desfazer.
+Nenhuma tarefa mexe no servidor de dados, no `core`, nos instantes de liberação nem na `ListenerView`; é tudo interface, CSS, dicionários, testes e protótipo. Por isso o marco pode entrar a qualquer momento, e as tarefas do ouvinte (T83 a T86) são as que mais valem. As decisões provisórias estão reunidas na R-23 de [REVISOES.md](REVISOES.md) e **não** bloqueiam o trabalho: são fáceis de desfazer.
 
 Ordem: correções pequenas (T80 a T82) → página do ouvinte (T83 a T86) → editor (T87 a T91) → rodapé (T92) → a guarda automática por último (T93), que mede o resultado final e começa com a lista de exceções vazia. `components.css`, `ListenerScreen.tsx` e os três dicionários são tocados por várias tarefas: **uma por vez**, nunca em paralelo.
 
@@ -851,7 +851,7 @@ Escrito a partir da verificação completa de 2026-11-02, feita depois do M7: `p
 | B8 | A checagem de links para de checar depois de ~5000 faixas liberadas | T107 |
 | B9 | Dia de início na lacuna do horário de verão desloca todos os dias em 1 h | T108 |
 
-**Ordem e calendário:** documentação e o teste instável primeiro (deixam a CI confiável para o resto) → avisos (T96 a T99, os de maior risco para quem ouve) → trava do bilhete (T100, T101) → interface (T102 a T104) → os pequenos do servidor (T105 a T107) → o horário de verão por último (T108). **T100 e T108 mexem nas regras do calendário e a T108 nos instantes de liberação: só antes de 1/12 ou depois de 25/12**, nunca durante o advento. As outras podem entrar a qualquer momento. T96 e T97 geram migrations (0006 e 0007): **uma depois da outra, nunca em paralelo**, porque o drizzle numera pela ordem (lição da T78). `services/editor.ts`, `views/editor.ts` e os três dicionários são tocados por várias tarefas: uma por vez.
+**Ordem e calendário:** documentação e o teste instável primeiro (deixam a CI confiável para o resto) → avisos (T96 a T99, os de maior risco para quem ouve) → trava do bilhete (T100, T101) → interface (T102 a T104) → os pequenos do servidor (T105 a T107) → o horário de verão por último (T108). **T100 e T108 mexem nas regras do calendário e a T108 nos instantes de liberação: nunca com uma playlist real rodando**. As outras podem entrar a qualquer momento. T96 e T97 geram migrations (0006 e 0007): **uma depois da outra, nunca em paralelo**, porque o drizzle numera pela ordem (lição da T78). `services/editor.ts`, `views/editor.ts` e os três dicionários são tocados por várias tarefas: uma por vez.
 
 **Regras que valem para todas as tarefas do M8:**
 - Cada correção começa por um teste que **falha antes** do conserto (o cenário do achado, como está escrito na tarefa) e passa depois. Depois, a mutação que desfaz o conserto tem de derrubar o teste (o hábito das tarefas críticas; ver a nota do PROGRESSO da T68).
@@ -1100,7 +1100,6 @@ Escrito a partir da verificação completa de 2026-11-02, feita depois do M7: `p
   - `calendar.test.ts`: o cenário do achado (dia 1 às 03:30, dias 2 a 5 às 02:30); início no dia antes da lacuna (o teste de hoje, sem mudança).
   - Uma propriedade com fast-check (fusos `America/New_York`, `Europe/Lisbon`, `Australia/Sydney`, `America/Sao_Paulo`, `UTC`; datas de 2026 a 2030; horas inteiras e meias): para todo dia que **não** cai na lacuna, a função nova dá o mesmo instante que a antiga, que fica copiada no teste só para comparar.
   - Mutação pega: voltar a somar a partir de `firstReleaseAt`.
-  - **Só antes de 1/12 ou depois de 25/12.**
 - **Estimativa:** 2 h.
 
 **🎯 M8 concluído: os bugs da revisão de 2026-11-02 estão corrigidos e a documentação conta o que o código faz.** Total estimado: ~33 h de 🤖 e ~30 min de 🧑 (o teclado do celular na T103).
@@ -1109,7 +1108,7 @@ Escrito a partir da verificação completa de 2026-11-02, feita depois do M7: `p
 
 O pedido da pessoa tem prioridade sobre o resto. O **plano inteiro** do M9 (decisões, modelo de dados, API, telas, código de referência, testes e as tarefas) está em [12 · Contas, publicação e convites](12-contas-e-convites.md); este arquivo só lista a ordem. **Leia o documento 12 inteiro uma vez antes da T113.** O que muda as regras do projeto (a ausência de contas da [ADR 0003](../adr/0003-so-links-zero-cadastro.md) e as regras 5 e 6 do [AGENTS.md](../../AGENTS.md)) é resolvido na T113, na [ADR 0005](../adr/0005-contas-opcionais-e-convites.md). As escolhas provisórias vão para a R-26 de [REVISOES.md](REVISOES.md).
 
-**Calendário:** o advento começa em 1/12 e o M9 mexe na página do ouvinte (o portão) e na chave do editor. Termine e publique o M9 **antes de 1/12**, ou deixe para depois de 25/12; entre 1 e 25/12, só correções. Uma playlist com audiência `link` e sem conta tem de se comportar exatamente como hoje, e nenhum teste atual pode ser apagado ou afrouxado. **Domínio:** escolha o endereço definitivo antes da T134 (os endereços de retorno do Google e do Facebook e os links dos e-mails ficam presos a ele).
+**Cuidado:** o M9 mexe na página do ouvinte (o portão) e na chave do editor. Uma playlist com audiência `link` e sem conta tem de se comportar exatamente como hoje, e nenhum teste atual pode ser apagado ou afrouxado. **Domínio:** escolha o endereço definitivo antes da T134 (os endereços de retorno do Google e do Facebook e os links dos e-mails ficam presos a ele).
 
 | Tarefa | O que é | Quem |
 |---|---|---|
@@ -1140,7 +1139,7 @@ Cada uma segue a definição de pronto do topo deste arquivo, mais `pnpm test:in
 
 ### Depois do M9, a pedido da pessoa (2026-11-07)
 
-As respostas da Parte 1 de [TAREFAS-PARA-VOCE.md](../TAREFAS-PARA-VOCE.md) (D-023, D-027, D-028 e D-029, todas pela opção que eu recomendava) viraram quatro tarefas pequenas, na ordem da tabela. Valem as regras do M9 (a definição de pronto, `pnpm test:int` e o Prettier em `src` e `e2e`), e **só entram antes de 1/12**.
+As respostas da Parte 1 de [TAREFAS-PARA-VOCE.md](../TAREFAS-PARA-VOCE.md) (D-023, D-027, D-028 e D-029, todas pela opção que eu recomendava) viraram quatro tarefas pequenas, na ordem da tabela. Valem as regras do M9 (a definição de pronto, `pnpm test:int` e o Prettier em `src` e `e2e`).
 
 | Tarefa | O que é | Quem |
 |---|---|---|

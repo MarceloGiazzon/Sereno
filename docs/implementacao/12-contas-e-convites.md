@@ -1291,7 +1291,7 @@ Na Vercel, crie `SMTP_URL` e `MAIL_FROM` e faça **Redeploy**.
 
 | Risco | O que fazer |
 |---|---|
-| **O advento começa em 1/12.** O M9 mexe na página do ouvinte (o portão) e no editor (a chave). | Termine e publique o M9 **antes de 1/12**, ou deixe para depois de 25/12. Entre 1 e 25/12, só correções. Uma playlist de audiência `link` sem conta precisa se comportar exatamente como hoje, e os testes atuais provam isso: nenhum deles pode ser apagado ou afrouxado. |
+| **Uma playlist real pode estar rodando.** O M9 mexe na página do ouvinte (o portão) e no editor (a chave). | Publique o M9 só depois de conferido; com uma playlist real rodando, prefira correções pequenas. Uma playlist de audiência `link` sem conta precisa se comportar exatamente como hoje, e os testes atuais provam isso: nenhum deles pode ser apagado ou afrouxado. |
 | **Convite aberto num navegador embutido** (WhatsApp, Instagram): o cookie fica preso nele, e no navegador do celular o convite aparece como "já aberto". | O `InAppNotice` antes do botão Abrir; a sugestão de criar conta; o Reabrir (R26-9). Confirmar em aparelho real (T134). |
 | **Safari apaga o `localStorage` depois de 7 dias sem visita.** | O cookie é o registro principal (8.5). |
 | **Trocar de domínio depois de ligar as contas.** | Sessões, endereços de volta do OAuth e links de e-mail quebram. Escolha o domínio antes da T134. |

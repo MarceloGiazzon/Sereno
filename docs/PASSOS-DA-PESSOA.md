@@ -233,7 +233,7 @@ Depois **copie o arquivo para o lugar que você escolheu** (arraste para o Googl
 
 ### 4.5 Com que frequência
 
-Sugestão: **toda semana** durante dezembro, e **uma vez antes de qualquer mudança grande** (antes de eu pedir uma migração de banco, por exemplo). Para agendar, me peça: posso deixar um lembrete, ou um agendamento que roda quando o computador está ligado.
+Sugestão: **toda semana** enquanto uma playlist real roda, e **uma vez antes de qualquer mudança grande** (antes de eu pedir uma migração de banco, por exemplo). Para agendar, me peça: posso deixar um lembrete, ou um agendamento que roda quando o computador está ligado.
 
 Me diga onde vai guardar os arquivos e a senha (só o **lugar**, nunca a senha em si) para eu fechar a R-16.
 
