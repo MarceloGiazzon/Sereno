@@ -46,3 +46,7 @@ yarn-error.log*
 
 # E-mails gravados no lugar de enviados (SERENO_FAKE_MAIL, só dev e teste)
 /.sereno-mail/
+
+# Arquivos locais da pessoa, fora do repositório
+/Ajude me escolher.txt
+/docs/PUBLICAR-NA-VERCEL.md
