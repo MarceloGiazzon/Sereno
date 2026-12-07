@@ -269,7 +269,7 @@ Cada uma é uma dúvida que registrei (D-027 a D-029 e o item 3 da R-35). **Em t
 |---|---|---|
 | Sereno: CRON_SECRET | já existe | Vercel |
 | Sereno: ADMIN_TOKEN (recomendada, para o selo da saúde dos avisos) | tarefa 11 | Vercel |
-| Sereno: código de convite (CREATOR_INVITE_CODE) | tarefa 11 (já definido na produção) | Vercel |
+| Sereno: código de convite (CREATOR_INVITE_CODE) | tarefa 11 (confirmar no painel) | Vercel |
 | Sereno: DATABASE_URL (Neon) | já existe | Vercel (ícone de olho) |
 | Sereno: senha do backup | tarefa 8 | **só aqui** |
 | Sereno: link de edição de cada playlist (`/e/…`) | ao criar | **só aqui** (a menos que use conta) |
@@ -386,7 +386,7 @@ Troque `SEU-ENDERECO` pelo endereço do site. Estas conferências **não criam n
 | `OPERATOR_NAME` | Seu nome como quer que apareça (`Marcelo Giazzon`) | A página de privacidade diz quem responde pelo site (LGPD). Da última vez que conferi, **não estava definida**. | **Sim, antes de divulgar** |
 | `CONTACT_EMAIL` | Um e-mail que você lê | A página de privacidade mostra para quem quiser pedir remoção de dados. Da última vez que conferi, **não estava definida**. | **Sim, antes de divulgar** |
 | `ADMIN_TOKEN` | A saída do comando `openssl rand -hex 16` (32 caracteres; o mínimo é 24) | Liga a tela `/admin`, que mostra o selo da **saúde dos avisos** (importa no advento) e as denúncias (você escolheu não olhá-las, tarefa 5). Confira antes se já existe; se existir, não crie outra. | Recomendada |
-| `CREATOR_INVITE_CODE` | **Escolha um código seu** (4 caracteres ou mais; para o cofre) | Sem ele, qualquer pessoa que achar o site cria playlists. ✅ **Definido** (conferi de fora: `/nova` pede o código). É a condição da sua escolha de não moderar (tarefa 5). | **Sim, e é a primeira da lista** |
+| `CREATOR_INVITE_CODE` | **Escolha um código seu** (4 caracteres ou mais; para o cofre) | Sem ele, qualquer pessoa que achar o site cria playlists. **A conferir no painel:** em 7/12 o `/nova` respondia `inviteRequired: false`, o que é o esperado com `CREATOR_INVITE_FREE_PLAYLISTS=50` e menos de 50 playlists, mas também seria o caso sem o código. (Uma conferência anterior minha procurava o texto "Código de convite", que vai na página mesmo quando o campo está escondido; ela não provava nada.) É a condição da sua escolha de não moderar (tarefa 5). | **Sim, e é a primeira da lista** |
 | `CREATOR_INVITE_FREE_PLAYLISTS` | `50` | Sua escolha: as 50 primeiras playlists do site saem sem código; da 51ª em diante, o código é pedido. Rascunhos e playlists apagadas contam. | Sim |
 | `CRON_SECRET` | Já existe | Senha dos agendamentos. **Confira**, não mude. | Sim |
 | `PUBLIC_URL` | `https://sonoro-sereno.vercel.app` (**sem barra no final**) | Fixa o endereço do site (links de e-mail, volta do Google, convites). Hoje o Sereno o deduz sozinho; **fixar evita surpresa depois de renomear o projeto e com o Google.** | **Sim** |
