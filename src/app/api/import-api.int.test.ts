@@ -252,8 +252,10 @@ describe("POST /api/playlists/import", () => {
 });
 
 describe("POST /api/edit/:token/duplicate", () => {
+  /** Bem antes da faixa 1 (2026-12-01): nenhum bilhete começou a se revelar. */
+  const SEEDED_AT = "2026-11-20T00:00:00.000Z";
   async function seeded(input: Record<string, unknown> = { ...source, publish: true }) {
-    return seedPlaylistFromJson(input, new Date("2026-11-20T00:00:00Z"));
+    return seedPlaylistFromJson(input, new Date(SEEDED_AT));
   }
 
   const seededWith = (input: Record<string, unknown>) => seeded(input);
@@ -338,7 +340,12 @@ describe("POST /api/edit/:token/duplicate", () => {
 
   it("o bilhete da cópia é sorteado de novo", async () => {
     const original = await seeded();
-    const copy = (await data(await api.duplicate(original.editToken))).editToken as string;
+    // A hora é fixa: com o relógio real, depois da faixa 1 o bilhete já foi visto e mantém o sorteio (T101).
+    const copy = (
+      await data(
+        await api.duplicate(original.editToken, { headers: { "x-sereno-now": SEEDED_AT } }),
+      )
+    ).editToken as string;
     const noteOf = async (token: string) => {
       const [track] = await tracksRepo.listByPlaylist(db, (await playlistOf(token)).id);
       return (await notesRepo.getMany(db, [track!.id])).get(track!.id)!;
@@ -401,7 +408,11 @@ describe("POST /api/edit/:token/duplicate", () => {
 
     it("antes da revelação começar: nada foi visto, tudo sorteia de novo", async () => {
       const original = await seededWith(withNotes);
-      const copy = (await data(await api.duplicate(original.editToken))).editToken as string;
+      const copy = (
+        await data(
+          await api.duplicate(original.editToken, { headers: { "x-sereno-now": SEEDED_AT } }),
+        )
+      ).editToken as string;
       expect((await noteOf(copy, 0)).tokenIds).not.toEqual(
         (await noteOf(original.editToken, 0)).tokenIds,
       );
