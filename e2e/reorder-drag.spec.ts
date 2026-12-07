@@ -1,9 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixedPlaylist, seedPlaylist, type SeededPlaylist } from "./helpers";
+import { clockAt, fixedPlaylist, seedPlaylist, type SeededPlaylist } from "./helpers";
 
 // T61: reordenar arrastando a alça (mouse e toque), com os botões ↑ e ↓ como alternativa.
 
 let playlist: SeededPlaylist;
+
+// A hora é fixa bem antes da faixa 1 (2026-12-01): com o relógio real, depois dela as faixas já saíram,
+// ficam travadas e a alça de arrastar some.
+test.use({ extraHTTPHeaders: clockAt(Date.UTC(2026, 10, 20)) });
 
 test.beforeEach(async () => {
   playlist = await seedPlaylist(
