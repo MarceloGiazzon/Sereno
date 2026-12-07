@@ -66,6 +66,7 @@ Quando algo não estiver claro no plano, **não invente**. Registre aqui e pare 
 - **Opções:** (a) deixar como está até a Vercel publicar um `@vercel/queue` que dependa das versões corrigidas; (b) `pnpm.overrides` para `zod >=4.6.6` dentro do SDK (mesma versão maior, risco baixo) e deixar a `minimatch` (a 11 muda de versão maior); (c) trocar a fila por outro mecanismo, o que não vale por isso.
 - **Minha sugestão:** (a), e rodar `pnpm audit --prod` de novo a cada atualização. Fica com você porque mexe no `package.json` e no lockfile.
 - **Status:** aberta. Nada foi alterado.
+- **Atualização (T145):** a auditoria depois de subir o Next para 16.4.6 mostra, no mesmo caminho do SDK, também o `cross-spawn` 7.0.x (uma crítica e duas altas, todas de injeção de comando **só no Windows**), por `@vercel/queue > @vercel/oidc > @vercel/cli-exec > execa`. O site roda em Linux (Vercel ou Docker) e o SDK não chama processos com texto de uma pessoa, então a avaliação é a mesma: (a). O Next em si já não aparece na auditoria.
 
 ### D-030 · Um erro do banco dentro de uma página vai para o log do Next com os valores da consulta
 
