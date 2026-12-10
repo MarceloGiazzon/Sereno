@@ -346,6 +346,20 @@ async function attachShot(page: Page, info: TestInfo, state: string, scheme: str
   });
 }
 
+/**
+ * Depois de uma captura de página inteira ou de uma troca de `prefers-color-scheme`, o Chrome refaz as métricas
+ * do dispositivo emulado; medir no mesmo instante às vezes pega o estilo anterior à regra de `pointer: coarse`
+ * (no CI, só no passe escuro: botões de 36 px e `summary` de 40 px com `matchMedia` já dizendo "coarse").
+ * Dois quadros e uma folga curta bastam para o estilo ser recalculado.
+ */
+async function afterRestyle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+  await page.waitForTimeout(200);
+}
+
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   await page.waitForTimeout(800);
@@ -405,8 +419,10 @@ for (const state of STATES) {
       if (state.shows) await expect(page.locator("body")).toContainText(state.shows);
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
+        await afterRestyle(page);
         failures.push(...(await measure(page, state.name, "pt-BR", scheme)));
         await attachShot(page, info, state.name, scheme);
+        await afterRestyle(page);
       }
 
       if (state.locales) {
